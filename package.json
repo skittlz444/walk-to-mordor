@@ -92,10 +92,10 @@
   "dependencies": {
     "@block65/webcrypto-web-push": "^2.0.0",
     "@preact/signals": "^2.11.4",
-    "dompurify": "^3.4.18",
-    "hono": "^4.13.19",
-    "konva": "^10.9.1",
-    "marked": "^18.2.1",
+    "dompurify": "^3.5.0",
+    "hono": "^4.13.23",
+    "konva": "^10.11.0",
+    "marked": "^18.3.0",
     "preact": "^11.2.0"
   }
 }
