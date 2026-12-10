@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   POSTER_HEIGHT,
+  POSTER_WIDTH,
   YEAR_IN_REVIEW_COLORS,
   canvasToBlob,
   downloadBlob,
@@ -394,6 +395,28 @@ describe('share layouts that mirror the card', () => {
     }
   });
 
+  it('leaves a zero month flat when other months were walked', () => {
+    const monthly = [...MONTHLY];
+    monthly[2] = 0;
+    const layout = layoutBarChart(monthly, 5, 600, 900);
+
+    expect(layout.bars[2].height).toBe(0);
+    expect(layout.bars[2].y).toBeCloseTo(layout.baselineY, 5);
+    expect(layout.bars[0].height).toBeGreaterThan(0);
+  });
+
+  it('mirrors the card’s 4% stubs when the year has no walked month', () => {
+    const layout = layoutBarChart(Array.from({ length: 12 }, () => 0), null, 600, 900);
+
+    expect(layout.bars).toHaveLength(12);
+    const chartHeight = 620;
+    for (const bar of layout.bars) {
+      expect(bar.peak).toBe(false);
+      expect(bar.height).toBeCloseTo(chartHeight * 0.04, 5);
+      expect(bar.y + bar.height).toBeCloseTo(layout.baselineY, 5);
+    }
+  });
+
   it('draws the months, letters and the peak accent on The Shape poster', async () => {
     const context = fakeContext();
     const bars: { width: number; height: number; fill: string }[] = [];
@@ -534,6 +557,10 @@ describe('share layouts that mirror the card', () => {
     context.fillRect = vi.fn((x: number, _y: number, width: number, height: number) => {
       rects.push({ x, width, height, fill: String(context.fillStyle) });
     });
+    const texts: { text: string; x: number; align: string }[] = [];
+    context.fillText = vi.fn((text: string, x: number) => {
+      texts.push({ text: String(text), x, align: String(context.textAlign) });
+    });
 
     await renderYearInReviewPoster(
       baseDescriptor({
@@ -558,9 +585,44 @@ describe('share layouts that mirror the card', () => {
     expect(labels).toContain("of the company's distance");
     expect(labels).toContain('You walked 243 km of 640 km.');
 
-    const bar = rects.find((rect) => rect.height === 24 && rect.fill === YEAR_IN_REVIEW_COLORS.parchmentAccent);
+    const bar = rects.find((rect) => rect.fill === YEAR_IN_REVIEW_COLORS.parchmentAccent);
     expect(bar).toBeDefined();
+    expect(bar?.height).toBeGreaterThan(20);
     expect(bar?.width).toBeCloseTo((38 / 100) * 936, 5);
+
+    // The share block is centred on the poster, not left-aligned from centre.
+    for (const text of ['38%', "of the company's distance", 'You walked 243 km of 640 km.']) {
+      const drawn = texts.find((entry) => entry.text === text);
+      expect(drawn, `${text} was not drawn`).toBeDefined();
+      expect(drawn?.align, `${text} is not centre-aligned`).toBe('center');
+      expect(drawn?.x, `${text} is not on the poster centre`).toBe(POSTER_WIDTH / 2);
+    }
+  });
+
+  it('ends truncated fellowship names with an ellipsis instead of clipping', async () => {
+    const context = fakeContext();
+    const canvas = fakeCanvas(context);
+    const texts: string[] = [];
+    context.fillText = vi.fn((text: string) => {
+      texts.push(String(text));
+    });
+
+    await renderYearInReviewPoster(
+      baseDescriptor({
+        visual: {
+          kind: 'fellowship',
+          names: Array.from({ length: 60 }, () => 'Longname').join(' '),
+          userKm: '243',
+          totalKm: '640',
+          contributionPct: 38,
+        },
+      }),
+      { canvas, loadImage: vi.fn() },
+    );
+
+    const nameLines = texts.filter((text) => text.includes('Longname'));
+    expect(nameLines).toHaveLength(3);
+    expect(nameLines[nameLines.length - 1].endsWith('…')).toBe(true);
   });
 
   it('centres a short verse and picks a large dominant type size', () => {
@@ -574,6 +636,40 @@ describe('share layouts that mirror the card', () => {
     expect(quote.sourceY).not.toBeNull();
   });
 
+  it('keeps the accent rule above the first line’s ascenders', () => {
+    const context = fakeContext();
+    for (const [body, source] of [
+      ['Sing hey! for the bath at close of day.', 'Bilbo'],
+      ['The snow on Caradhras was not the worst of it.', undefined],
+    ] as const) {
+      const quote = layoutQuote(context, body, source, 600, 900);
+      // 0.78 em is the italic ascender height used by the layout.
+      expect(quote.ruleY).toBeLessThan(quote.bodyTop - quote.size * 0.78);
+      expect(quote.ruleY).toBeLessThanOrEqual(quote.blockTop);
+    }
+  });
+
+  it('draws the source line 40px below the last verse baseline', async () => {
+    const context = fakeContext();
+    const canvas = fakeCanvas(context);
+    const calls: { text: string; y: number }[] = [];
+    context.fillText = vi.fn((text: string, _x: number, y: number) => {
+      calls.push({ text: String(text), y });
+    });
+
+    await renderYearInReviewPoster(
+      baseDescriptor({ visual: { kind: 'quote', body: 'Sing hey!', source: 'Bilbo' } }),
+      { canvas, loadImage: vi.fn() },
+    );
+
+    const verse = calls.find((call) => call.text === 'Sing hey!');
+    const source = calls.find((call) => call.text === 'BILBO');
+    expect(verse).toBeDefined();
+    expect(source).toBeDefined();
+    const quote = layoutQuote(context, 'Sing hey!', 'Bilbo', 0, 1000);
+    expect(source!.y - verse!.y).toBe(quote.lineHeight + 40);
+  });
+
   it('shrinks long verse to fit instead of overflowing the poster', () => {
     const context = fakeContext();
     const long = Array.from({ length: 40 }, () => 'the mountain itself seemed to be listening').join(' ');
@@ -582,6 +678,7 @@ describe('share layouts that mirror the card', () => {
     expect(quote.size).toBeLessThan(68);
     expect(quote.lines.length).toBeLessThanOrEqual(16);
     expect(quote.bodyTop).toBeGreaterThanOrEqual(600);
+    expect(quote.ruleY).toBeLessThan(quote.bodyTop - quote.size * 0.78);
   });
 });
 

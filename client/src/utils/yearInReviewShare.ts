@@ -165,7 +165,10 @@ const PARCHMENT_PALETTE: PosterPalette = {
   background: YEAR_IN_REVIEW_COLORS.parchment,
   backgroundEnd: YEAR_IN_REVIEW_COLORS.parchmentEdge,
   text: YEAR_IN_REVIEW_COLORS.ink,
-  muted: YEAR_IN_REVIEW_COLORS.parchmentMuted,
+  // The card's muted ink measures ~3.95:1 on the darkest gradient stop; the
+  // poster's slightly darker ink clears 4.5:1 for small labels without touching
+  // the card tokens.
+  muted: YEAR_IN_REVIEW_COLORS.parchmentInk,
   accent: YEAR_IN_REVIEW_COLORS.parchmentAccent,
   line: YEAR_IN_REVIEW_COLORS.parchmentLine,
   hero: YEAR_IN_REVIEW_COLORS.redDeep,
@@ -196,6 +199,30 @@ function wrapText(
 
   if (current) lines.push(current);
   return lines.length > 0 ? lines : [''];
+}
+
+/**
+ * Wrap text and, when the box cannot hold every line, end the last visible line
+ * with an ellipsis instead of clipping mid-glyph.
+ */
+function wrapTextWithEllipsis(
+  ctx: PosterContext,
+  text: string,
+  maxWidth: number,
+  maxLines: number,
+): string[] {
+  const lines = wrapText(ctx, text, maxWidth);
+  if (lines.length <= maxLines) return lines;
+
+  const kept = lines.slice(0, maxLines);
+  let last = kept[maxLines - 1];
+  while (last.length > 0 && ctx.measureText(`${last}…`).width > maxWidth) {
+    const shorter = last.replace(/\s+\S*$/, '');
+    if (shorter === last) break;
+    last = shorter;
+  }
+  kept[maxLines - 1] = `${last.trimEnd()}…`;
+  return kept;
 }
 
 function drawLines(
@@ -405,9 +432,11 @@ export interface BarChartLayout {
 /**
  * Lay out twelve monthly bars inside a box, mirroring the in-app chart.
  *
- * A zero month draws no bar (as on the card); the peak month is flagged so the
- * renderer can fill it with the accent ink. Exported so a unit test can prove
- * twelve bars exist and that the tallest bar belongs to the peak month.
+ * A zero month draws no bar (as on the card); a walked month keeps a 4% stub so
+ * a quiet month stays visible, and an all-zero year draws twelve stubs exactly
+ * like the card. The peak month is flagged so the renderer can fill it with the
+ * accent ink. Exported so a unit test can prove twelve bars exist and that the
+ * tallest bar belongs to the peak month.
  */
 export function layoutBarChart(
   monthly: number[],
@@ -427,9 +456,12 @@ export function layoutBarChart(
   const baselineY = top + Math.max(0, (height - labelBand - chartHeight) / 2) + chartHeight;
 
   const bars = values.map((value, index) => {
-    const barHeight = maxKm > 0 && value > 0
-      ? Math.max(10, (value / maxKm) * chartHeight)
-      : 0;
+    const stub = chartHeight * 0.04;
+    const barHeight = maxKm > 0
+      ? value > 0
+        ? Math.max(stub, (value / maxKm) * chartHeight)
+        : 0
+      : stub;
     return {
       x: POSTER_PADDING + index * (barWidth + BAR_GAP),
       y: baselineY - barHeight,
@@ -483,8 +515,15 @@ export interface QuoteLayout {
   lines: string[];
   blockTop: number;
   bodyTop: number;
+  /** Centred accent rule, kept above the tallest ascender of the first line. */
+  ruleY: number;
   sourceY: number | null;
 }
+
+/** Italic EB Garamond ascenders top out around 0.78 em above the baseline. */
+const QUOTE_ASCENT_RATIO = 0.78;
+/** Clearance between the ascender line and the accent rule. */
+const QUOTE_RULE_GAP = 10;
 
 /**
  * Pick the largest italic size whose wrapped verse still fits the box, then
@@ -503,7 +542,7 @@ export function layoutQuote(
 
   for (const size of QUOTE_FONT_SIZES) {
     ctx.font = font(400, size, true);
-    const lines = wrapText(ctx, body, width).slice(0, QUOTE_MAX_LINES);
+    const lines = wrapTextWithEllipsis(ctx, body, width, QUOTE_MAX_LINES);
     chosen = { size, lines };
     const lineHeight = Math.round(size * 1.34);
     const total = lines.length * lineHeight + (source ? 56 : 0);
@@ -514,7 +553,8 @@ export function layoutQuote(
   const total = chosen.lines.length * lineHeight + (source ? 56 : 0);
   const blockTop = top + Math.max(0, (height - total) / 2);
   const bodyTop = blockTop + 34;
-  const sourceY = source ? bodyTop + chosen.lines.length * lineHeight + 10 : null;
+  const ruleY = bodyTop - Math.round(chosen.size * QUOTE_ASCENT_RATIO) - QUOTE_RULE_GAP;
+  const sourceY = source ? bodyTop + chosen.lines.length * lineHeight + 40 : null;
 
   return {
     size: chosen.size,
@@ -522,6 +562,7 @@ export function layoutQuote(
     lines: chosen.lines,
     blockTop,
     bodyTop,
+    ruleY,
     sourceY,
   };
 }
@@ -538,13 +579,13 @@ function drawQuote(
   ctx.strokeStyle = palette.accent;
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.moveTo(POSTER_WIDTH / 2 - 40, layout.blockTop);
-  ctx.lineTo(POSTER_WIDTH / 2 + 40, layout.blockTop);
+  ctx.moveTo(POSTER_WIDTH / 2 - 40, layout.ruleY);
+  ctx.lineTo(POSTER_WIDTH / 2 + 40, layout.ruleY);
   ctx.stroke();
 
   ctx.fillStyle = palette.text;
   ctx.font = font(400, layout.size, true);
-  const end = drawLines(
+  drawLines(
     ctx,
     layout.lines,
     POSTER_WIDTH / 2,
@@ -556,17 +597,18 @@ function drawQuote(
   if (visual.source && layout.sourceY !== null) {
     ctx.fillStyle = palette.accent;
     ctx.font = font(700, 24);
-    const sourceLines = wrapText(
+    const sourceLines = wrapTextWithEllipsis(
       ctx,
       visual.source.toUpperCase(),
       POSTER_WIDTH - POSTER_PADDING * 2,
-    ).slice(0, 2);
-    drawLines(ctx, sourceLines, POSTER_WIDTH / 2, end + 40, 32, 'center');
+      2,
+    );
+    drawLines(ctx, sourceLines, POSTER_WIDTH / 2, layout.sourceY, 32, 'center');
   }
 }
 
-const TREASURE_DISC_RADIUS = 70;
-const TREASURE_TILE_HEIGHT = 208;
+const TREASURE_DISC_RADIUS = 100;
+const TREASURE_TILE_HEIGHT = 300;
 const TREASURE_TILE_GAP = 18;
 
 async function drawTreasures(
@@ -579,16 +621,19 @@ async function drawTreasures(
 ): Promise<void> {
   const width = POSTER_WIDTH - POSTER_PADDING * 2;
   const badges = visual.badges.slice(0, 3);
-  const badgeBlock = badges.length > 0 ? TREASURE_DISC_RADIUS * 2 + 78 : 0;
+  const badgeBlock = badges.length > 0 ? TREASURE_DISC_RADIUS * 2 + 96 : 0;
   const allowedTiles = visual.stats.slice(0, 3);
   const tileHeight = allowedTiles.length > 0 ? TREASURE_TILE_HEIGHT : 0;
-  const trialsTop = badgeBlock > 0 || tileHeight > 0 ? 26 : 0;
+  const trialsTop = badgeBlock > 0 || tileHeight > 0 ? 40 : 0;
   const total = badgeBlock
-    + (badgeBlock > 0 ? 22 : 0)
+    + (badgeBlock > 0 ? 30 : 0)
     + tileHeight
-    + (visual.trials ? trialsTop + 58 : 0);
+    + (visual.trials ? trialsTop + 70 : 0);
 
-  let cursor = top + Math.max(0, (height - total) / 2);
+  // The visual follows the supporting copy the way the in-app card does; a
+  // centred block left a dead band between the copy and the badge discs. Only
+  // lift it when the content would otherwise run into the footer.
+  let cursor = total > height ? top - (total - height) : top;
 
   if (badges.length > 0) {
     const slotWidth = width / 3;
@@ -623,25 +668,25 @@ async function drawTreasures(
         ctx.restore();
       } else {
         ctx.fillStyle = palette.accent;
-        ctx.font = font(700, 56);
+        ctx.font = font(700, 64);
         ctx.textAlign = 'center';
-        ctx.fillText(badge.name.slice(0, 1), centerX, centerY + 20);
+        ctx.fillText(badge.name.slice(0, 1), centerX, centerY + 22);
         ctx.textAlign = 'left';
       }
 
       ctx.fillStyle = palette.text;
-      ctx.font = font(600, 24);
+      ctx.font = font(600, 26);
       const nameLines = wrapText(ctx, badge.name, slotWidth - 24).slice(0, 2);
       drawLines(
         ctx,
         nameLines,
         centerX,
-        centerY + TREASURE_DISC_RADIUS + 40,
-        28,
+        centerY + TREASURE_DISC_RADIUS + 46,
+        30,
         'center',
       );
     }
-    cursor += badgeBlock + 22;
+    cursor += badgeBlock + 30;
   }
 
   if (allowedTiles.length > 0) {
@@ -653,12 +698,12 @@ async function drawTreasures(
       ctx.lineWidth = 2;
       ctx.strokeRect(x, cursor, tileWidth, TREASURE_TILE_HEIGHT);
       ctx.fillStyle = palette.hero;
-      ctx.font = font(600, 72);
+      ctx.font = font(600, 84);
       ctx.textAlign = 'center';
-      ctx.fillText(item.value, x + tileWidth / 2, cursor + 112);
+      ctx.fillText(item.value, x + tileWidth / 2, cursor + TREASURE_TILE_HEIGHT * 0.55);
       ctx.fillStyle = palette.muted;
-      ctx.font = font(400, 22);
-      ctx.fillText(item.label.toUpperCase(), x + tileWidth / 2, cursor + 164);
+      ctx.font = font(400, 24);
+      ctx.fillText(item.label.toUpperCase(), x + tileWidth / 2, cursor + TREASURE_TILE_HEIGHT * 0.8);
       ctx.textAlign = 'left';
     });
     cursor += TREASURE_TILE_HEIGHT;
@@ -676,9 +721,9 @@ async function drawTreasures(
     ctx.setLineDash([]);
 
     ctx.fillStyle = palette.muted;
-    ctx.font = font(400, 26);
+    ctx.font = font(400, 28);
     ctx.textAlign = 'center';
-    ctx.fillText(visual.trials, POSTER_WIDTH / 2, cursor + 40);
+    ctx.fillText(visual.trials, POSTER_WIDTH / 2, cursor + 48);
     ctx.textAlign = 'left';
   }
 }
@@ -759,6 +804,27 @@ function drawCommunity(
   ctx.textAlign = 'left';
 }
 
+/**
+ * Fellowship design sizes at the 1080×1920 poster.
+ *
+ * The block is sized to the visual box instead of floating small in the middle:
+ * the shared total stays dominant, the contribution bar reads as a real bar,
+ * and the reader's share is the second-largest number.
+ */
+const FELLOWSHIP_BASE = {
+  lead: 52,
+  totalSize: 280,
+  afterTotal: 120,
+  nameSize: 54,
+  nameLineHeight: 64,
+  afterNames: 80,
+  barHeight: 48,
+  afterBar: 160,
+  percentSize: 200,
+  afterPercent: 72,
+  trail: 60,
+} as const;
+
 function drawFellowship(
   ctx: PosterContext,
   visual: Extract<YearInReviewShareVisual, { kind: 'fellowship' }>,
@@ -767,49 +833,56 @@ function drawFellowship(
   palette: PosterPalette,
 ): void {
   const width = POSTER_WIDTH - POSTER_PADDING * 2;
-  const totalSize = 200;
-  const nameSize = 48;
-  const nameLineHeight = 58;
-  const barHeight = 24;
-  const percentSize = 132;
-
-  ctx.font = font(600, nameSize);
-  const nameLines = wrapText(ctx, visual.names, width).slice(0, 3);
-  const blockHeight = 42
-    + totalSize * 0.82
-    + 70
-    + nameLines.length * nameLineHeight
-    + 54
-    + barHeight
-    + 104
-    + percentSize * 0.84
-    + 52
-    + 44;
-
-  let cursor = top + Math.max(0, (height - blockHeight) / 2);
   const centerX = POSTER_WIDTH / 2;
 
-  ctx.fillStyle = palette.muted;
-  ctx.font = font(700, 28);
+  ctx.font = font(600, FELLOWSHIP_BASE.nameSize);
+  const nameLines = wrapTextWithEllipsis(ctx, visual.names, width, 3);
+
+  const baseHeight = FELLOWSHIP_BASE.lead
+    + FELLOWSHIP_BASE.totalSize * 0.82
+    + FELLOWSHIP_BASE.afterTotal
+    + nameLines.length * FELLOWSHIP_BASE.nameLineHeight
+    + FELLOWSHIP_BASE.afterNames
+    + FELLOWSHIP_BASE.barHeight
+    + FELLOWSHIP_BASE.afterBar
+    + FELLOWSHIP_BASE.percentSize * 0.84
+    + FELLOWSHIP_BASE.afterPercent
+    + FELLOWSHIP_BASE.trail;
+  // Shrink only when a tall header leaves less room than the design needs.
+  const scale = Math.min(1, height / Math.max(1, baseHeight));
+  const grow = (value: number): number => value * scale;
+  const totalSize = grow(FELLOWSHIP_BASE.totalSize);
+  const nameSize = grow(FELLOWSHIP_BASE.nameSize);
+  const barHeight = grow(FELLOWSHIP_BASE.barHeight);
+  const percentSize = grow(FELLOWSHIP_BASE.percentSize);
+
+  let cursor = top + Math.max(0, (height - baseHeight * scale) / 2);
+
+  // The whole composition is centred; `drawLines` resets the alignment to
+  // left, so it is restored after the names.
   ctx.textAlign = 'center';
+
+  ctx.fillStyle = palette.muted;
+  ctx.font = font(700, grow(28));
   ctx.fillText('WALKED TOGETHER', centerX, cursor);
-  cursor += 42 + totalSize * 0.82;
+  cursor += grow(FELLOWSHIP_BASE.lead) + totalSize * 0.82;
 
   ctx.fillStyle = palette.hero;
   ctx.font = font(600, totalSize);
   ctx.fillText(visual.totalKm, centerX, cursor);
   const totalWidth = ctx.measureText(visual.totalKm).width;
   ctx.fillStyle = palette.muted;
-  ctx.font = font(400, 56);
+  ctx.font = font(400, grow(56));
   ctx.textAlign = 'left';
   ctx.fillText('km', centerX + totalWidth / 2 + 16, cursor);
   ctx.textAlign = 'center';
-  cursor += 70;
+  cursor += grow(FELLOWSHIP_BASE.afterTotal);
 
   ctx.fillStyle = palette.text;
   ctx.font = font(600, nameSize);
-  cursor = drawLines(ctx, nameLines, centerX, cursor, nameLineHeight, 'center');
-  cursor += 54;
+  cursor = drawLines(ctx, nameLines, centerX, cursor, grow(FELLOWSHIP_BASE.nameLineHeight), 'center');
+  ctx.textAlign = 'center';
+  cursor += grow(FELLOWSHIP_BASE.afterNames);
 
   ctx.fillStyle = BAR_TRACK;
   ctx.fillRect(POSTER_PADDING, cursor, width, barHeight);
@@ -818,22 +891,20 @@ function drawFellowship(
     ctx.fillStyle = palette.accent;
     ctx.fillRect(POSTER_PADDING, cursor, filled, barHeight);
   }
-  cursor += barHeight + 104;
+  cursor += barHeight + grow(FELLOWSHIP_BASE.afterBar);
 
   ctx.fillStyle = palette.hero;
   ctx.font = font(700, percentSize);
   ctx.fillText(`${visual.contributionPct}%`, centerX, cursor);
-  cursor += 52;
+  cursor += grow(FELLOWSHIP_BASE.afterPercent);
 
   ctx.fillStyle = palette.muted;
-  ctx.font = font(400, 32);
+  ctx.font = font(400, grow(32));
   ctx.fillText("of the company's distance", centerX, cursor);
-  ctx.textAlign = 'left';
-  cursor += 44;
+  cursor += grow(FELLOWSHIP_BASE.trail);
 
   ctx.fillStyle = palette.text;
-  ctx.font = font(400, 34);
-  ctx.textAlign = 'center';
+  ctx.font = font(400, grow(34));
   ctx.fillText(
     `You walked ${visual.userKm} km of ${visual.totalKm} km.`,
     centerX,

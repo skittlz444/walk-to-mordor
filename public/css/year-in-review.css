@@ -989,7 +989,7 @@
   margin-top: 4px;
   color: var(--yir-red-deep);
   font-family: var(--yir-display);
-  font-size: 68px;
+  font-size: 76px;
   line-height: 1;
 }
 
@@ -1013,7 +1013,7 @@
 .yir-fellowship-percent {
   color: var(--yir-red-deep);
   font-family: var(--yir-display);
-  font-size: 46px;
+  font-size: 54px;
   line-height: 1;
 }
 
@@ -1024,8 +1024,8 @@
 }
 
 .yir-fellowship .yir-party-name {
-  margin-top: 20px;
-  font-size: 30px;
+  margin-top: 22px;
+  font-size: 32px;
 }
 
 .yir-fellowship .yir-body {
@@ -1067,7 +1067,7 @@
   margin: 20px 0 16px;
   padding: 0;
   border-left: 0;
-  font-size: 30px;
+  font-size: 32px;
   line-height: 1.35;
   text-align: center;
 }

@@ -12,7 +12,7 @@ The historical comparison pages listed above (`candidates.html`, `candidates-2.h
 - Mobile frames are 390×844. Story cards are 358×696 inside the frame.
 - Desktop stages are 1440×900 shown at 65% scale. Story cards are 420×760.
 - Share posters are 1080×1920 (9:16) shown at 28% scale.
-- The up-to-twelve story cards, including Where the Road Began and The Year in Art (2×3), conditional Fellowship/Words/Song/Community behavior, progress indicator, per-page share control, The Year, Bound summary view, share posters, seasonal banner, loading, empty, and error states, and the 7/11/12 card-count variants.
+- The thirteen story cards (eight always-on, twelve with community dormant, thirteen with every optional card), including Where the Road Began and The Year in Art (2×3), conditional Fellowship/Words/Song/Community behavior, progress indicator, per-page share control, The Year, Bound summary view, share posters, seasonal banner, loading, empty, and error states, and the 8/12/13 card-count variants.
 
 ## What is real vs placeholder
 
