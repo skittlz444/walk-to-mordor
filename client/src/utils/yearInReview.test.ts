@@ -3,6 +3,8 @@ import {
   createYearInReviewController,
   fetchYearInReview,
   isEmptyYear,
+  isYearInReviewSeason,
+  resolveSeasonYear,
   resolveYear,
   YearInReviewRequestError,
   type YearInReviewState,
@@ -36,6 +38,20 @@ describe('resolveYear', () => {
   it('uses the completed previous year in January', () => {
     expect(resolveYear('', new Date('2027-01-01T00:00:00Z'))).toBe(2026);
     expect(resolveYear('?year=2023', new Date('2027-01-01T00:00:00Z'))).toBe(2023);
+  });
+});
+
+describe('season helpers', () => {
+  it('is in season only in December and January', () => {
+    for (let month = 0; month < 12; month += 1) {
+      const date = new Date(Date.UTC(2026, month, 15, 12));
+      expect(isYearInReviewSeason(date)).toBe(month === 0 || month === 11);
+    }
+  });
+
+  it('resolves the seasonal year without an explicit query', () => {
+    expect(resolveSeasonYear(new Date('2026-12-10T12:00:00Z'))).toBe(2026);
+    expect(resolveSeasonYear(new Date('2027-01-05T12:00:00Z'))).toBe(2026);
   });
 });
 

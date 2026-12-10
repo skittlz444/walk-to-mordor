@@ -164,7 +164,7 @@ The Rhythm card SHALL carry the year's cadence in its upper half and the year's 
 
 ### Requirement: The Year in Art
 
-The system SHALL include a conditional grid of curated milestone paintings for goals the user passed in the review year. The selection SHALL prefer visually distinct images and SHALL take at most one image from each visual grouping. The card SHALL render only when at least four curated images are available and SHALL be individually shareable.
+The system SHALL include a conditional grid of curated milestone paintings for goals the user passed in the review year. The selection SHALL prefer visually distinct images and SHALL take at most one image from each visual grouping. The card SHALL render only when at least four curated images are available and SHALL be individually shareable. Selecting a painting SHALL open it in the painting viewer.
 
 #### Scenario: Six curated images
 - **WHEN** six curated images are available from the year's milestones
@@ -182,6 +182,47 @@ The system SHALL include a conditional grid of curated milestone paintings for g
 #### Scenario: Fewer than four curated images
 - **WHEN** fewer than four curated images are available
 - **THEN** the card is omitted and the progress indicator updates
+
+### Requirement: Painting viewer
+
+The Year in Art card's paintings SHALL open in a full-screen modal that is not part of the card or its share poster. The modal SHALL be labelled by the painting title, close on Escape, the close control, and a backdrop click, keep keyboard focus inside the dialog while open, and return focus to the painting that opened it.
+
+#### Scenario: Painting opens full screen
+- **WHEN** the user selects a painting in the grid
+- **THEN** the painting opens in a full-screen modal with its title
+- **AND** the modal is not part of the card, so a share poster never includes it
+
+#### Scenario: Closing the painting
+- **WHEN** the modal is open and the user presses Escape, activates the close control, or clicks the backdrop
+- **THEN** the modal closes
+- **AND** focus returns to the painting that opened it
+
+#### Scenario: Focus stays in the modal
+- **WHEN** the user presses Tab while the modal is open
+- **THEN** focus cycles inside the dialog rather than reaching the story behind it
+
+### Requirement: Quotations fit their card
+
+The Words excerpt and the Song verse SHALL fit inside their card's content area at every supported viewport width. Copy that fits SHALL keep the approved design size; longer copy SHALL reduce its font size, down to a legible minimum, instead of pushing the source line, footer, or card edge out of place. When even the minimum size cannot fit, the quotation area SHALL scroll inside the card rather than overflow it.
+
+#### Scenario: Long journal excerpt on a phone
+- **WHEN** the Words excerpt would overflow its content area at the design size
+- **THEN** the font size is reduced until the excerpt fits
+- **AND** the source line and footer stay inside the card
+
+#### Scenario: Long verse
+- **WHEN** the Song verse would overflow its content area at the design size
+- **THEN** the verse shrinks down to the legible minimum
+- **AND** it never overflows the card
+
+#### Scenario: Short quotation
+- **WHEN** the quotation fits at the design size
+- **THEN** it is shown at the design size unchanged
+
+#### Scenario: Minimum size still overflows
+- **WHEN** the quotation cannot fit even at the legible minimum
+- **THEN** the quotation area scrolls inside the card
+- **AND** the card's other content stays in place
 
 ### Requirement: Conditional card rules
 
@@ -305,6 +346,11 @@ Every page, including the title card and The Year, Bound, SHALL expose a share a
 - **THEN** the image is downloaded instead
 - **AND** the user sees a confirmation or a retryable error
 
+#### Scenario: Poster omits navigation actions
+- **WHEN** the user shares a card that carries a navigation control, such as Road Ahead's return to the journey
+- **THEN** the poster omits that navigation control
+- **AND** the share control is still replaced by the destination URL
+
 ### Requirement: Share posters are card rasters
 
 Every share poster SHALL be produced by rasterising the visible card DOM. There SHALL be no second poster layout: the poster is the card itself with the share control replaced by the destination URL. Posters SHALL be 1080×1920 and SHALL keep the card in a 390×693.333 (9:16) frame inside that canvas, with the card's content fitting without scrolling.
@@ -380,7 +426,7 @@ When the user has no walks in the year, the experience SHALL show an intentional
 
 ### Requirement: Entry points and access
 
-The system SHALL expose the experience through the Stats area and a dismissible seasonal banner mounted site-wide on every non-minimal app page rendered by the shared layout. The banner SHALL link explicitly to the full-screen experience, SHALL remain dismissed for the season, and SHALL NOT be mounted on the full-screen experience or the auth pages. The experience SHALL be available to all authenticated users, not only admins.
+The system SHALL expose the experience through the Stats area, a seasonal main-navigation item, and a dismissible seasonal banner on every non-minimal page. The banner SHALL stay dismissed for the season and SHALL NOT mount on the experience or auth pages. The experience SHALL be available to all authenticated users, not only admins.
 
 #### Scenario: Seasonal banner
 - **WHEN** the feature is in season and an authenticated user opens any non-minimal app page, such as the journey or stats page
@@ -399,6 +445,24 @@ The system SHALL expose the experience through the Stats area and a dismissible 
 #### Scenario: Non-admin user
 - **WHEN** a non-admin user opens the Stats area
 - **THEN** the Year in Review entry is available
+
+### Requirement: Seasonal navigation entry
+
+During December–January the main navigation SHALL show Year in Review as its own item before Stats, linking to the season year: the ending year in December, the completed previous year in January. From February the item SHALL be absent and Stats SHALL remain the entry. Dismissing the banner SHALL NOT remove the navigation item.
+
+#### Scenario: Seasonal navigation item
+- **WHEN** the feature is in season and a reader opens the main navigation
+- **THEN** Year in Review is shown as its own item before Stats
+- **AND** it links to the season year
+
+#### Scenario: Navigation out of season
+- **WHEN** the feature is out of season
+- **THEN** no Year in Review item appears in the main navigation
+- **AND** the Stats entry still opens the experience
+
+#### Scenario: Banner dismissed
+- **WHEN** a reader dismisses the seasonal banner
+- **THEN** the navigation item remains available for the rest of the season
 
 ### Requirement: Accessible, mobile-first presentation
 

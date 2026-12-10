@@ -48,7 +48,7 @@ See `proposal.md` for motivation. The constraints that shape this design:
 - The client resolves the review year: `?year=YYYY` when present and valid; otherwise the current UTC year, except in January, when it uses the previous year. The banner uses the same resolver so its CTA opens the completed year.
 - The API mirrors the default for direct calls: current year, or previous year in January. It accepts an explicit `year` for testing and future archive work.
 - There is no year picker, no “as of” date, and no partial-year disclaimer anywhere in the experience or share images.
-- The seasonal banner and Stats entry stay available through January 31 and show the completed previous year. Out of season (February–November), the Stats entry remains available and resolves to the current year; the seasonal banner is not shown.
+- The seasonal banner, the drawer's own seasonal item, and the Stats entry stay available through January 31 and show the completed previous year. Out of season (February–November), the Stats entry remains available and resolves to the current year; the seasonal banner and the drawer item are not shown.
 - Alternative considered: always show the most recent year with data. Rejected — it makes the “year” implicit and makes the banner and route disagree.
 
 ### D3. API contract
@@ -229,6 +229,8 @@ interface CommunitySummary {
 - Each card carries `id`, `title`, `eyebrow`, `render(data)`, and a minimal `share` identity (`id`, `title`). The share flow captures the rendered card DOM, so there is no parallel poster description to drift.
 - Roman-numeral eyebrows follow the card's position in the built array. When any optional card is omitted, later numerals renumber rather than leaving a gap.
 - The Year in Art is a separate card, never folded into Treasures: up to six curated milestone paintings in a 2×3 grid (2×2 when four or five), at most one per visual grouping. Treasures is badges + counts + the trials line only.
+- **Art lightbox:** selecting a painting opens `ArtLightbox`, rendered outside the `.yir-card` so the poster clone can never capture the overlay. It is a `role="dialog"` `aria-modal` labelled by the painting title, rendered over the story; Escape, the close control, and a backdrop click close it; Tab is trapped inside; focus lands on the close control and returns to the triggering painting button.
+- **Quote fit:** the Words excerpt and the Song verse render through `FitText`, which measures the inner block against the card content box. Short copy keeps the design size (23 px Words, 32 px Song); long copy binary-searches a smaller size down to a 14 px floor. If the floor still overflows, the box becomes the card's internal scroll container (`data-overflow="true"`) instead of pushing the footer out. The fitted inline size lives on the card DOM, so the poster inherits exactly the size the reader saw.
 - Where the Road Began uses `route.startGoal` (including its `imageId`), `route.startKm`, and `journey.firstWalkDate`; the first-year variant uses the first walk date.
 - The Song card renders the verse title, body (sanitized Markdown or plain text), attribution, and source goal. It never appears when `song` is null. The selection is stable per user/year.
 - Rhythm carries the cadence in its upper half (active days, best streak, average day, longest day, active months) and the year's longest walk in its lower half. The longest-day block uses `longestWalk.milestones` (required data derived from progress + goals) and shows the date, distance, last crossed milestone, and that milestone's painting as a compact art strip. When no milestone was crossed it falls back to the typographic date-and-distance block. It never depends on the optional Treasures section, and the card fills both halves.
@@ -244,6 +246,7 @@ interface CommunitySummary {
 - **Assets:** fetch and inline both stylesheets (including `@font-face` WOFF2 and the parchment textures), every `img[src]`, and every SVG `<image href>` route-map tile as data URIs before serializing. `font-display: swap` is disabled in the captured CSS so the raster never uses the fallback face. All card images are same-origin.
 - **Poster fit:** the 390×693.333 card frame must not scroll. The Playwright share test clones each target into that frame in the page's own viewport (the same media context the SVG is built in), asserts `scrollHeight <= clientHeight`, and then downloads the real 1080×1920 poster.
 - **Square corners:** the card's square surfaces are preserved by the DOM clone; no canvas clipping or rounded-rect approximation is drawn.
+- **Poster omits navigation:** besides `.yir-share`, the clone removes `.yir-state-cta` — Road Ahead's "Return to the journey" link — because a still image cannot honour a tap. The share control's top-line slot is still replaced by the URL.
 - **Poster URL:** the small `wtm.haydencarson.com` label uses `--yir-parchment-muted`, 11 px, normal case, and the same trailing top-line slot as the share control. It is the only difference between the card and its poster.
 - **Native share:** if `navigator.canShare?.({ files: [file] })` and `navigator.share` exist, share the file; otherwise download via an object URL. Show an inline `role="status"` result, including a retry on raster failure.
 - **Failure is loud:** a failed font, texture, image, or map-tile fetch throws; the island shows the retryable error. There is no silent fallback to a different poster layout.
@@ -297,8 +300,8 @@ interface CommunitySummary {
 
 - **Stats tab:** a link styled like the existing tabs, always available (subject to auth). It opens `/year-in-review` (the island resolves the seasonal year).
 - **Seasonal banner:** a compact `YearInReviewBannerIsland` mounted site-wide by `renderLayout` for every non-minimal page, immediately after the header and before `<main>`. It renders only during December–January for authenticated users, uses a season-scoped dismissal key (`yir-banner-dismissed-<seasonYear>`), and its CTA opens `/year-in-review?year=<seasonYear>` in the full-screen experience.
+- **Seasonal drawer item:** during December–January `DrawerIsland` renders Year in Review as its own top-level link immediately before Stats, pointing at `/year-in-review?year=<seasonYear>` and closing the drawer like the other links. It does not read the banner dismissal key, so a dismissed banner never hides the navigation path. From February onward the item is absent and Stats remains the entry. The season check and year rule live in `client/src/utils/yearInReview.ts` (`isYearInReviewSeason`, `resolveSeasonYear`) and are shared with the banner, so there is one seasonal rule.
 - The banner is not mounted on the full-screen experience (`minimal: true`) or on the standalone auth/password-reset pages, which do not use `renderLayout`. Its CSS file is loaded globally by `renderLayout` for non-minimal pages and explicitly by the minimal experience page.
-- No drawer link in this change to avoid crowding navigation; the Stats entry and banner are the discovery paths.
 
 ### D13. Accessibility and interaction
 
@@ -308,6 +311,8 @@ interface CommunitySummary {
 - Touch: horizontal swipe threshold ~50px, only when horizontal movement dominates; vertical scrolling is never hijacked. A tap/click on the card outside an interactive control advances to the next card; the title card's “Tap to open” uses the same gesture.
 - Reduced motion: no count-up, no route draw, instant card swaps.
 - The share control is the standard three-node share glyph, 44×44px, with an accessible name that includes the page title. Share status is announced via `role="status"`.
+- Art modal focus: opening a painting focuses its close control, Tab and Shift+Tab cycle inside the dialog, and closing returns focus to the painting button that opened it; body scroll is locked while the modal is open.
+- Fitted quotations keep a 14 px floor; below that the card scrolls internally rather than reflowing its footer, and the fitted size is preserved in the poster.
 - Contrast: parchment-on-dark and ink-on-parchment pairs are checked against WCAG AA. Gold is used for large text/accents, not small body copy.
 - The Year, Bound is a normal carousel card: same swipe/tap/keyboard contract, with headings ordered under the card title (h3) and internal sections at h4.
 

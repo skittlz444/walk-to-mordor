@@ -1,19 +1,9 @@
 import { useCallback, useState } from 'preact/hooks';
 import { isAuthenticated } from '../stores/appStore';
-import { resolveYear } from '../utils/yearInReview';
+import { isYearInReviewSeason, resolveSeasonYear } from '../utils/yearInReview';
 
 /** localStorage key prefix; one dismissal per seasonal year. */
 const DISMISS_KEY_PREFIX = 'yir-banner-dismissed-';
-
-/**
- * The banner is in season during December and January. December points at the
- * year that is ending; January points at the completed previous year, matching
- * the experience's own year resolver (design D2/D12).
- */
-function isInSeason(now: Date = new Date()): boolean {
-  const month = now.getUTCMonth();
-  return month === 11 || month === 0;
-}
 
 function dismissalKey(seasonYear: number): string {
   return `${DISMISS_KEY_PREFIX}${seasonYear}`;
@@ -37,8 +27,8 @@ function readDismissed(seasonYear: number): boolean {
  */
 export function YearInReviewBannerIsland() {
   const now = new Date();
-  const inSeason = isInSeason(now);
-  const seasonYear = resolveYear('', now);
+  const inSeason = isYearInReviewSeason(now);
+  const seasonYear = resolveSeasonYear(now);
   const [dismissed, setDismissed] = useState(false);
 
   const dismiss = useCallback(() => {

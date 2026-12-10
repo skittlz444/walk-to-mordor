@@ -149,6 +149,23 @@ export function resolveYear(
   return now.getUTCMonth() === 0 ? currentYear - 1 : currentYear;
 }
 
+// ── Season (design D2/D12) ─────────────────────────────────────────────────
+
+/** December and January are the seasonal window; February–November are not. */
+export function isYearInReviewSeason(now: Date = new Date()): boolean {
+  const month = now.getUTCMonth();
+  return month === 11 || month === 0;
+}
+
+/**
+ * The year the season is about: December points at the ending year, January at
+ * the completed previous year. This is exactly the experience's fallback year,
+ * so the banner, the drawer entry, and the experience agree on one rule.
+ */
+export function resolveSeasonYear(now: Date = new Date()): number {
+  return resolveYear('', now);
+}
+
 // ── Loading ────────────────────────────────────────────────────────────────
 
 export type YearInReviewErrorKind = 'unauthorized' | 'network' | 'http' | 'invalid';

@@ -3,6 +3,45 @@
 Captured 2026-12-09 against the implemented tree (stage 9), then re-verified
 2026-12-10 after the owner's second UX review (round 5).
 
+## Round 9 — seasonal navigation item
+
+Captured 2026-12-10 on `feat/red-book-year-in-review`.
+
+| Item | Change | Evidence |
+|---|---|---|
+| Dismissed banner hid the only seasonal path | `DrawerIsland` now renders Year in Review as its own `drawer-link` immediately before Stats during December–January, linking to `/year-in-review?year=<seasonYear>`; Stats stays always available and the item is independent of the banner dismissal. | DRAW `shows the item with the ending year in December, before Stats`; DRAW `shows the completed previous year in January`; DRAW `keeps the item after the banner was dismissed` |
+| One season/year rule | `isYearInReviewSeason(now)` and `resolveSeasonYear(now)` moved to `client/src/utils/yearInReview.ts`; `YearInReviewBannerIsland` uses them instead of its local copy. | UTIL `is in season only in December and January`; UTIL `resolves the seasonal year without an explicit query`; BAN suite |
+| Item disappears out of season | February–November render no drawer item and keep the Stats link. | DRAW `omits the item and keeps Stats in February / June / November` |
+| Entry point documented | Spec entry points, design D2/D12, `docs/frontend-guide.md`, and `docs/architecture.md` name the seasonal nav path. | this round's diff; `npx openspec validate red-book-year-in-review --strict` |
+
+Screenshots from the real `/journey` drawer (2026-12-10 is in season):
+`test-results/year-in-review/round9-drawer-season.png` (1280×720) and
+`round9-drawer-season-390.png` (390×844), both showing Year in Review between
+Friends and Stats.
+
+### Commands
+
+| Command | Result |
+|---|---|
+| `npm run test:client` | 74 files, 1119 tests passed |
+| `npm test` | 80 suites, 1942 tests passed |
+| `npx playwright test tests/ui/year-in-review.spec.js tests/ui/year-in-review-flow.spec.js` | 41 passed, 15 skipped, 0 failed (all four projects) |
+| `npm run lint` | 0 errors, 12 pre-existing warnings |
+| `npm run check` | `tsc` + `wrangler deploy --dry-run` pass |
+| `npm run build:client && npm run generate:assets && npm run generate:sw` | regenerated `src/generated/asset-versions.ts` and `public/sw.js` |
+| `npx openspec validate red-book-year-in-review --strict` | valid |
+
+## Round 8 — painting lightbox, fitted quotes, poster navigation
+
+Captured 2026-12-10 on `feat/red-book-year-in-review` (implementation commit
+`c305ea1`).
+
+| Item | Change | Evidence |
+|---|---|---|
+| Paintings were not viewable full screen | `ArtLightbox` is a `role="dialog"` `aria-modal` overlay rendered outside `.yir-card`: labelled by the painting title, closed by Escape, the close control, and a backdrop click, Tab trapped, body scroll locked, focus returned to the triggering button. | ART `renders an accessible dialog labelled by the painting title`, `focuses the close button, traps Tab and locks body scroll`, `closes on Escape, the close button and a backdrop click only`, `returns focus to the triggering button on close and unlocks body scroll`; ISL `wraps each painting in a button that opens the full-screen viewer`, `opens a painting full screen without advancing the story` |
+| Long quotes pushed the card footer out | Words and Song render through `FitText`: design size when the copy fits, binary-searched shrink to a 14 px floor, internal scroll when even the floor overflows, re-fit on resize and after webfont load. | FIT `keeps short text at the design size`, `reduces the size until long text fits`, `falls back to internal scrolling when the minimum size still overflows`, `re-fits when the available box is resized`, `renders sanitized HTML through the html prop` |
+| Posters carried a navigation action | `captureCardPoster` removes `.yir-state-cta` (Road Ahead's return-to-journey link) as well as `.yir-share`, then inserts the URL. | CARD `removes the return-to-journey CTA but keeps the poster URL`; PWS share downloads |
+
 ## Round 4b — DOM-capture review (poster media context)
 
 Captured 2026-12-10 on `feat/red-book-year-in-review`.
@@ -213,6 +252,10 @@ Abbreviations:
 `UTIL` = `client/src/utils/yearInReview.test.ts`;
 `SHARE` = `client/src/utils/yearInReviewShare.test.ts`;
 `BAN` = `client/src/islands/YearInReviewBannerIsland.test.tsx`;
+`DRAW` = `client/src/islands/DrawerIsland.test.tsx`;
+`ART` = `client/src/components/year-in-review/ArtLightbox.test.tsx`;
+`FIT` = `client/src/components/year-in-review/FitText.test.tsx`;
+`CARD` = `client/src/utils/cardPoster.test.ts`;
 `LAYOUT` = `tests/api/render-layout.test.ts`;
 `HTML` = `tests/api/renderHtml.test.ts`;
 `STATS` = `client/src/islands/StatsIsland.test.tsx`;
@@ -253,6 +296,10 @@ Abbreviations:
 | Year in Art — non-major fill | ISL `orders candidates by the approved primary pool before major status`; ISL `balances selection across thirds…` |
 | Year in Art — four/five | ISL `renders a 2×3 grid for six images and a 2×2 grid for five or four` |
 | Year in Art — fewer than four | ISL `omits the card below the four-image threshold`; PW `progress count follows…` (7) |
+| Year in Art — painting opens full screen | ISL `opens a painting full screen without advancing the story`; ART `renders an accessible dialog labelled by the painting title` |
+| Year in Art — closing the painting | ART `closes on Escape, the close button and a backdrop click only` |
+| Year in Art — focus stays in the modal | ART `focuses the close button, traps Tab and locks body scroll`, `returns focus to the triggering button on close and unlocks body scroll` |
+| Quotations — long excerpt, long verse, short copy | FIT `reduces the size until long text fits`, `falls back to internal scrolling when the minimum size still overflows`, `keeps short text at the design size`; ISL Words/Song suites |
 | Conditional rules — content exists | ISL twelve-card test; PW 12-card fixture |
 | Conditional rules — content absent | ISL omit-and-renumber test; PW 7/8/11-card fixtures |
 | Major priority — majors first | ISL `selects one curated image per group, major first`; API `classifies major milestones by special and badge threshold…` |
@@ -282,6 +329,10 @@ Abbreviations:
 | Empty/error — required fails | ISL `shows a retryable error without fabricated statistics`; ISL `retries a failed request…`; API `returns 500 when required journey data fails` |
 | Empty/error — partial data | ISL `renders partial data without an error banner`; API `degrades every optional section independently…` |
 | Entry — seasonal banner | PW `journey banner…` and `captures the merged Rhythm card and the site-wide banner…`; BAN `renders in December…`; LAYOUT site-wide mount; HTML single `/journey` mount |
+| Entry — seasonal navigation item | DRAW `shows the item with the ending year in December, before Stats`, `shows the completed previous year in January`; UTIL season helpers |
+| Entry — navigation out of season | DRAW `omits the item and keeps Stats in February / June / November` |
+| Entry — banner dismissed | DRAW `keeps the item after the banner was dismissed` |
+| Sharing — poster omits navigation | CARD `removes the return-to-journey CTA but keeps the poster URL`; PWS share downloads |
 | Entry — banner scope | LAYOUT minimal omission; PW `/year-in-review` + `/year-in-review/summary` absence and `/stats` visibility |
 | Entry — out of season | BAN `does not render out of season` |
 | Entry — non-admin | STATS `shows the Year in Review entry to non-admin users`; PW `non-admin Stats area links to the experience and opens it` |

@@ -121,7 +121,9 @@ The `GoalModal` component now includes a milestone journal section for goal refl
 
 ### Year in Review Card Model and Sharing
 
-- `client/src/islands/YearInReviewIsland.tsx` selects story vs summary from `window.location.pathname`, owns fetching and the loading/empty/error state, and implements card navigation (keyboard, swipe, tap, reduced motion) plus the per-page share handler. `client/src/islands/YearInReviewBannerIsland.tsx` is the site-wide seasonal entry rendered by `renderLayout`.
+- `client/src/islands/YearInReviewIsland.tsx` selects story vs summary from `window.location.pathname`, owns fetching and the loading/empty/error state, and implements card navigation (keyboard, swipe, tap, reduced motion) plus the per-page share handler. `client/src/islands/YearInReviewBannerIsland.tsx` is the site-wide seasonal entry rendered by `renderLayout`; during December–January `DrawerIsland` also carries its own top-level link. Both use `isYearInReviewSeason` / `resolveSeasonYear` from `client/src/utils/yearInReview.ts`; the drawer item must not read the banner dismissal key.
+- The Year in Art grid opens paintings in `client/src/components/year-in-review/ArtLightbox.tsx`, a modal rendered outside `.yir-card` (so posters cannot capture it). Keep Escape/backdrop/close, the Tab trap, and focus return intact.
+- The Words and Song quotations render through `FitText` (`client/src/components/year-in-review/FitText.tsx`): design size first, shrink to the 14 px floor, internal scroll below that. The fitted size is inline DOM, so the poster inherits it — do not replace it with a fixed `clamp()`.
 - `client/src/components/year-in-review/cards.tsx` owns the card sequence. `buildYearInReviewCards(data)` returns ordered story descriptors; `buildYearInReviewTitle(data)` builds the cover. Each descriptor carries `id`, `title`, `eyebrow` (renumbered Roman numerals), `theme`, `render(onAdvance, { reducedMotion })`, and `share`.
 - Conditional cards are filtered in the builder, not the renderer: Year in Art needs ≥4 curated images, Fellowship a non-empty list, Words `count > 0`, Song non-null, Community non-null. Progress is derived from the built array, never a fixed count.
 - Rhythm owns both halves of its card: cadence metrics on top and the year's longest walk (date, distance, crossed milestone, art strip) below. There is no separate Big Day card.
@@ -167,7 +169,7 @@ Each `src/render*.ts` file produces an SSR shell mounting one or more islands. K
 
 - `/journey` (`src/renderHtml.ts`) — mixes vanilla JS modules with programmatic islands; the seasonal `YearInReviewBannerIsland` and its stylesheet come from `renderLayout` for every non-minimal page, not from this renderer
 - `/stats` (`src/renderStatsPage.ts`) — auto-hydrates `StatsIsland`, whose sub-navigation exposes the Year in Review entry to every authenticated user
-- `/year-in-review` and `/year-in-review/summary` (`src/renderYearInReviewPage.ts`) — minimal shell, one story carousel; the summary path deep-links to The Year, Bound card, auto-hydrates `YearInReviewIsland`
+- `/year-in-review` and `/year-in-review/summary` (`src/renderYearInReviewPage.ts`) — minimal shell, one story carousel; the summary path deep-links to The Year, Bound card, auto-hydrates `YearInReviewIsland`. Reachable year-round via Stats, and in December–January also from its own drawer link
 - `/map` (`src/map-handlers.ts`) — auto-hydrates `MapIsland`
 - `/profile` (`src/renderProfileViewPage.ts`) — read-only view; auto-hydrates `ProfileViewIsland` + `BadgeDisplayIsland` inside one `.party-page` wrapper
 - `/profile/settings` (`src/renderProfileSettingsPage.ts`) — editable settings; the renderer owns the `.profile-page` wrapper and the SSR-rendered Back to profile row (visible before hydration and on 401), then auto-hydrates `ProfileSettingsIsland`, `PushPermissionIsland`, `ProfileAccountIsland`
@@ -223,6 +225,7 @@ Never remove these without migrating all dependent legacy code. Prefer signals a
 ## Navigation
 
 - `DrawerIsland` provides nav links: Journey, Map, Fellowships, Friends
+- During December–January the drawer also shows Year in Review as its own link immediately before Stats (`/year-in-review?year=<seasonYear>`); from February it disappears and Stats stays the entry. The season/year rule lives in `client/src/utils/yearInReview.ts` (`isYearInReviewSeason`, `resolveSeasonYear`) — never re-implement it per entry point.
 - Badge counts on Fellowships and Friends for pending invites/requests
 - Home route (`/`) performs auth-aware redirect based on session preferences
 - **Route precedence**: Static routes before dynamic — `/party/join/:inviteCode` before `/party/:id`; `/friends/add/:friendCode` before `/friends/:id`

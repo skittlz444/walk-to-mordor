@@ -105,6 +105,21 @@
 - [x] Update spec, design D8/D10, mockup notes, gap-candidates, and verification evidence for the DOM-raster mechanism.
 - [x] Update specs, design D7/D8/D9/D10/D12, tests, docs, and Playwright counts for 12/7/11; add regressions for the site-wide mount, the single `/journey` mount, and the filled Rhythm lower half.
 
+## Owner review round 8 — painting lightbox, fitted quotes, poster navigation
+
+- [x] Open The Year in Art paintings in `ArtLightbox`: a full-screen `aria-modal` dialog rendered outside the card, closed by Escape, the close control, and a backdrop click, with Tab trapped and focus returned to the triggering painting. Verify `ArtLightbox.test.tsx` covers the dialog contract and `YearInReviewIsland.test.tsx` opens the modal from the grid.
+- [x] Fit the Words excerpt and Song verse with `FitText`: keep the design size when the copy fits, shrink to a 14 px floor otherwise, and scroll inside the card when even the floor overflows. Verify `FitText.test.tsx` covers the short-copy, shrink, floor, and re-fit cases.
+- [x] Drop navigation actions from share posters: `captureCardPoster` removes `.yir-state-cta` as well as `.yir-share` and still swaps in the URL. Verify `cardPoster.test.ts` and the Playwright share spec.
+- [x] Update the spec (Year in Art modal, quotation fit, poster navigation), design D7/D8/D13, and the verification evidence for this round.
+
+## Owner review round 9 — seasonal navigation item
+
+- [x] Add `isYearInReviewSeason(now)` and `resolveSeasonYear(now)` to `client/src/utils/yearInReview.ts` and refactor `YearInReviewBannerIsland` onto them, so the banner, the drawer item, and the experience share one season/year rule.
+- [x] Render Year in Review as its own `drawer-link` immediately before Stats during December–January only, linking to `/year-in-review?year=<seasonYear>` and closing the drawer on click; Stats stays always available and the item is independent of the banner dismissal.
+- [x] Add fake-time drawer tests for Dec/Jan href, Feb/Jun/Nov absence, Stats in both seasons, and dismissal independence; add `resolveSeasonYear`/`isYearInReviewSeason` unit tests. Verify `npm run test:client` passes.
+- [x] Update `specs/year-in-review/spec.md` (entry points and seasonal navigation), design D2/D12, `docs/frontend-guide.md`, and `docs/architecture.md` for the seasonal navigation path.
+- [x] Run `npm run build:client && npm run generate:assets && npm run generate:sw`, the client/server suites, the year-in-review Playwright specs, `npm run lint`, `npm run check`, and `openspec validate --strict`; capture the in-season drawer screenshot.
+
 ## Workflow follow-up
 
 - Archive the change after the project's review requirements are satisfied.
