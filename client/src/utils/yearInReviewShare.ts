@@ -11,12 +11,20 @@
  * adjacent and update both together.
  */
 import { assetUrl } from './assetUrl';
+import { MAP_TILE_SIZE, tileUrl } from './mapTiles';
+import {
+  getRouteSegment,
+  getRouteTiles,
+  getRouteViewport,
+} from '../components/year-in-review/routeMap';
 
 export const POSTER_WIDTH = 1080;
 export const POSTER_HEIGHT = 1920;
 const POSTER_PADDING = 72;
 const POSTER_FOOTER = 148;
 const IMAGE_TIMEOUT_MS = 5000;
+/** CSS width of the Road card's map at the approved 390 px layout. */
+const CARD_MAP_WIDTH = 342;
 const BRAND = 'Walk to Mordor';
 const BRAND_URL = 'wtm.haydencarson.com';
 
@@ -52,7 +60,7 @@ export type YearInReviewShareTheme = 'parchment' | 'dark';
 export type YearInReviewShareVisual =
   | { kind: 'cover'; src: string }
   | { kind: 'image'; src: string; label?: string }
-  | { kind: 'map'; phase: 'outbound' | 'return' }
+  | { kind: 'map'; pathKey: string; startKm: number; endKm: number }
   | { kind: 'grid'; images: { src: string; label: string }[] }
   | { kind: 'quote'; body: string; source?: string }
   | { kind: 'stats'; items: { value: string; label: string }[] }
@@ -247,6 +255,110 @@ function drawImageInBox(
   ctx.restore();
 }
 
+interface PosterBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Draw the year's walked route over map tiles, mirroring the Road card.
+ *
+ * Returns false when no tile loads (or the segment is empty) so the caller can
+ * fall back to the static map fragment. Tiles are drawn in map order; a solid
+ * parchment backing keeps any gap from showing the dark poster through.
+ */
+async function drawRouteMap(
+  ctx: PosterContext,
+  visual: Extract<YearInReviewShareVisual, { kind: 'map' }>,
+  box: PosterBox,
+  load: (src: string) => Promise<CanvasImageSource | null>,
+): Promise<boolean> {
+  const points = getRouteSegment(visual.pathKey, visual.startKm, visual.endKm);
+  if (points.length < 2) return false;
+
+  const viewport = getRouteViewport(points, box.width / Math.max(1, box.height));
+  const tiles = getRouteTiles(viewport);
+  const scale = Math.max(box.width / viewport.width, box.height / viewport.height);
+  const offsetX = box.x + (box.width - viewport.width * scale) / 2 - viewport.x * scale;
+  const offsetY = box.y + (box.height - viewport.height * scale) / 2 - viewport.y * scale;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(box.x, box.y, box.width, box.height);
+  ctx.clip();
+
+  ctx.fillStyle = YEAR_IN_REVIEW_COLORS.parchmentDeep;
+  ctx.fillRect(box.x, box.y, box.width, box.height);
+
+  let drewTile = false;
+  const images = await Promise.all(
+    tiles.map((tile) => load(tileUrl(0, tile.col, tile.row))),
+  );
+  images.forEach((image, index) => {
+    if (!image) return;
+    drewTile = true;
+    const tile = tiles[index];
+    ctx.drawImage(
+      image,
+      offsetX + tile.col * MAP_TILE_SIZE * scale,
+      offsetY + tile.row * MAP_TILE_SIZE * scale,
+      MAP_TILE_SIZE * scale + 0.5,
+      MAP_TILE_SIZE * scale + 0.5,
+    );
+  });
+
+  if (!drewTile) {
+    ctx.restore();
+    return false;
+  }
+
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  points.forEach((point, index) => {
+    const x = offsetX + point.x * scale;
+    const y = offsetY + point.y * scale;
+    if (index === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+
+  // Mirror the card's stroke weight: the card renders ~3 px on a ~342 px map.
+  const lineScale = box.width / CARD_MAP_WIDTH;
+
+  ctx.strokeStyle = YEAR_IN_REVIEW_COLORS.parchment;
+  ctx.lineWidth = Math.max(4, 6 * lineScale);
+  ctx.stroke();
+  ctx.strokeStyle = YEAR_IN_REVIEW_COLORS.redDeep;
+  ctx.lineWidth = Math.max(2, 3 * lineScale);
+  ctx.stroke();
+
+  const radius = Math.max(8, box.width * 0.022);
+  const markerStroke = Math.max(2, 3 * lineScale);
+  const start = points[0];
+  const end = points[points.length - 1];
+
+  ctx.beginPath();
+  ctx.arc(offsetX + start.x * scale, offsetY + start.y * scale, radius, 0, Math.PI * 2);
+  ctx.fillStyle = YEAR_IN_REVIEW_COLORS.parchment;
+  ctx.fill();
+  ctx.strokeStyle = YEAR_IN_REVIEW_COLORS.redDeep;
+  ctx.lineWidth = markerStroke;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(offsetX + end.x * scale, offsetY + end.y * scale, radius, 0, Math.PI * 2);
+  ctx.fillStyle = YEAR_IN_REVIEW_COLORS.redDeep;
+  ctx.fill();
+  ctx.strokeStyle = YEAR_IN_REVIEW_COLORS.parchment;
+  ctx.lineWidth = markerStroke;
+  ctx.stroke();
+
+  ctx.restore();
+  return true;
+}
+
 async function drawVisual(
   ctx: PosterContext,
   visual: YearInReviewShareVisual | undefined,
@@ -278,11 +390,17 @@ async function drawVisual(
   }
 
   if (visual.kind === 'map') {
-    const image = await tryImage(
-      visual.phase === 'return'
-        ? assetUrl('/img/year-in-review/map-fragment-return.webp')
-        : assetUrl('/img/year-in-review/map-fragment.webp'),
+    const drewRoute = await drawRouteMap(
+      ctx,
+      visual,
+      { x: POSTER_PADDING, y: top, width, height },
+      tryImage,
     );
+    if (drewRoute) return;
+
+    // No tile loaded (or no segment): keep the static fragment so the poster
+    // map is never blank.
+    const image = await tryImage(assetUrl('/img/year-in-review/map-fragment.webp'));
     if (!image) return;
     drawImageInBox(ctx, image, POSTER_PADDING, top, width, height, 'cover');
     return;

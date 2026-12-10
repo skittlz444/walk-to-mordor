@@ -299,8 +299,8 @@ test.describe('year-in-review accessibility', () => {
 
     await goToStoryPage(page, 'The Road');
     expect(await activeLabel(page)).toContain('The Road');
-    await expect(page.locator('.yir-art--map')).toBeVisible();
-    await expect(page.locator('.yir-route')).toHaveCount(0);
+    await expect(page.locator('.yir-route-map svg')).toBeVisible();
+    await expect(page.locator('polyline.yir-route-line')).toHaveCount(1);
   });
 });
 
@@ -430,7 +430,7 @@ test.describe('year-in-review visual parity screenshots', () => {
         if (shot.title !== 'Opening') await goToStoryPage(page, shot.title);
         // Let the 240 ms card transition and 280 ms page-in animation settle.
         await page.waitForTimeout(350);
-        const file = path.join(POSTER_DIR, `round2-${shot.name}-${viewport.label}.png`);
+        const file = path.join(POSTER_DIR, `round3-${shot.name}-${viewport.label}.png`);
         await page.screenshot({ path: file });
         const metadata = await sharp(file).metadata();
         expect(metadata.width).toBe(viewport.width);
@@ -447,7 +447,7 @@ test.describe('year-in-review visual parity screenshots', () => {
       await navigateAuthenticated(page, authToken, SUMMARY_URL);
       await page.locator('.yir-summary-title').waitFor({ state: 'visible', timeout: 15000 });
       await page.evaluate(() => document.fonts.ready);
-      const summaryFile = path.join(POSTER_DIR, `round2-summary-${viewport.label}.png`);
+      const summaryFile = path.join(POSTER_DIR, `round3-summary-${viewport.label}.png`);
       await page.screenshot({ path: summaryFile });
       const summaryMeta = await sharp(summaryFile).metadata();
       expect(summaryMeta.width).toBe(viewport.width);

@@ -171,8 +171,10 @@ describe('renderYearInReviewPoster', () => {
 
   it.each([
     ['image', { kind: 'image', src: '/img/highres/41.webp', label: 'The Snowy Pass' } as const],
-    ['outbound map', { kind: 'map', phase: 'outbound' } as const],
-    ['return map', { kind: 'map', phase: 'return' } as const],
+    [
+      'route map',
+      { kind: 'map', pathKey: 'fellowship', startKm: 388, endKm: 1592.6 } as const,
+    ],
     ['quote', { kind: 'quote', body: 'Sing hey! for the bath at close of day.', source: 'Bilbo' } as const],
     ['stats', { kind: 'stats', items: [{ value: '142', label: 'Days' }, { value: '23', label: 'Streak' }] } as const],
     ['empty visual', { kind: 'none' } as const],
@@ -216,6 +218,49 @@ describe('renderYearInReviewPoster', () => {
     )).resolves.toBe(canvas);
 
     expect(context.drawImage).not.toHaveBeenCalled();
+  });
+
+  it('draws the walked route over the intersecting map tiles', async () => {
+    const context = fakeContext();
+    const canvas = fakeCanvas(context);
+    const loadImage = vi.fn().mockResolvedValue({ width: 512, height: 512 });
+
+    await renderYearInReviewPoster(
+      baseDescriptor({
+        visual: { kind: 'map', pathKey: 'fellowship', startKm: 388, endKm: 1592.6 },
+      }),
+      { canvas, loadImage },
+    );
+
+    const urls = loadImage.mock.calls.map((call) => String(call[0]));
+    expect(urls.length).toBeGreaterThan(1);
+    expect(urls.every((src) => src.startsWith('/img/map/tiles/0/'))).toBe(true);
+    expect(context.drawImage).toHaveBeenCalledTimes(urls.length);
+    expect(context.stroke).toHaveBeenCalled();
+    // Start and end markers.
+    expect(context.arc).toHaveBeenCalledTimes(2);
+    expect(canvas.width).toBe(1080);
+    expect(canvas.height).toBe(1920);
+  });
+
+  it('falls back to the static map fragment when every tile fails', async () => {
+    const context = fakeContext();
+    const canvas = fakeCanvas(context);
+    const loadImage = vi.fn(async (src: string) => {
+      if (src.includes('/img/map/tiles/')) throw new Error('tile missing');
+      return { width: 800, height: 600 };
+    });
+
+    await renderYearInReviewPoster(
+      baseDescriptor({
+        visual: { kind: 'map', pathKey: 'fellowship', startKm: 388, endKm: 1592.6 },
+      }),
+      { canvas, loadImage },
+    );
+
+    const urls = loadImage.mock.calls.map((call) => String(call[0]));
+    expect(urls).toContain('/img/year-in-review/map-fragment.webp');
+    expect(context.drawImage).toHaveBeenCalledTimes(1);
   });
 
   it('fails loudly when the canvas has no 2D context', async () => {

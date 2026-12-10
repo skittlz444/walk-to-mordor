@@ -89,6 +89,9 @@ test.describe('year-in-review share posters', () => {
 
     // 02 — The Road
     await goToStoryPage(page, 'The Road');
+    await expect(page.locator('.yir-route-map svg')).toBeVisible();
+    await expect(page.locator('polyline.yir-route-line')).toHaveCount(1);
+    await expect(page.locator('.yir-art--map')).toHaveCount(0);
     const road = await shareAndSave(page, 'Share The Road', '02-road.png');
     expectCopy(road.drawn, [
       'The Road',

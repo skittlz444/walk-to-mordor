@@ -65,7 +65,7 @@ const FIXTURE = {
     weakestMonth: { month: 12, km: 25.6 },
   },
   route: {
-    storyline: { slug: 'frodo-sam', title: 'The Road to Mount Doom', pathKey: 'frodo' },
+    storyline: { slug: 'frodo-sam', title: 'The Road to Mount Doom', pathKey: 'fellowship' },
     startKm: 388,
     endKm: 1592.6,
     routeLengthKm: 6422.88,

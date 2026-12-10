@@ -536,6 +536,54 @@
   margin: 12px 0 10px;
 }
 
+/* The Road's real walked line, drawn over the z0 map tiles. Stroke widths are
+ * non-scaling so the line stays legible at every viewport size. */
+.yir-route-map {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--yir-line);
+  border-radius: 14px;
+  background: var(--yir-bg-warm);
+}
+
+.yir-route-map svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.yir-route-map .yir-route-halo {
+  fill: none;
+  stroke: var(--yir-parchment);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.yir-route-map .yir-route-line {
+  fill: none;
+  stroke: var(--yir-red-deep);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.yir-route-map .yir-route-start {
+  fill: var(--yir-parchment);
+  stroke: var(--yir-red-deep);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.yir-route-map .yir-route-end {
+  fill: var(--yir-red-deep);
+  stroke: var(--yir-parchment);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+
 .yir-cover {
   flex: 1 1 200px;
   min-height: 180px;
@@ -732,6 +780,16 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 12px 0 16px;
+}
+
+/* Badges, stats and the trials line stay one tight group on phones. Tall
+ * desktop cards centre that group in the card's spare height instead. */
+.yir-treasure-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 0;
 }
 
 .yir-badge {
@@ -1554,6 +1612,33 @@
   .yir-controls .yir-control--prev,
   .yir-controls .yir-control--next {
     display: none;
+  }
+
+  /* Tall desktop cards have room for larger treasure art and stat tiles. */
+  .yir-treasure-body {
+    justify-content: center;
+  }
+
+  .yir-badge-disc {
+    width: 96px;
+    height: 96px;
+  }
+
+  .yir-badge-row {
+    margin: 18px 0 22px;
+  }
+
+  .yir-treasure-body .yir-stat {
+    padding: 22px 16px;
+  }
+
+  .yir-treasure-body .yir-stat .yir-stat-value {
+    font-size: 46px;
+  }
+
+  .yir-treasure-body .yir-trials-line {
+    margin-top: 16px;
+    padding-top: 16px;
   }
 }
 

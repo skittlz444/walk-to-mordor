@@ -403,7 +403,9 @@ describe('The Road', () => {
     expect(container.textContent).toContain('1,204.6');
     expect(getByText('of the full journey')).toBeTruthy();
     expect(getByText('55.6% of the way to Mount Doom')).toBeTruthy();
-    expect(container.querySelector('.yir-art--map')).toBeTruthy();
+    expect(container.querySelector('.yir-route-map')).toBeTruthy();
+    expect(container.querySelector('.yir-route-line')).toBeTruthy();
+    expect(container.querySelector('.yir-art--map')).toBeNull();
     expect(container.querySelector('.yir-art--map-return')).toBeNull();
   });
 
@@ -417,7 +419,7 @@ describe('The Road', () => {
     expect(container.textContent).not.toContain('3 January');
     expect(container.textContent).not.toContain('29 December');
     expect(queryByText(/January|December/)).toBeNull();
-    expect(container.querySelector('.yir-route')).toBeNull();
+    expect(container.querySelector('.yir-route-map svg')).toBeTruthy();
   });
 
   it('carries the full-journey framing into the share descriptor', () => {
@@ -445,7 +447,7 @@ describe('The Road', () => {
     }), 'road');
 
     expect(getByText('5.4% of the way home')).toBeTruthy();
-    expect(container.querySelector('.yir-art--map-return')).toBeTruthy();
+    expect(container.querySelector('.yir-route-map--return')).toBeTruthy();
   });
 
   it('shows the crossing callout only when Mount Doom is crossed this year', () => {
@@ -923,7 +925,7 @@ describe('navigation and accessibility', () => {
     await waitFor(() => expect(slides[0].classList.contains('yir-slide--leaving')).toBe(false));
   });
 
-  it('renders the static map without the decorative route line', async () => {
+  it('draws the walked route on map tiles rather than the static fragment', async () => {
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
       matches: true,
       addEventListener: vi.fn(),
@@ -935,8 +937,10 @@ describe('navigation and accessibility', () => {
     fireEvent.keyDown(region, { key: 'ArrowRight' });
     fireEvent.keyDown(region, { key: 'ArrowRight' });
 
-    expect(activeSlide(container)?.querySelector('.yir-art--map')).toBeTruthy();
-    expect(activeSlide(container)?.querySelector('.yir-route')).toBeNull();
+    const slide = activeSlide(container);
+    expect(slide?.querySelector('.yir-route-map svg')).toBeTruthy();
+    expect(slide?.querySelector('polyline.yir-route-line')).toBeTruthy();
+    expect(slide?.querySelector('.yir-art--map')).toBeNull();
   });
 });
 

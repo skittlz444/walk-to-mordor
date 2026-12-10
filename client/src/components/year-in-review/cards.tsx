@@ -20,6 +20,7 @@ import type {
   YearInReviewShareDescriptor,
   YearInReviewShareVisual,
 } from '../../utils/yearInReviewShare';
+import { RouteMap } from './RouteMap';
 
 export type YearInReviewCardId =
   | 'where-began'
@@ -475,9 +476,6 @@ function buildRoad(data: YearInReviewResponse): CardWithoutEyebrow {
     && route.endKm >= route.mountDoomKm;
   const returnPhase = route.homePercent !== null;
   const sinceMountDoom = route.mountDoomKm !== null ? Math.max(0, route.endKm - route.mountDoomKm) : 0;
-  const mapFragment = publicImage(
-    returnPhase ? 'year-in-review/map-fragment-return.webp' : 'year-in-review/map-fragment.webp',
-  );
 
   const secondary = returnPhase
     ? `${formatPercent(route.homePercent ?? 0)} of the way home`
@@ -505,7 +503,12 @@ function buildRoad(data: YearInReviewResponse): CardWithoutEyebrow {
       supporting,
       visual: goalLess
         ? undefined
-        : { kind: 'map', phase: returnPhase ? 'return' : 'outbound' },
+        : {
+            kind: 'map',
+            pathKey: route.storyline.pathKey,
+            startKm: route.startKm,
+            endKm: route.endKm,
+          },
     }),
     render: () => (
       <>
@@ -518,11 +521,13 @@ function buildRoad(data: YearInReviewResponse): CardWithoutEyebrow {
 
         {!goalLess && (
           <>
-            <CardArt
-              src={mapFragment}
-              alt={returnPhase ? 'Map of the road home' : 'Map of the road to Mount Doom'}
-              variant={returnPhase ? 'map-return' : 'map'}
-              className="yir-map"
+            <RouteMap
+              pathKey={route.storyline.pathKey}
+              startKm={route.startKm}
+              endKm={route.endKm}
+              startTitle={route.startGoal?.title}
+              endTitle={route.endGoal?.title}
+              returnPhase={returnPhase}
             />
             <div class="yir-route-labels">
               <div>
@@ -899,24 +904,24 @@ function buildTreasures(data: YearInReviewResponse): CardWithoutEyebrow {
           {hasTreasures ? 'Badges, milestones, and the trials you survived.' : 'Your next treasure is still ahead.'}
         </p>
 
-        {treasures.badges.items.length > 0 && (
-          <div class="yir-badge-row">
-            {treasures.badges.items.slice(0, 3).map((badge) => {
-              const art = badgeArt(badge.imageSlug);
-              return (
-                <div class="yir-badge" key={badge.slug}>
-                  <div class={`yir-badge-disc${badge.rankLabel ? ` yir-badge-disc--${badge.rankLabel.toLowerCase()}` : ''}`}>
-                    {art ? <ArtImage src={art} alt="" /> : badge.name.slice(0, 1)}
-                  </div>
-                  <span>{badge.name}</span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
         {hasTreasures ? (
-          <>
+          <div class="yir-treasure-body">
+            {treasures.badges.items.length > 0 && (
+              <div class="yir-badge-row">
+                {treasures.badges.items.slice(0, 3).map((badge) => {
+                  const art = badgeArt(badge.imageSlug);
+                  return (
+                    <div class="yir-badge" key={badge.slug}>
+                      <div class={`yir-badge-disc${badge.rankLabel ? ` yir-badge-disc--${badge.rankLabel.toLowerCase()}` : ''}`}>
+                        {art ? <ArtImage src={art} alt="" /> : badge.name.slice(0, 1)}
+                      </div>
+                      <span>{badge.name}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <div class="yir-stat-grid yir-stat-grid--three">
               <div class="yir-stat">
                 <div class="yir-stat-value yir-gold-text">{treasures.badges.total}</div>
@@ -938,7 +943,7 @@ function buildTreasures(data: YearInReviewResponse): CardWithoutEyebrow {
                 {trialParts.join(' · ')}
               </div>
             )}
-          </>
+          </div>
         ) : (
           <div class="yir-card-fill">
             <p class="yir-body">Every treasure begins with a single step.</p>
