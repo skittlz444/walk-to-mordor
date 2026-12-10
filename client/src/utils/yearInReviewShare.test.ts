@@ -6,6 +6,8 @@ import {
   YEAR_IN_REVIEW_COLORS,
   canvasToBlob,
   downloadBlob,
+  layoutBarChart,
+  layoutQuote,
   layoutSummaryBody,
   loadImageWithTimeout,
   renderYearInReviewPoster,
@@ -63,11 +65,22 @@ function fakeCanvas(
   } as unknown as HTMLCanvasElement;
 }
 
+/** Strings passed to `fillText`, in draw order. */
+function drawnText(context: FakeContext): string[] {
+  const spy = context.fillText as unknown as { mock: { calls: unknown[][] } };
+  return spy.mock.calls.map((call) => String(call[0]));
+}
+
+function callCount(context: FakeContext, method: string): number {
+  const spy = context[method] as unknown as { mock: { calls: unknown[] } };
+  return spy.mock.calls.length;
+}
+
 function baseDescriptor(overrides: Partial<YearInReviewShareDescriptor> = {}): YearInReviewShareDescriptor {
   return {
     id: 'road',
     title: 'The Road',
-    theme: 'dark',
+    theme: 'parchment',
     year: 2026,
     hero: '1,204.6',
     heroUnit: 'km',
@@ -139,6 +152,7 @@ describe('YEAR_IN_REVIEW_COLORS', () => {  it('mirrors the --yir-* tokens in mai
     expect(css).toContain(`--yir-gold: ${YEAR_IN_REVIEW_COLORS.gold};`);
     expect(css).toContain(`--yir-ink: ${YEAR_IN_REVIEW_COLORS.ink};`);
     expect(css).toContain(`--yir-parchment-ink: ${YEAR_IN_REVIEW_COLORS.parchmentInk};`);
+    expect(css).toContain(`--yir-parchment-muted: ${YEAR_IN_REVIEW_COLORS.parchmentMuted};`);
     expect(css).toContain(`--yir-gold-ink: ${YEAR_IN_REVIEW_COLORS.goldInk};`);
   });
 });
@@ -177,6 +191,46 @@ describe('renderYearInReviewPoster', () => {
     ],
     ['quote', { kind: 'quote', body: 'Sing hey! for the bath at close of day.', source: 'Bilbo' } as const],
     ['stats', { kind: 'stats', items: [{ value: '142', label: 'Days' }, { value: '23', label: 'Streak' }] } as const],
+    [
+      'bar chart',
+      {
+        kind: 'bar-chart',
+        monthly: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120],
+        labels: ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
+        peakMonth: 12,
+      } as const,
+    ],
+    [
+      'treasures',
+      {
+        kind: 'treasures',
+        badges: [{ src: '/img/achievements/badge.webp', name: 'A Badge' }],
+        stats: [{ value: '12', label: 'Badges' }],
+        trials: '2 encounters completed',
+      } as const,
+    ],
+    [
+      'community',
+      {
+        kind: 'community',
+        distance: '1.2M',
+        unit: 'kilometres',
+        walkers: '1,284',
+        roads: '419',
+        percentile: 'You walked farther than 78% of them',
+        copy: 'Every one of those steps was yours too.',
+      } as const,
+    ],
+    [
+      'fellowship',
+      {
+        kind: 'fellowship',
+        names: 'The Fellowship of the Ring',
+        userKm: '243',
+        totalKm: '640',
+        contributionPct: 38,
+      } as const,
+    ],
     ['empty visual', { kind: 'none' } as const],
   ])('renders the %s visual type', async (_name, visual) => {
     const context = fakeContext();
@@ -318,6 +372,216 @@ describe('renderYearInReviewPoster', () => {
     await expect(renderYearInReviewPoster(baseDescriptor(), { canvas })).rejects.toThrow(
       'Canvas rendering is unavailable',
     );
+  });
+});
+
+describe('share layouts that mirror the card', () => {
+  const MONTHLY = [80.1, 51.4, 96.2, 110.8, 214.3, 147.9, 132.5, 118.1, 120.4, 76.6, 30.7, 25.6];
+  const LABELS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+
+  it('lays out twelve bars with the strongest month tallest', () => {
+    const layout = layoutBarChart(MONTHLY, 5, 600, 900);
+
+    expect(layout.bars).toHaveLength(12);
+    expect(layout.labels).toHaveLength(12);
+    const peak = layout.bars[4];
+    expect(peak.peak).toBe(true);
+    expect(layout.bars.filter((bar) => bar.peak)).toHaveLength(1);
+    expect(Math.max(...layout.bars.map((bar) => bar.height))).toBe(peak.height);
+    expect(peak.height).toBeGreaterThan(layout.bars[0].height);
+    for (const bar of layout.bars) {
+      expect(bar.y + bar.height).toBeCloseTo(layout.baselineY, 5);
+    }
+  });
+
+  it('draws the months, letters and the peak accent on The Shape poster', async () => {
+    const context = fakeContext();
+    const bars: { width: number; height: number; fill: string }[] = [];
+    context.fillRect = vi.fn((_x: number, _y: number, width: number, height: number) => {
+      bars.push({ width, height, fill: String(context.fillStyle) });
+    });
+    const canvas = fakeCanvas(context);
+
+    await renderYearInReviewPoster(
+      baseDescriptor({
+        id: 'shape',
+        title: 'The Shape',
+        visual: { kind: 'bar-chart', monthly: MONTHLY, labels: LABELS, peakMonth: 5 },
+      }),
+      { canvas, loadImage: vi.fn() },
+    );
+
+    const letters = drawnText(context);
+    for (const letter of LABELS) expect(letters).toContain(letter);
+
+    const monthBars = bars.filter((bar) => bar.height > 0 && bar.width < 100);
+    expect(monthBars).toHaveLength(12);
+    const accentBars = monthBars.filter((bar) => bar.fill === YEAR_IN_REVIEW_COLORS.parchmentAccent);
+    expect(accentBars).toHaveLength(1);
+    expect(accentBars[0].height).toBe(Math.max(...monthBars.map((bar) => bar.height)));
+  });
+
+  it('loads badge art, draws three stat tiles and keeps the trials line', async () => {
+    const context = fakeContext();
+    const canvas = fakeCanvas(context);
+    const loadImage = vi.fn().mockResolvedValue({ width: 160, height: 160 });
+
+    await renderYearInReviewPoster(
+      baseDescriptor({
+        id: 'treasures',
+        title: 'Treasures',
+        hero: '12',
+        heroUnit: 'badges',
+        visual: {
+          kind: 'treasures',
+          badges: [
+            { src: '/img/achievements/one.webp', name: 'Through Khazad-dûm' },
+            { src: '/img/achievements/two.webp', name: 'Faithful Walker' },
+            { src: '/img/achievements/three.webp', name: 'Nazgûl Outrun' },
+          ],
+          stats: [
+            { value: '12', label: 'Badges' },
+            { value: '14', label: 'Milestones' },
+            { value: '3', label: 'Trials' },
+          ],
+          trials: '2 encounters completed · 1 campaign completed',
+        },
+      }),
+      { canvas, loadImage },
+    );
+
+    expect(loadImage).toHaveBeenCalledTimes(3);
+    expect(context.drawImage).toHaveBeenCalledTimes(3);
+    const labels = drawnText(context);
+    expect(labels).toContain('BADGES');
+    expect(labels).toContain('MILESTONES');
+    expect(labels).toContain('TRIALS');
+    expect(labels).toContain('2 encounters completed · 1 campaign completed');
+    // The poster border plus the three stat tiles.
+    expect(callCount(context, 'strokeRect')).toBe(4);
+  });
+
+  it('skips a missing badge image and falls back to the badge initial', async () => {
+    const context = fakeContext();
+    const canvas = fakeCanvas(context);
+    const loadImage = vi.fn(async (src: string) => {
+      if (src.includes('missing')) throw new Error('missing art');
+      return { width: 160, height: 160 };
+    });
+
+    await renderYearInReviewPoster(
+      baseDescriptor({
+        visual: {
+          kind: 'treasures',
+          badges: [
+            { src: '/img/achievements/missing.webp', name: 'Ghost Badge' },
+            { src: '/img/achievements/found.webp', name: 'Found Badge' },
+          ],
+          stats: [{ value: '2', label: 'Badges' }],
+          trials: null,
+        },
+      }),
+      { canvas, loadImage },
+    );
+
+    expect(context.drawImage).toHaveBeenCalledTimes(1);
+    const labels = drawnText(context);
+    expect(labels).toContain('G');
+    expect(labels).toContain('Ghost Badge');
+  });
+
+  it('draws the community composition without stat boxes', async () => {
+    const context = fakeContext();
+    const canvas = fakeCanvas(context);
+
+    await renderYearInReviewPoster(
+      baseDescriptor({
+        id: 'community',
+        title: 'Community',
+        hero: undefined,
+        heroUnit: undefined,
+        supporting: ['Together, we covered 1.2M km.'],
+        visual: {
+          kind: 'community',
+          distance: '1.2M',
+          unit: 'kilometres',
+          walkers: '1,284',
+          roads: '419',
+          percentile: 'You walked farther than 78% of them',
+          copy: 'Every one of those steps was yours too.',
+        },
+      }),
+      { canvas, loadImage: vi.fn() },
+    );
+
+    const labels = drawnText(context);
+    expect(labels).toContain('1.2M');
+    expect(labels).toContain('1,284 walkers · 419 roads to Mordor');
+    expect(labels).toContain('You walked farther than 78% of them');
+    expect(labels).toContain('Every one of those steps was yours too.');
+    // Rings plus dots, no 2×2/3-up stat grid.
+    expect(callCount(context, 'arc')).toBe(8);
+    expect(labels).not.toContain('COMMUNITY KM');
+    expect(labels).not.toContain('WALKERS');
+    // Only the poster border and the percentile tag are rectangles.
+    expect(callCount(context, 'strokeRect')).toBe(2);
+  });
+
+  it('draws the fellowship names, contribution bar and percentage', async () => {
+    const context = fakeContext();
+    const canvas = fakeCanvas(context);
+    const rects: { x: number; width: number; height: number; fill: string }[] = [];
+    context.fillRect = vi.fn((x: number, _y: number, width: number, height: number) => {
+      rects.push({ x, width, height, fill: String(context.fillStyle) });
+    });
+
+    await renderYearInReviewPoster(
+      baseDescriptor({
+        id: 'fellowship',
+        title: 'Fellowship',
+        hero: '640',
+        heroUnit: 'km walked together',
+        visual: {
+          kind: 'fellowship',
+          names: 'The Fellowship of the Ring',
+          userKm: '243',
+          totalKm: '640',
+          contributionPct: 38,
+        },
+      }),
+      { canvas, loadImage: vi.fn() },
+    );
+
+    const labels = drawnText(context);
+    expect(labels).toContain('The Fellowship of the Ring');
+    expect(labels).toContain('38%');
+    expect(labels).toContain("of the company's distance");
+    expect(labels).toContain('You walked 243 km of 640 km.');
+
+    const bar = rects.find((rect) => rect.height === 24 && rect.fill === YEAR_IN_REVIEW_COLORS.parchmentAccent);
+    expect(bar).toBeDefined();
+    expect(bar?.width).toBeCloseTo((38 / 100) * 936, 5);
+  });
+
+  it('centres a short verse and picks a large dominant type size', () => {
+    const context = fakeContext();
+    const quote = layoutQuote(context, 'Sing hey! for the bath at close of day.', 'Bilbo', 600, 900);
+
+    expect(quote.size).toBe(68);
+    // The block is vertically centred inside the box, not pinned to its top.
+    expect(quote.bodyTop).toBeGreaterThan(600 + 300);
+    expect(quote.bodyTop + quote.lines.length * quote.lineHeight).toBeLessThan(600 + 900);
+    expect(quote.sourceY).not.toBeNull();
+  });
+
+  it('shrinks long verse to fit instead of overflowing the poster', () => {
+    const context = fakeContext();
+    const long = Array.from({ length: 40 }, () => 'the mountain itself seemed to be listening').join(' ');
+    const quote = layoutQuote(context, long, 'The Redhorn Pass', 600, 400);
+
+    expect(quote.size).toBeLessThan(68);
+    expect(quote.lines.length).toBeLessThanOrEqual(16);
+    expect(quote.bodyTop).toBeGreaterThanOrEqual(600);
   });
 });
 

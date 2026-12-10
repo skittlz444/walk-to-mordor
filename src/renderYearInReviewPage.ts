@@ -21,6 +21,6 @@ export function renderYearInReviewPage(): string {
 export function renderYearInReviewSummaryPage(): string {
     return renderShell(
         'The Year, Bound – Walk to Mordor',
-        'The year at a glance, bound in a single page',
+        'The last page before the road ahead, bound as one Red Book page',
     );
 }

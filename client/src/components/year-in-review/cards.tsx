@@ -543,6 +543,12 @@ function buildShape(data: YearInReviewResponse): CardWithoutEyebrow {
         hasData && strongest ? `${monthName(strongest.month)} was your strongest month of ${year}.` : 'No months have been walked yet.',
         ...supporting,
       ],
+      visual: {
+        kind: 'bar-chart',
+        monthly: monthly.map((item) => item.km),
+        labels: monthly.map((item) => monthName(item.month).slice(0, 1)),
+        peakMonth: hasData && strongest ? strongest.month : null,
+      },
     }),
     render: () => (
       <>
@@ -804,7 +810,10 @@ function buildTreasures(data: YearInReviewResponse): CardWithoutEyebrow {
   }
   const trialsTouched = trials.encountersCompleted + trials.campaignsJoined;
 
-  const badgeNames = treasures.badges.items.slice(0, 3).map((badge) => badge.name);
+  const badgeItems = treasures.badges.items.slice(0, 3).map((badge) => ({
+    src: badgeArt(badge.imageSlug),
+    name: badge.name,
+  }));
 
   return {
     id: 'treasures',
@@ -817,21 +826,21 @@ function buildTreasures(data: YearInReviewResponse): CardWithoutEyebrow {
       year,
       hero: hasTreasures ? String(treasures.badges.total) : undefined,
       heroUnit: hasTreasures ? 'badges' : undefined,
+      // The badge discs carry the names on the poster; the header keeps the
+      // milestone count so the composition is not repeated in text.
       supporting: hasTreasures
-        ? [
-            `${treasures.milestones.total} milestones reached.`,
-            ...(hasTrials ? [trialParts.join(' · ')] : []),
-            ...(badgeNames.length > 0 ? [`Badges: ${badgeNames.join(', ')}`] : []),
-          ]
+        ? [`${treasures.milestones.total} milestones reached.`]
         : ['A quiet year in the margins. Your next treasure is still ahead.'],
       visual: hasTreasures
         ? {
-            kind: 'stats',
-            items: [
+            kind: 'treasures',
+            badges: badgeItems,
+            stats: [
               { value: String(treasures.badges.total), label: 'Badges' },
               { value: String(treasures.milestones.total), label: 'Milestones' },
               { value: hasTrials ? String(trialsTouched) : '—', label: 'Trials' },
             ],
+            trials: hasTrials ? trialParts.join(' · ') : null,
           }
         : undefined,
     }),
@@ -911,7 +920,7 @@ function fellowshipTotals(fellowships: FellowshipSummary[]) {
 
 function buildFellowship(data: YearInReviewResponse): CardWithoutEyebrow {
   const { fellowships, year } = data;
-  const { totalKm, contributionPct } = fellowshipTotals(fellowships);
+  const { totalKm, userKm, contributionPct } = fellowshipTotals(fellowships);
   const names = fellowships.map((fellowship) => fellowship.name).join(' · ');
 
   return {
@@ -923,39 +932,34 @@ function buildFellowship(data: YearInReviewResponse): CardWithoutEyebrow {
       title: 'Fellowship',
       theme: 'parchment',
       year,
-      hero: formatKm(totalKm),
-      heroUnit: 'km',
-      supporting: [
-        `${names} walked ${formatKm(totalKm)} km together.`,
-        `You carried ${contributionPct}% of the company's distance this year.`,
-      ],
+      supporting: ['One company, one road, one year.'],
       visual: {
-        kind: 'stats',
-        items: [
-          { value: formatKm(totalKm), label: 'Walked together · km' },
-          { value: `${contributionPct}%`, label: 'Your share' },
-          { value: String(fellowships.length), label: fellowships.length === 1 ? 'Fellowship' : 'Fellowships' },
-        ],
+        kind: 'fellowship',
+        names,
+        userKm: formatKm(userKm),
+        totalKm: formatKm(totalKm),
+        contributionPct,
       },
     }),
     render: () => (
       <>
-        <h3 class="yir-title">The road is easier shared.</h3>
-        <div class="yir-party-name">{names}</div>
-        <div class="yir-contribution">
-          <span class="yir-contribution-value">{formatKm(totalKm)}</span>
-          <span class="yir-contribution-label">km walked together</span>
-        </div>
-        <div class="yir-contribution-bar">
-          <span style={{ width: `${contributionPct}%` }} />
-        </div>
-        <div class="yir-contribution-caption">{contributionPct}% of the company's distance</div>
-        <p class="yir-body">
-          You carried {contributionPct}% of the company's distance this year. The road remembers the ones who shared it.
-        </p>
-        <div class="yir-rule" />
-        <div class="yir-card-fill">
-          <p class="yir-body">One company, one road, one year.</p>
+        <div class="yir-fellowship">
+          <h3 class="yir-title">The road is easier shared.</h3>
+          <div class="yir-fellowship-total yir-count">
+            {formatKm(totalKm)}
+            <span class="yir-hero-unit"> km</span>
+          </div>
+          <div class="yir-contribution-bar" aria-hidden="true">
+            <span style={{ width: `${contributionPct}%` }} />
+          </div>
+          <div class="yir-fellowship-share">
+            <span class="yir-fellowship-percent">{contributionPct}%</span>
+            <span class="yir-fellowship-share-label">of the company's distance</span>
+          </div>
+          <div class="yir-party-name">{names}</div>
+          <p class="yir-body">
+            You walked {formatKm(userKm)} km of {formatKm(totalKm)} km. One company, one road, one year.
+          </p>
         </div>
         <div class="yir-footer">
           <span>{fellowships.length} {fellowships.length === 1 ? 'fellowship' : 'fellowships'}</span>
@@ -1028,18 +1032,17 @@ function buildSong(data: YearInReviewResponse): CardWithoutEyebrow | null {
       title: song.title,
       theme: 'parchment',
       year,
-      supporting: [`${attribution} · ${song.goalTitle}`],
-      visual: { kind: 'quote', body: plain, source: attribution },
+      supporting: ['A verse from a road you walked this year.'],
+      visual: { kind: 'quote', body: plain, source: `${attribution} · ${song.goalTitle}` },
     }),
     render: () => (
       <>
-        <h3 class="yir-title">{song.title}</h3>
-        <div class="yir-card-fill">
-          <div class="yir-quote" dangerouslySetInnerHTML={{ __html: sanitizeSongBody(song.body) }} />
+        <div class="yir-song">
+          <h3 class="yir-title">{song.title}</h3>
+          <div class="yir-quote yir-quote--dominant" dangerouslySetInnerHTML={{ __html: sanitizeSongBody(song.body) }} />
           <div class="yir-quote-source">{attribution}</div>
+          <p class="yir-body">A verse from a road you walked this year.</p>
         </div>
-        <div class="yir-rule" />
-        <p class="yir-body">A verse from a road you walked this year.</p>
         <div class="yir-footer">
           <span>{song.goalTitle}</span>
           <span>{year}</span>
@@ -1059,6 +1062,7 @@ function buildCommunity(data: YearInReviewResponse): CardWithoutEyebrow {
 
   const roads = Math.round(community.totalKm / MOUNT_DOOM_ROUTE_KM);
   const distance = compactDistance(community.totalKm);
+  const walkers = community.walkers.toLocaleString('en-US');
 
   return {
     id: 'community',
@@ -1069,21 +1073,17 @@ function buildCommunity(data: YearInReviewResponse): CardWithoutEyebrow {
       title: 'Community',
       theme: 'parchment',
       year,
-      hero: distance,
-      heroUnit: 'kilometres',
-      supporting: [
-        `${community.walkers.toLocaleString('en-US')} walkers. ${roads} roads to Mordor.`,
-        ...(community.percentile !== null
-          ? [`You walked farther than ${community.percentile}% of them.`]
-          : []),
-      ],
+      supporting: [`Together, we covered ${distance} km.`],
       visual: {
-        kind: 'stats',
-        items: [
-          { value: distance, label: 'Community km' },
-          { value: community.walkers.toLocaleString('en-US'), label: 'Walkers' },
-          { value: String(roads), label: 'Roads to Mordor' },
-        ],
+        kind: 'community',
+        distance,
+        unit: 'kilometres',
+        walkers,
+        roads: String(roads),
+        percentile: community.percentile !== null
+          ? `You walked farther than ${community.percentile}% of them`
+          : null,
+        copy: 'Every one of those steps was yours too.',
       },
     }),
     render: () => (
@@ -1104,7 +1104,7 @@ function buildCommunity(data: YearInReviewResponse): CardWithoutEyebrow {
           </div>
         </div>
         <p class="yir-body">
-          {community.walkers.toLocaleString('en-US')} walkers. {roads} roads to Mordor.
+          {walkers} walkers. {roads} roads to Mordor.
         </p>
         {community.percentile !== null && (
           <div class="yir-percentile">You walked farther than {community.percentile}% of them</div>
@@ -1134,7 +1134,7 @@ function buildRoadAhead(data: YearInReviewResponse): CardWithoutEyebrow {
   const supporting = goalLess
     ? ['This storyline has no next milestone yet. The page is yours to fill.']
     : nextGoal
-      ? [`${nextGoal.title} waits ${formatKm(nextGoal.kmToGo)} km until the next rest.`]
+      ? [`${formatKm(nextGoal.kmToGo)} km until the next rest at ${nextGoal.title}.`]
       : ['You have walked the whole road. The page is yours to fill.'];
 
   return {

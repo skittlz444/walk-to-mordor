@@ -46,18 +46,56 @@ export const YEAR_IN_REVIEW_COLORS = {
   line: 'rgba(212, 175, 55, 0.28)',
   lineSoft: 'rgba(212, 175, 55, 0.14)',
   parchmentInk: '#5b4024',
-  parchmentMuted: '#7a5b38',
+  parchmentMuted: '#6f5029',
   parchmentAccent: '#7a4b1e',
   parchmentEdge: '#d4bb8b',
   parchmentLine: 'rgba(139, 90, 43, 0.35)',
-  cardTop: '#18130d',
-  cardBottom: '#0d0a07',
   goldInk: '#1a1208',
   brown: '#8b5a2b',
   badgeWell: '#1b150f',
 } as const;
 
-export type YearInReviewShareTheme = 'parchment' | 'dark';
+/** Every story surface is parchment; the dark poster branch is retired. */
+export type YearInReviewShareTheme = 'parchment';
+
+/** The Shape: twelve monthly bars with the strongest month highlighted. */
+export interface ShareBarChartVisual {
+  kind: 'bar-chart';
+  /** Twelve km totals, January first. */
+  monthly: number[];
+  /** Twelve one-letter month labels, January first. */
+  labels: string[];
+  /** 1–12, or null when the year has no walked month. */
+  peakMonth: number | null;
+}
+
+/** Treasures: badge discs and names above the three stat tiles and trials line. */
+export interface ShareTreasuresVisual {
+  kind: 'treasures';
+  badges: { src: string | null; name: string }[];
+  stats: { value: string; label: string }[];
+  trials: string | null;
+}
+
+/** Community: rings, the aggregate distance, walkers/roads and percentile. */
+export interface ShareCommunityVisual {
+  kind: 'community';
+  distance: string;
+  unit: string;
+  walkers: string;
+  roads: string;
+  percentile: string | null;
+  copy: string;
+}
+
+/** Fellowship: the names, contribution bar and the reader's share. */
+export interface ShareFellowshipVisual {
+  kind: 'fellowship';
+  names: string;
+  userKm: string;
+  totalKm: string;
+  contributionPct: number;
+}
 
 export type YearInReviewShareVisual =
   | { kind: 'cover'; src: string }
@@ -66,6 +104,10 @@ export type YearInReviewShareVisual =
   | { kind: 'grid'; images: { src: string; label: string }[] }
   | { kind: 'quote'; body: string; source?: string }
   | { kind: 'stats'; items: { value: string; label: string }[] }
+  | ShareBarChartVisual
+  | ShareTreasuresVisual
+  | ShareCommunityVisual
+  | ShareFellowshipVisual
   | { kind: 'summary'; content: SummaryPosterContent }
   | { kind: 'none' };
 
@@ -118,29 +160,16 @@ interface PosterPalette {
   hero: string;
 }
 
-function paletteFor(theme: YearInReviewShareTheme): PosterPalette {
-  if (theme === 'parchment') {
-    return {
-      background: YEAR_IN_REVIEW_COLORS.parchment,
-      backgroundEnd: YEAR_IN_REVIEW_COLORS.parchmentEdge,
-      text: YEAR_IN_REVIEW_COLORS.ink,
-      muted: YEAR_IN_REVIEW_COLORS.parchmentMuted,
-      accent: YEAR_IN_REVIEW_COLORS.parchmentAccent,
-      line: YEAR_IN_REVIEW_COLORS.parchmentLine,
-      hero: YEAR_IN_REVIEW_COLORS.redDeep,
-    };
-  }
-
-  return {
-    background: YEAR_IN_REVIEW_COLORS.cardTop,
-    backgroundEnd: YEAR_IN_REVIEW_COLORS.cardBottom,
-    text: YEAR_IN_REVIEW_COLORS.text,
-    muted: YEAR_IN_REVIEW_COLORS.textMuted,
-    accent: YEAR_IN_REVIEW_COLORS.gold,
-    line: YEAR_IN_REVIEW_COLORS.line,
-    hero: YEAR_IN_REVIEW_COLORS.goldBright,
-  };
-}
+/** The only poster palette: every share surface is parchment. */
+const PARCHMENT_PALETTE: PosterPalette = {
+  background: YEAR_IN_REVIEW_COLORS.parchment,
+  backgroundEnd: YEAR_IN_REVIEW_COLORS.parchmentEdge,
+  text: YEAR_IN_REVIEW_COLORS.ink,
+  muted: YEAR_IN_REVIEW_COLORS.parchmentMuted,
+  accent: YEAR_IN_REVIEW_COLORS.parchmentAccent,
+  line: YEAR_IN_REVIEW_COLORS.parchmentLine,
+  hero: YEAR_IN_REVIEW_COLORS.redDeep,
+};
 
 function font(weight: number | string, size: number, italic = false): string {
   return `${italic ? 'italic ' : ''}${weight} ${size}px "EB Garamond", Georgia, "Times New Roman", serif`;
@@ -269,7 +298,7 @@ interface PosterBox {
  *
  * Returns false when no tile loads (or the segment is empty) so the caller can
  * fall back to the static map fragment. Tiles are drawn in map order; a solid
- * parchment backing keeps any gap from showing the dark poster through.
+ * parchment backing keeps any gap from showing the poster background through.
  */
 async function drawRouteMap(
   ctx: PosterContext,
@@ -362,6 +391,457 @@ async function drawRouteMap(
   return true;
 }
 
+const BAR_GAP = 14;
+const BAR_TRACK = 'rgba(139, 90, 43, 0.32)';
+const QUOTE_FONT_SIZES = [68, 60, 52, 44, 38, 32];
+const QUOTE_MAX_LINES = 16;
+
+export interface BarChartLayout {
+  bars: { x: number; y: number; width: number; height: number; peak: boolean }[];
+  labels: { x: number; y: number }[];
+  baselineY: number;
+}
+
+/**
+ * Lay out twelve monthly bars inside a box, mirroring the in-app chart.
+ *
+ * A zero month draws no bar (as on the card); the peak month is flagged so the
+ * renderer can fill it with the accent ink. Exported so a unit test can prove
+ * twelve bars exist and that the tallest bar belongs to the peak month.
+ */
+export function layoutBarChart(
+  monthly: number[],
+  peakMonth: number | null,
+  top: number,
+  height: number,
+  width: number = POSTER_WIDTH - POSTER_PADDING * 2,
+): BarChartLayout {
+  const values = Array.from({ length: 12 }, (_, index) => {
+    const value = monthly[index];
+    return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
+  });
+  const maxKm = Math.max(0, ...values);
+  const labelBand = 54;
+  const chartHeight = Math.max(0, Math.min(height - labelBand, 620));
+  const barWidth = (width - BAR_GAP * 11) / 12;
+  const baselineY = top + Math.max(0, (height - labelBand - chartHeight) / 2) + chartHeight;
+
+  const bars = values.map((value, index) => {
+    const barHeight = maxKm > 0 && value > 0
+      ? Math.max(10, (value / maxKm) * chartHeight)
+      : 0;
+    return {
+      x: POSTER_PADDING + index * (barWidth + BAR_GAP),
+      y: baselineY - barHeight,
+      width: barWidth,
+      height: barHeight,
+      peak: peakMonth === index + 1,
+    };
+  });
+
+  return {
+    bars,
+    labels: bars.map((bar) => ({ x: bar.x + bar.width / 2, y: baselineY + 38 })),
+    baselineY,
+  };
+}
+
+function drawBarChart(
+  ctx: PosterContext,
+  visual: Extract<YearInReviewShareVisual, { kind: 'bar-chart' }>,
+  top: number,
+  height: number,
+  palette: PosterPalette,
+): void {
+  const layout = layoutBarChart(visual.monthly, visual.peakMonth, top, height);
+
+  ctx.strokeStyle = palette.line;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(POSTER_PADDING, layout.baselineY);
+  ctx.lineTo(POSTER_WIDTH - POSTER_PADDING, layout.baselineY);
+  ctx.stroke();
+
+  layout.bars.forEach((bar) => {
+    if (bar.height <= 0) return;
+    ctx.fillStyle = bar.peak ? palette.accent : BAR_TRACK;
+    ctx.fillRect(bar.x, bar.y, bar.width, bar.height);
+  });
+
+  ctx.font = font(700, 26);
+  ctx.textAlign = 'center';
+  layout.labels.forEach((label, index) => {
+    ctx.fillStyle = visual.peakMonth === index + 1 ? palette.accent : palette.muted;
+    ctx.fillText(visual.labels[index] ?? '', label.x, label.y);
+  });
+  ctx.textAlign = 'left';
+}
+
+export interface QuoteLayout {
+  size: number;
+  lineHeight: number;
+  lines: string[];
+  blockTop: number;
+  bodyTop: number;
+  sourceY: number | null;
+}
+
+/**
+ * Pick the largest italic size whose wrapped verse still fits the box, then
+ * centre that block vertically. The in-app card is content-dominant; the
+ * poster follows it instead of pinning a small quote to the top.
+ */
+export function layoutQuote(
+  ctx: PosterContext,
+  body: string,
+  source: string | undefined,
+  top: number,
+  height: number,
+): QuoteLayout {
+  const width = POSTER_WIDTH - POSTER_PADDING * 2 - 72;
+  let chosen = { size: QUOTE_FONT_SIZES[QUOTE_FONT_SIZES.length - 1], lines: [body] };
+
+  for (const size of QUOTE_FONT_SIZES) {
+    ctx.font = font(400, size, true);
+    const lines = wrapText(ctx, body, width).slice(0, QUOTE_MAX_LINES);
+    chosen = { size, lines };
+    const lineHeight = Math.round(size * 1.34);
+    const total = lines.length * lineHeight + (source ? 56 : 0);
+    if (total <= Math.max(0, height - 40)) break;
+  }
+
+  const lineHeight = Math.round(chosen.size * 1.34);
+  const total = chosen.lines.length * lineHeight + (source ? 56 : 0);
+  const blockTop = top + Math.max(0, (height - total) / 2);
+  const bodyTop = blockTop + 34;
+  const sourceY = source ? bodyTop + chosen.lines.length * lineHeight + 10 : null;
+
+  return {
+    size: chosen.size,
+    lineHeight,
+    lines: chosen.lines,
+    blockTop,
+    bodyTop,
+    sourceY,
+  };
+}
+
+function drawQuote(
+  ctx: PosterContext,
+  visual: Extract<YearInReviewShareVisual, { kind: 'quote' }>,
+  top: number,
+  height: number,
+  palette: PosterPalette,
+): void {
+  const layout = layoutQuote(ctx, visual.body, visual.source, top, height);
+
+  ctx.strokeStyle = palette.accent;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(POSTER_WIDTH / 2 - 40, layout.blockTop);
+  ctx.lineTo(POSTER_WIDTH / 2 + 40, layout.blockTop);
+  ctx.stroke();
+
+  ctx.fillStyle = palette.text;
+  ctx.font = font(400, layout.size, true);
+  const end = drawLines(
+    ctx,
+    layout.lines,
+    POSTER_WIDTH / 2,
+    layout.bodyTop,
+    layout.lineHeight,
+    'center',
+  );
+
+  if (visual.source && layout.sourceY !== null) {
+    ctx.fillStyle = palette.accent;
+    ctx.font = font(700, 24);
+    const sourceLines = wrapText(
+      ctx,
+      visual.source.toUpperCase(),
+      POSTER_WIDTH - POSTER_PADDING * 2,
+    ).slice(0, 2);
+    drawLines(ctx, sourceLines, POSTER_WIDTH / 2, end + 40, 32, 'center');
+  }
+}
+
+const TREASURE_DISC_RADIUS = 70;
+const TREASURE_TILE_HEIGHT = 208;
+const TREASURE_TILE_GAP = 18;
+
+async function drawTreasures(
+  ctx: PosterContext,
+  visual: Extract<YearInReviewShareVisual, { kind: 'treasures' }>,
+  top: number,
+  height: number,
+  palette: PosterPalette,
+  load: (src: string) => Promise<CanvasImageSource | null>,
+): Promise<void> {
+  const width = POSTER_WIDTH - POSTER_PADDING * 2;
+  const badges = visual.badges.slice(0, 3);
+  const badgeBlock = badges.length > 0 ? TREASURE_DISC_RADIUS * 2 + 78 : 0;
+  const allowedTiles = visual.stats.slice(0, 3);
+  const tileHeight = allowedTiles.length > 0 ? TREASURE_TILE_HEIGHT : 0;
+  const trialsTop = badgeBlock > 0 || tileHeight > 0 ? 26 : 0;
+  const total = badgeBlock
+    + (badgeBlock > 0 ? 22 : 0)
+    + tileHeight
+    + (visual.trials ? trialsTop + 58 : 0);
+
+  let cursor = top + Math.max(0, (height - total) / 2);
+
+  if (badges.length > 0) {
+    const slotWidth = width / 3;
+    for (let index = 0; index < badges.length; index += 1) {
+      const badge = badges[index];
+      const centerX = POSTER_PADDING + slotWidth * index + slotWidth / 2;
+      const centerY = cursor + TREASURE_DISC_RADIUS;
+
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, TREASURE_DISC_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = YEAR_IN_REVIEW_COLORS.parchmentDeep;
+      ctx.fill();
+      ctx.strokeStyle = palette.line;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      const image = badge.src ? await load(badge.src) : null;
+      if (image) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, TREASURE_DISC_RADIUS - 4, 0, Math.PI * 2);
+        ctx.clip();
+        drawImageInBox(
+          ctx,
+          image,
+          centerX - TREASURE_DISC_RADIUS,
+          centerY - TREASURE_DISC_RADIUS,
+          TREASURE_DISC_RADIUS * 2,
+          TREASURE_DISC_RADIUS * 2,
+          'cover',
+        );
+        ctx.restore();
+      } else {
+        ctx.fillStyle = palette.accent;
+        ctx.font = font(700, 56);
+        ctx.textAlign = 'center';
+        ctx.fillText(badge.name.slice(0, 1), centerX, centerY + 20);
+        ctx.textAlign = 'left';
+      }
+
+      ctx.fillStyle = palette.text;
+      ctx.font = font(600, 24);
+      const nameLines = wrapText(ctx, badge.name, slotWidth - 24).slice(0, 2);
+      drawLines(
+        ctx,
+        nameLines,
+        centerX,
+        centerY + TREASURE_DISC_RADIUS + 40,
+        28,
+        'center',
+      );
+    }
+    cursor += badgeBlock + 22;
+  }
+
+  if (allowedTiles.length > 0) {
+    const columns = allowedTiles.length;
+    const tileWidth = (width - TREASURE_TILE_GAP * (columns - 1)) / columns;
+    allowedTiles.forEach((item, index) => {
+      const x = POSTER_PADDING + index * (tileWidth + TREASURE_TILE_GAP);
+      ctx.strokeStyle = palette.line;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, cursor, tileWidth, TREASURE_TILE_HEIGHT);
+      ctx.fillStyle = palette.hero;
+      ctx.font = font(600, 72);
+      ctx.textAlign = 'center';
+      ctx.fillText(item.value, x + tileWidth / 2, cursor + 112);
+      ctx.fillStyle = palette.muted;
+      ctx.font = font(400, 22);
+      ctx.fillText(item.label.toUpperCase(), x + tileWidth / 2, cursor + 164);
+      ctx.textAlign = 'left';
+    });
+    cursor += TREASURE_TILE_HEIGHT;
+  }
+
+  if (visual.trials) {
+    cursor += trialsTop;
+    ctx.strokeStyle = palette.line;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    ctx.moveTo(POSTER_PADDING, cursor);
+    ctx.lineTo(POSTER_WIDTH - POSTER_PADDING, cursor);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = palette.muted;
+    ctx.font = font(400, 26);
+    ctx.textAlign = 'center';
+    ctx.fillText(visual.trials, POSTER_WIDTH / 2, cursor + 40);
+    ctx.textAlign = 'left';
+  }
+}
+
+const COMMUNITY_RADII = [290, 230, 170];
+const COMMUNITY_DOT_ANGLES = [200, 245, 300, 40, 125];
+
+function drawCommunity(
+  ctx: PosterContext,
+  visual: Extract<YearInReviewShareVisual, { kind: 'community' }>,
+  top: number,
+  height: number,
+  palette: PosterPalette,
+): void {
+  const centerX = POSTER_WIDTH / 2;
+  const outerRadius = Math.min(COMMUNITY_RADII[0] + 50, Math.max(140, height * 0.29));
+  const centerY = top + outerRadius + 18;
+  const scale = outerRadius / COMMUNITY_RADII[0];
+
+  COMMUNITY_RADII.forEach((radius, index) => {
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius * scale, 0, Math.PI * 2);
+    ctx.strokeStyle = palette.line;
+    ctx.lineWidth = index === 0 ? 2 : 1;
+    ctx.stroke();
+  });
+
+  COMMUNITY_DOT_ANGLES.forEach((degrees, index) => {
+    const radians = (degrees * Math.PI) / 180;
+    const radius = (index % 2 === 0 ? 230 : 170) * scale;
+    ctx.beginPath();
+    ctx.arc(
+      centerX + Math.cos(radians) * radius,
+      centerY + Math.sin(radians) * radius,
+      7,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fillStyle = palette.accent;
+    ctx.fill();
+  });
+
+  ctx.fillStyle = palette.hero;
+  ctx.font = font(600, 148);
+  ctx.textAlign = 'center';
+  ctx.fillText(visual.distance, centerX, centerY + 22);
+
+  ctx.fillStyle = palette.muted;
+  ctx.font = font(400, 32);
+  ctx.fillText(visual.unit, centerX, centerY + 74);
+
+  let cursor = centerY + outerRadius + 74;
+
+  ctx.fillStyle = palette.text;
+  ctx.font = font(400, 38);
+  ctx.fillText(`${visual.walkers} walkers · ${visual.roads} roads to Mordor`, centerX, cursor);
+
+  if (visual.percentile) {
+    cursor += 60;
+    ctx.font = font(700, 30);
+    const tagWidth = Math.min(
+      POSTER_WIDTH - POSTER_PADDING * 2,
+      ctx.measureText(visual.percentile).width + 56,
+    );
+    ctx.strokeStyle = palette.line;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(centerX - tagWidth / 2, cursor - 34, tagWidth, 52);
+    ctx.fillStyle = palette.accent;
+    ctx.fillText(visual.percentile, centerX, cursor);
+  }
+
+  cursor += 70;
+  ctx.fillStyle = palette.muted;
+  ctx.font = font(400, 32);
+  wrapText(ctx, visual.copy, POSTER_WIDTH - POSTER_PADDING * 2)
+    .slice(0, 2)
+    .forEach((line, index) => ctx.fillText(line, centerX, cursor + index * 40));
+  ctx.textAlign = 'left';
+}
+
+function drawFellowship(
+  ctx: PosterContext,
+  visual: Extract<YearInReviewShareVisual, { kind: 'fellowship' }>,
+  top: number,
+  height: number,
+  palette: PosterPalette,
+): void {
+  const width = POSTER_WIDTH - POSTER_PADDING * 2;
+  const totalSize = 200;
+  const nameSize = 48;
+  const nameLineHeight = 58;
+  const barHeight = 24;
+  const percentSize = 132;
+
+  ctx.font = font(600, nameSize);
+  const nameLines = wrapText(ctx, visual.names, width).slice(0, 3);
+  const blockHeight = 42
+    + totalSize * 0.82
+    + 70
+    + nameLines.length * nameLineHeight
+    + 54
+    + barHeight
+    + 104
+    + percentSize * 0.84
+    + 52
+    + 44;
+
+  let cursor = top + Math.max(0, (height - blockHeight) / 2);
+  const centerX = POSTER_WIDTH / 2;
+
+  ctx.fillStyle = palette.muted;
+  ctx.font = font(700, 28);
+  ctx.textAlign = 'center';
+  ctx.fillText('WALKED TOGETHER', centerX, cursor);
+  cursor += 42 + totalSize * 0.82;
+
+  ctx.fillStyle = palette.hero;
+  ctx.font = font(600, totalSize);
+  ctx.fillText(visual.totalKm, centerX, cursor);
+  const totalWidth = ctx.measureText(visual.totalKm).width;
+  ctx.fillStyle = palette.muted;
+  ctx.font = font(400, 56);
+  ctx.textAlign = 'left';
+  ctx.fillText('km', centerX + totalWidth / 2 + 16, cursor);
+  ctx.textAlign = 'center';
+  cursor += 70;
+
+  ctx.fillStyle = palette.text;
+  ctx.font = font(600, nameSize);
+  cursor = drawLines(ctx, nameLines, centerX, cursor, nameLineHeight, 'center');
+  cursor += 54;
+
+  ctx.fillStyle = BAR_TRACK;
+  ctx.fillRect(POSTER_PADDING, cursor, width, barHeight);
+  const filled = Math.max(0, Math.min(width, (visual.contributionPct / 100) * width));
+  if (filled > 0) {
+    ctx.fillStyle = palette.accent;
+    ctx.fillRect(POSTER_PADDING, cursor, filled, barHeight);
+  }
+  cursor += barHeight + 104;
+
+  ctx.fillStyle = palette.hero;
+  ctx.font = font(700, percentSize);
+  ctx.fillText(`${visual.contributionPct}%`, centerX, cursor);
+  cursor += 52;
+
+  ctx.fillStyle = palette.muted;
+  ctx.font = font(400, 32);
+  ctx.fillText("of the company's distance", centerX, cursor);
+  ctx.textAlign = 'left';
+  cursor += 44;
+
+  ctx.fillStyle = palette.text;
+  ctx.font = font(400, 34);
+  ctx.textAlign = 'center';
+  ctx.fillText(
+    `You walked ${visual.userKm} km of ${visual.totalKm} km.`,
+    centerX,
+    cursor,
+  );
+  ctx.textAlign = 'left';
+}
+
 async function drawVisual(
   ctx: PosterContext,
   visual: YearInReviewShareVisual | undefined,
@@ -444,19 +924,27 @@ async function drawVisual(
   }
 
   if (visual.kind === 'quote') {
-    ctx.fillStyle = palette.accent;
-    ctx.fillRect(POSTER_PADDING, top + 20, 4, Math.min(height - 40, 360));
-    ctx.fillStyle = palette.text;
-    ctx.font = font(400, 40, true);
-    const lines = wrapText(ctx, visual.body, width - 48).slice(0, 12);
-    const bodyEnd = drawLines(ctx, lines, POSTER_PADDING + 36, top + 72, 54);
+    drawQuote(ctx, visual, top, height, palette);
+    return;
+  }
 
-    if (visual.source) {
-      ctx.fillStyle = palette.accent;
-      ctx.font = font(700, 22);
-      const sourceLines = wrapText(ctx, visual.source.toUpperCase(), width - 48).slice(0, 2);
-      drawLines(ctx, sourceLines, POSTER_PADDING + 36, bodyEnd + 24, 28);
-    }
+  if (visual.kind === 'bar-chart') {
+    drawBarChart(ctx, visual, top, height, palette);
+    return;
+  }
+
+  if (visual.kind === 'treasures') {
+    await drawTreasures(ctx, visual, top, height, palette, tryImage);
+    return;
+  }
+
+  if (visual.kind === 'community') {
+    drawCommunity(ctx, visual, top, height, palette);
+    return;
+  }
+
+  if (visual.kind === 'fellowship') {
+    drawFellowship(ctx, visual, top, height, palette);
     return;
   }
 
@@ -819,7 +1307,7 @@ export async function renderYearInReviewPoster(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas rendering is unavailable');
 
-  const palette = paletteFor(descriptor.theme);
+  const palette = PARCHMENT_PALETTE;
   drawBackground(ctx, palette);
   drawBrand(ctx, descriptor, palette);
 

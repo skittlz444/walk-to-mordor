@@ -286,6 +286,37 @@ Every page, including the title card and The Year, Bound, SHALL expose a share a
 - **THEN** the image is downloaded instead
 - **AND** the user sees a confirmation or a retryable error
 
+### Requirement: Share posters mirror their card layouts
+
+Every share poster SHALL be laid out from the same descriptor as its visible card and SHALL reproduce that card's composition instead of a generic stat grid. Posters SHALL remain parchment with square surfaces and SHALL keep the footer visible inside 1080×1920.
+
+#### Scenario: Share The Shape
+- **WHEN** the user shares The Shape card
+- **THEN** the poster draws twelve bars with the strongest month in the accent ink
+- **AND** it draws the month letters beneath the bars
+
+#### Scenario: Share Treasures
+- **WHEN** the user shares Treasures
+- **THEN** the poster shows the badge discs and names, the three stat tiles, and the trials line
+
+#### Scenario: Share Community
+- **WHEN** the user shares Community
+- **THEN** the poster shows the aggregate distance, the walkers/roads line, and the percentile
+- **AND** it does not render the three stat boxes
+
+#### Scenario: Share Fellowship
+- **WHEN** the user shares Fellowship
+- **THEN** the poster shows the fellowship names, the contribution bar, and the reader's percentage
+
+#### Scenario: Share Words and Song
+- **WHEN** the user shares Words or A Song for the Road
+- **THEN** the verse is the dominant, vertically centred content of the poster
+- **AND** its source line is drawn beneath it
+
+#### Scenario: Missing badge art
+- **WHEN** a badge image cannot be loaded for the Treasures poster
+- **THEN** the poster draws the badge initial instead of failing the share
+
 ### Requirement: All-in-one summary
 
 The system SHALL render "The Year, Bound" as the last story card before Road Ahead, in the same 9:16 shell, navigation, and progress as every other card. It SHALL show only key metrics: year distance, full-journey framing, six numbers, three badges when available, strongest month, and the verse when available. It SHALL omit the art grid, monthly bars, community, journal excerpts, and other users' names. It SHALL be individually shareable as one 9:16 poster.
@@ -312,6 +343,11 @@ The system SHALL render "The Year, Bound" as the last story card before Road Ahe
 #### Scenario: Zero-value metrics
 - **WHEN** a key metric has a zero value
 - **THEN** the Summary renders a dash instead of a large zero
+
+#### Scenario: Missing phase percentages
+- **WHEN** the route data omits its phase percentages
+- **THEN** the Summary renders the full-journey framing without a phase clause
+- **AND** it does not throw or blank the rest of the story
 
 ### Requirement: Empty and error states
 

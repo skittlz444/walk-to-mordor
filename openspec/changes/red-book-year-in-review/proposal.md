@@ -8,7 +8,7 @@ Since that build, the app has accumulated exactly the data a year-in-review shou
 
 ## What Changes
 
-- **New public experience:** an authenticated, full-screen `/year-in-review` route titled **The Red Book — Your Year in Review**, replacing the admin-only Stats tab embed. The experience has a title card plus up to twelve story cards: Where the Road Began, The Road, The Shape, Rhythm, The Big Day, The Year in Art (conditional), Treasures, Fellowship (conditional), Words (conditional), A Song for the Road (conditional), Community (conditional until community data exists), and Road Ahead.
+- **New public experience:** an authenticated, full-screen `/year-in-review` route titled **The Red Book — Your Year in Review**, replacing the admin-only Stats tab embed. The experience has a title card plus up to thirteen story cards: Where the Road Began, The Road, The Shape, Rhythm, The Big Day, The Year in Art (conditional), Treasures, Fellowship (conditional), Words (conditional), A Song for the Road (conditional), Community (conditional until community data exists), The Year, Bound, and Road Ahead.
 - **No "as of" date** is shown anywhere. The year is implicit in the page and its share images.
 - **Per-page sharing:** every page — title, each story card, and The Year, Bound — can be shared on its own as a themed image, not just through the whole-year poster.
 - **All-in-one summary:** a single-view **Summary** (“The Year, Bound”) compiles only key metrics: year distance, six numbers (days, streak, longest, badges, milestones, fellowships), three badges when available, strongest month, and the selected verse when available — no art grid, and can be shared as one poster image.

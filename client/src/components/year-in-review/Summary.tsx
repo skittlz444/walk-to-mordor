@@ -37,19 +37,34 @@ function metricValue(value: number, format: (input: number) => string = String):
   return value > 0 ? format(value) : DASH;
 }
 
-/** The hero label: full-journey framing plus the phase-aware secondary line. */
+/**
+ * The hero label: full-journey framing plus the phase-aware secondary line.
+ *
+ * A route payload can reach this builder without its phase percentages (they
+ * are optional in the API contract), so every number is checked before it is
+ * formatted. An absent percentage drops its clause instead of throwing and
+ * blanking the whole story.
+ */
 export function summaryJourneyFraming(data: YearInReviewResponse): string {
   const { route } = data;
   const parts: string[] = [];
-  if (route.routeLengthKm > 0) {
-    parts.push(`${formatPercent(route.percent)} of the full journey`);
+  const percent = finitePercent(route.percent);
+  if (route.routeLengthKm > 0 && percent !== null) {
+    parts.push(`${percent} of the full journey`);
   }
-  if (route.homePercent !== null) {
-    parts.push(`${formatPercent(route.homePercent)} of the way home`);
-  } else if (route.mountDoomPercent !== null) {
-    parts.push(`${formatPercent(route.mountDoomPercent)} to Mount Doom`);
+  const home = finitePercent(route.homePercent);
+  const mountDoom = finitePercent(route.mountDoomPercent);
+  if (home !== null) {
+    parts.push(`${home} of the way home`);
+  } else if (mountDoom !== null) {
+    parts.push(`${mountDoom} to Mount Doom`);
   }
   return parts.join(' · ');
+}
+
+/** Format a route percentage, or null when the value is not a usable number. */
+function finitePercent(value: number | null | undefined): string | null {
+  return typeof value === 'number' && Number.isFinite(value) ? formatPercent(value) : null;
 }
 
 function strongestMonthLine(data: YearInReviewResponse): string | null {

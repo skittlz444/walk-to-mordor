@@ -157,6 +157,13 @@ async function installTestHooks(page) {
       window.__yirFillText.push(String(text));
       return original.call(this, text, ...rest);
     };
+
+    window.__yirFillRect = [];
+    const originalFillRect = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function fillRect(x, y, width, height) {
+      window.__yirFillRect.push({ x, y, width, height, fill: String(this.fillStyle) });
+      return originalFillRect.call(this, x, y, width, height);
+    };
   });
 }
 

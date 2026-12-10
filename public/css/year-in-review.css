@@ -973,22 +973,64 @@
   line-height: 1.1;
 }
 
-.yir-contribution {
+/* Fellowship is content-dominant: the shared total, the contribution bar and
+ * the reader's share are one centred composition that fills the card. */
+.yir-fellowship,
+.yir-song {
   display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin-top: 8px;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  text-align: center;
 }
 
-.yir-contribution .yir-contribution-value {
+.yir-fellowship-total {
+  margin-top: 4px;
   color: var(--yir-red-deep);
   font-family: var(--yir-display);
-  font-size: 34px;
+  font-size: 68px;
+  line-height: 1;
 }
 
-.yir-contribution .yir-contribution-label {
+.yir-fellowship-total .yir-hero-unit {
+  color: var(--yir-parchment-muted);
+  font-size: 0.36em;
+  letter-spacing: 0.02em;
+}
+
+.yir-fellowship .yir-contribution-bar {
+  margin: 18px 0 10px;
+}
+
+.yir-fellowship-share {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+}
+
+.yir-fellowship-percent {
+  color: var(--yir-red-deep);
+  font-family: var(--yir-display);
+  font-size: 46px;
+  line-height: 1;
+}
+
+.yir-fellowship-share-label {
   color: var(--yir-parchment-muted);
   font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.yir-fellowship .yir-party-name {
+  margin-top: 20px;
+  font-size: 30px;
+}
+
+.yir-fellowship .yir-body {
+  margin-top: 10px;
+  color: var(--yir-parchment-ink);
 }
 
 .yir-contribution-bar {
@@ -1006,12 +1048,6 @@
   background: linear-gradient(90deg, var(--yir-parchment-accent), var(--yir-red-deep));
 }
 
-.yir-contribution-caption {
-  color: var(--yir-parchment-muted);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-}
-
 .yir-quote {
   margin: 18px 0;
   padding-left: 18px;
@@ -1020,6 +1056,38 @@
   font-size: 23px;
   font-style: italic;
   line-height: 1.4;
+}
+
+/* The song card keeps the verse dominant and centred, mirroring its poster. */
+.yir-song .yir-title {
+  margin-bottom: 0;
+}
+
+.yir-quote--dominant {
+  margin: 20px 0 16px;
+  padding: 0;
+  border-left: 0;
+  font-size: 30px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.yir-quote--dominant p {
+  margin: 0 0 0.6em;
+}
+
+.yir-quote--dominant p:last-child {
+  margin-bottom: 0;
+}
+
+.yir-song .yir-quote-source,
+.yir-song .yir-body {
+  text-align: center;
+}
+
+.yir-song .yir-body {
+  margin-top: 14px;
+  color: var(--yir-parchment-ink);
 }
 
 .yir-quote-source {

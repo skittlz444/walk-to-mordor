@@ -65,6 +65,22 @@ describe('The Year, Bound summary', () => {
     }))).toBe('24.8% of the full journey · 5.4% of the way home');
   });
 
+  it('survives a route payload that omits the phase percentages', () => {
+    const base = makeYearInReviewData();
+    const malformed = {
+      ...base,
+      route: { ...base.route, homePercent: undefined, mountDoomPercent: undefined },
+    } as unknown as YearInReviewResponse;
+
+    expect(() => summaryJourneyFraming(malformed)).not.toThrow();
+    expect(summaryJourneyFraming(malformed)).toBe('24.8% of the full journey');
+
+    const { container } = renderSummary(malformed);
+    expect(container.querySelector('.yir-summary-value')?.textContent).toContain('1,204.6');
+    expect(container.querySelector('.yir-summary-label')?.textContent)
+      .toBe('24.8% of the full journey');
+  });
+
   it('renders a dash instead of a large zero for every zero metric', () => {
     const base = makeYearInReviewData();
     const { container } = renderSummary(makeYearInReviewData({

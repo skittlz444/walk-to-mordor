@@ -787,6 +787,20 @@ describe('Treasures, Fellowship, Words, Song and Community', () => {
     expect(container.textContent).not.toContain('Samwise');
   });
 
+  it('centres the fellowship composition and fills the contribution bar', () => {
+    const { container } = renderCard(makeYearInReviewData(), 'fellowship');
+
+    const composition = container.querySelector('.yir-fellowship');
+    expect(composition).toBeTruthy();
+    expect(composition?.querySelector('.yir-fellowship-total')?.textContent).toContain('640');
+    expect(composition?.querySelector('.yir-fellowship-percent')?.textContent).toBe('38%');
+    expect(composition?.querySelector('.yir-party-name')?.textContent)
+      .toBe('The Fellowship of the Ring');
+
+    const fill = composition?.querySelector<HTMLElement>('.yir-contribution-bar > span');
+    expect(fill?.style.width).toBe('38%');
+  });
+
   it('renders the journal count and excerpt', () => {
     const { container, getByText } = renderCard(makeYearInReviewData(), 'words');
 
@@ -811,6 +825,20 @@ describe('Treasures, Fellowship, Words, Song and Community', () => {
     expect(container.textContent).toContain('Rivendell');
   });
 
+  it('makes the verse the dominant centred content of the song card', () => {
+    const { container } = renderCard(makeYearInReviewData(), 'song');
+
+    const composition = container.querySelector('.yir-song');
+    expect(composition).toBeTruthy();
+    const quote = composition?.querySelector('.yir-quote--dominant');
+    expect(quote).toBeTruthy();
+    expect(quote?.textContent).toContain('Sing hey!');
+    // The verse carries the card; no leftover filler block under it.
+    expect(composition?.querySelector('.yir-card-fill')).toBeNull();
+    expect(composition?.querySelector('.yir-quote-source')?.textContent)
+      .toBe("Bilbo's bath song");
+  });
+
   it('shows community totals, the derived roads-to-Mordor line and percentile', () => {
     const { container, getByText } = renderCard(makeYearInReviewData(), 'community');
 
@@ -831,6 +859,94 @@ describe('Treasures, Fellowship, Words, Song and Community', () => {
   });
 });
 
+describe('share posters mirror the card layouts', () => {
+  it('draws The Shape chart from twelve monthly values and the peak month', () => {
+    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'shape');
+
+    expect(card?.share.visual).toMatchObject({ kind: 'bar-chart', peakMonth: 5 });
+    const visual = card?.share.visual;
+    if (visual?.kind !== 'bar-chart') throw new Error('shape poster is not a bar chart');
+    expect(visual.monthly).toHaveLength(12);
+    expect(visual.labels).toHaveLength(12);
+    expect(visual.monthly[4]).toBe(214.3);
+    expect(visual.labels[4]).toBe('M');
+  });
+
+  it('carries the Treasures badges and trials into the poster', () => {
+    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'treasures');
+    const visual = card?.share.visual;
+
+    if (visual?.kind !== 'treasures') throw new Error('treasures poster is not a treasures visual');
+    expect(visual.badges.map((badge) => badge.name)).toEqual([
+      'Through Khazad-dûm', 'Faithful Walker', 'Nazgûl Outrun',
+    ]);
+    expect(visual.badges.every((badge) => typeof badge.src === 'string')).toBe(true);
+    expect(visual.stats.map((stat) => stat.label)).toEqual(['Badges', 'Milestones', 'Trials']);
+    expect(visual.trials).toBe('2 encounters completed · 1 campaign completed');
+  });
+
+  it('keeps the Treasures poster quiet when nothing was earned', () => {
+    const card = buildYearInReviewCards(makeYearInReviewData({
+      treasures: { milestones: { total: 0, items: [] }, badges: { total: 0, items: [] } },
+      trials: { encountersCompleted: 0, campaignsJoined: 0, campaignsCompleted: 0 },
+    })).find((entry) => entry.id === 'treasures');
+
+    expect(card?.share.visual).toBeUndefined();
+  });
+
+  it('shares the Community page as the in-app composition, not three boxes', () => {
+    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'community');
+
+    expect(card?.share.hero).toBeUndefined();
+    expect(card?.share.visual).toMatchObject({
+      kind: 'community',
+      distance: '1.2M',
+      walkers: '1,284',
+      roads: '419',
+      percentile: 'You walked farther than 78% of them',
+    });
+    expect(card?.share.supporting).toEqual(['Together, we covered 1.2M km.']);
+  });
+
+  it('omits the Community percentile from the poster when it is unavailable', () => {
+    const base = makeYearInReviewData();
+    const card = buildYearInReviewCards(makeYearInReviewData({
+      community: { ...base.community!, percentile: null },
+    })).find((entry) => entry.id === 'community');
+    const visual = card?.share.visual;
+
+    if (visual?.kind !== 'community') throw new Error('community poster is not a community visual');
+    expect(visual.percentile).toBeNull();
+  });
+
+  it('shares the Fellowship total, names and contribution share', () => {
+    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'fellowship');
+
+    expect(card?.share.hero).toBeUndefined();
+    expect(card?.share.supporting).toEqual(['One company, one road, one year.']);
+    expect(card?.share.visual).toEqual({
+      kind: 'fellowship',
+      names: 'The Fellowship of the Ring',
+      userKm: '243',
+      totalKm: '640',
+      contributionPct: 38,
+    });
+  });
+
+  it('centres the Words and Song quotes with attribution and source goal', () => {
+    const cards = buildYearInReviewCards(makeYearInReviewData());
+    const words = cards.find((entry) => entry.id === 'words');
+    const song = cards.find((entry) => entry.id === 'song');
+
+    expect(words?.share.visual).toMatchObject({ kind: 'quote' });
+    expect(song?.share.visual).toMatchObject({
+      kind: 'quote',
+      source: "Bilbo's bath song · Rivendell",
+    });
+    expect(song?.share.supporting).toEqual(['A verse from a road you walked this year.']);
+  });
+});
+
 describe('The Road Ahead', () => {
   it('shows the next goal and kilometres until the next rest with a return action', () => {
     const { container, getByText } = renderCard(makeYearInReviewData(), 'road-ahead');
@@ -848,7 +964,7 @@ describe('The Road Ahead', () => {
     const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'road-ahead');
 
     expect(card?.share.heroUnit).toBe('km until the next rest');
-    expect(card?.share.supporting.join(' ')).toContain('30 km until the next rest.');
+    expect(card?.share.supporting.join(' ')).toBe('30 km until the next rest at Minas Morgul.');
   });
 
   it('renders the goal-less and end-of-route variants', () => {

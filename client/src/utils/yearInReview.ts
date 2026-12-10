@@ -183,11 +183,20 @@ function isGoalLike(value: unknown): boolean {
   return value === null || (isRecord(value) && typeof value.title === 'string');
 }
 
+function isNullableNumber(value: unknown): boolean {
+  return value === null || typeof value === 'number';
+}
+
 function isRouteSummary(value: unknown): boolean {
   return isRecord(value)
     && isRecord(value.storyline)
     && typeof value.storyline.slug === 'string'
+    && typeof value.storyline.pathKey === 'string'
     && hasNumberFields(value, ['startKm', 'endKm', 'routeLengthKm', 'percent'])
+    // Phase percentages are nullable but must be present: the cards and the
+    // summary format them, and an absent key is not the same as a null phase.
+    && isNullableNumber(value.mountDoomPercent)
+    && isNullableNumber(value.homePercent)
     && isGoalLike(value.startGoal)
     && isGoalLike(value.endGoal)
     && isGoalLike(value.nextGoal);

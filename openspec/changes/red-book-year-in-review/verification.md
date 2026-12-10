@@ -1,8 +1,62 @@
 # Verification evidence
 
-Captured 2026-12-09 against the implemented tree (stage 9).
+Captured 2026-12-09 against the implemented tree (stage 9), then re-verified
+2026-12-10 after the owner's second UX review (round 5).
 
-## Commands
+## Round 2 — owner UX review (share parity + sparse cards)
+
+Captured 2026-12-10 on `feat/red-book-year-in-review`.
+
+### Owner items
+
+| Item | Change | Evidence |
+|---|---|---|
+| The Shape share has no chart | New `bar-chart` visual: twelve bars, strongest month in accent ink, one-letter month labels; drawn from the same descriptor as the card | `yearInReviewShare.ts` `layoutBarChart`; SHARE `lays out twelve bars…`, `draws the months…`; PWS `round5-shape.png` |
+| Treasures share has no badges | New `treasures` visual: badge discs with names above the three stat tiles and the trials line; missing art falls back to the badge initial | SHARE `loads badge art…`, `skips a missing badge image…`; PWS `round5-treasures.png` |
+| Community condensed to three boxes | New `community` visual: concentric rings, aggregate distance, walkers/roads line, percentile tag, closing copy. In-app card unchanged | SHARE `draws the community composition without stat boxes`; PWS `round5-community.png` |
+| Fellowship share/in-app sparse | In-app composition is one vertically centred, dominant block; the poster draws the walked-together total, names, contribution bar and share | ISL `centres the fellowship composition…`; SHARE `draws the fellowship names…`; PWS `round5-fellowship.png` |
+| Words in-app is the reference; share poor | Quote posters are vertically centred with shrink-to-fit dominant type and a source line | SHARE `centres a short verse…`, `shrinks long verse…`; PWS `round5-song.png` |
+| Song poor in app and share | Verse is the dominant centred content in-app (title, attribution, source goal kept); the poster centres the verse and draws `attribution · source goal` | ISL `makes the verse the dominant centred content…`; PWS `round5-song.png` |
+| Summary as the last page before Road Ahead in 9:16 | Unchanged and still asserted | PWS summary deep-link test (`12 of 13`) |
+
+### Review fixes
+
+| Fix | Change | Evidence |
+|---|---|---|
+| Muted parchment ink AA | `--yir-parchment-muted` `#7a5b38 → #6f5029`, mirrored in `YEAR_IN_REVIEW_COLORS.parchmentMuted` | SHARE colour-mirror test; contrast table below |
+| Summary framing guard | `summaryJourneyFraming` formats only finite numbers; `isRouteSummary` requires `homePercent`/`mountDoomPercent` keys | SUM `survives a route payload that omits the phase percentages`; UTIL `rejects a 200 whose route omits the phase percentages` |
+| Stale counts/docs | design D10 `8/12/13`, proposal "thirteen story cards", summary description, D8 share parity, D9 colour | this round's docs diff |
+| Dead dark share theme | `YearInReviewShareTheme` narrowed to `parchment`; the dark palette branch is deleted | `yearInReviewShare.ts` `paletteFor` |
+| Road Ahead wording | "`30 km until the next rest at Minas Morgul.`" | ISL `carries the next-rest copy into the share descriptor` |
+
+### Contrast
+
+Parchment-muted ink measured against the composited card background (scrim over
+`parchment.webp` / `parchment-b.webp`, sampled per row):
+
+| Reference | `#7a5b38` (before) | `#6f5029` (after) |
+|---|---|---|
+| darkest 0.1% of fibres | 4.25–4.30:1 | 5.03–5.10:1 |
+| darkest 1% of fibres | 4.40–4.47:1 | 5.21–5.29:1 |
+| median fibre | 4.65–4.69:1 | 5.50–5.55:1 |
+
+### Commands
+
+| Command | Result |
+|---|---|
+| `npm run test:client` | 71 files, 1123 tests passed |
+| `npm test` | 80 suites, 1940 tests passed |
+| `npx playwright test tests/ui/year-in-review.spec.js tests/ui/year-in-review-flow.spec.js` | 39 passed, 9 skipped (screenshot-only tests run once on Chromium; one mobile-only gesture test), 0 failed |
+| `npm run lint` | 0 errors, 12 pre-existing warnings |
+| `npm run check` | `tsc` + `wrangler deploy --dry-run` pass |
+| `npx openspec validate red-book-year-in-review --strict` | valid |
+
+Artifacts: `test-results/year-in-review/round5-{shape,treasures,fellowship,song,community}.png`
+(1080×1920) and `round5-inapp-{fellowship,words,song,community}-{390,1440}.png`.
+
+## Stage 9 evidence (initial implementation)
+
+### Commands
 
 | Command | Result |
 |---|---|
@@ -20,7 +74,7 @@ Captured 2026-12-09 against the implemented tree (stage 9).
 Playwright artifacts: `test-results/year-in-review/impl-{title,road,shape,treasures,summary}-{390,1440}.png`
 (390×844 / 1440×900), plus the five 1080×1920 share posters.
 
-## Scenario map
+### Scenario map
 
 Abbreviations:
 `API` = `tests/api/year-in-review-handlers.test.ts`;
@@ -54,10 +108,10 @@ Abbreviations:
 | Stats — leap year | API `handles 29 February in a leap year without breaking the streak` |
 | Stats — zero distance | API `excludes future-dated and zero-distance rows…` |
 | Stats — strongest/quietest month | API `builds twelve zero-filled monthly buckets and strongest/weakest months`; API `reports the same…when only one month is active`; API `leaves strongest and weakest null…` |
-| Sequence — all optional cards | ISL `builds all twelve story cards with renumbered Roman eyebrows`; PW `progress count follows…` (12) |
+| Sequence — all optional cards | ISL `builds all thirteen story cards with renumbered Roman eyebrows`; PW `progress count follows…` (13) |
 | Sequence — no optional cards | ISL `omits optional cards and renumbers without gaps`; PW `progress count follows…` (7) |
 | Sequence — community dormant | API `omits community when the aggregate is dormant or empty`; PW `progress count follows…` (11) |
-| Sequence — one optional card | PW `progress count follows…` (community-only = 8) |
+| Sequence — one optional card | PW `progress count follows…` (community-only = 9) |
 | Where the Road Began — mid-journey | ISL `names the start-of-year milestone and position` |
 | Where the Road Began — first year | ISL `uses the first-step variant when the reader joined this year`; ISL `does not treat a clamped start offset as a first year…` |
 | Year in Art — six curated | ISL `renders a 2×3 grid for six images and a 2×2 grid for five or four`; ISL `selects one curated image per group, major first` |
@@ -99,3 +153,10 @@ Abbreviations:
 | Accessible — tap | PW `journey banner…` (tap/pointer); ISL `advances when the card is tapped outside interactive controls` |
 | Accessible — reduced motion | PW `reduced motion disables card and route animation`; ISL `does not animate the route draw under reduced motion` |
 | Accessible — screen reader position | PW `no "as of" copy…` asserts the live region `Current page 1 of 12…`; ISL `labels slides and hides inactive ones` |
+| Sharing — Shape chart | SHARE `lays out twelve bars with the strongest month tallest`, `draws the months, letters and the peak accent…`; PWS `round5-shape.png` |
+| Sharing — Treasures badges | SHARE `loads badge art, draws three stat tiles and keeps the trials line`; PWS `round5-treasures.png` |
+| Sharing — Community composition | SHARE `draws the community composition without stat boxes`; PWS `round5-community.png` |
+| Sharing — Fellowship share | SHARE `draws the fellowship names, contribution bar and percentage`; PWS `round5-fellowship.png` |
+| Sharing — Words and Song centring | SHARE `centres a short verse…`, `shrinks long verse…`; PWS `round5-song.png` and the Words poster in PWS |
+| Sharing — missing badge art | SHARE `skips a missing badge image and falls back to the badge initial` |
+| Summary — missing phase percentages | SUM `survives a route payload that omits the phase percentages`; UTIL `rejects a 200 whose route omits the phase percentages` |

@@ -54,6 +54,7 @@ async function assertPoster(filePath) {
 async function shareAndSave(page, label, fileName) {
   await page.evaluate(() => {
     window.__yirFillText = [];
+    window.__yirFillRect = [];
   });
 
   const [download] = await Promise.all([
@@ -66,13 +67,21 @@ async function shareAndSave(page, label, fileName) {
   await page.waitForFunction(() => (window.__yirFillText || []).length > 0, null, { timeout: 10000 });
 
   const drawn = await page.evaluate(() => window.__yirFillText.map((value) => String(value)));
-  return { filePath, drawn };
+  const rects = await page.evaluate(() => (window.__yirFillRect || []).slice());
+  return { filePath, drawn, rects };
 }
 
 function expectCopy(drawn, fragments) {
   const joined = drawn.join('\n');
+  // Wrap-sensitive copy is drawn one line at a time; flatten to compare it as
+  // the reader sees it rather than depending on where a line happened to break.
+  const flattened = drawn.join(' ').replace(/\s+/g, ' ');
   for (const fragment of fragments) {
-    expect(joined, `poster is missing “${fragment}”`).toContain(fragment);
+    const needle = String(fragment).replace(/\s+/g, ' ');
+    expect(
+      joined.includes(needle) || flattened.includes(needle),
+      `poster is missing “${fragment}”`,
+    ).toBe(true);
   }
 }
 
@@ -213,5 +222,143 @@ test.describe('year-in-review share posters', () => {
     expect(layout.shareActions).toBe(1);
     expect(layout.scrollHeight).toBeLessThanOrEqual(layout.clientHeight);
     expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
+  });
+
+  test('saves the round-5 posters and the redesigned in-app cards', async ({ page, authToken }) => {
+    test.skip(test.info().project.name !== 'chromium', 'round-5 screenshots are captured once on desktop Chromium');
+    test.setTimeout(240000);
+    fs.mkdirSync(POSTER_DIR, { recursive: true });
+    await openStory(page, authToken);
+
+    const cardTargets = [
+      ['Fellowship', 'fellowship'],
+      ['Words', 'words'],
+      ['A Song for the Road', 'song'],
+      ['Community', 'community'],
+    ];
+
+    const captureCard = async (title, id) => {
+      await goToStoryPage(page, title);
+      await page.waitForTimeout(320);
+      const layout = await page.evaluate(() => {
+        const card = document.querySelector('.yir-slide--active .yir-card');
+        const fellowship = document.querySelector('.yir-slide--active .yir-fellowship');
+        const total = fellowship?.querySelector('.yir-fellowship-total');
+        const quote = document.querySelector('.yir-slide--active .yir-quote--dominant');
+        return {
+          scrollHeight: card ? card.scrollHeight : 0,
+          clientHeight: card ? card.clientHeight : 0,
+          centered: fellowship ? getComputedStyle(fellowship).justifyContent : null,
+          totalSize: total ? Number.parseFloat(getComputedStyle(total).fontSize) : null,
+          quoteSize: quote ? Number.parseFloat(getComputedStyle(quote).fontSize) : null,
+          width: window.innerWidth,
+        };
+      });
+      expect(layout.scrollHeight, `${id} overflows its card`).toBeLessThanOrEqual(layout.clientHeight);
+      await page.screenshot({ path: path.join(POSTER_DIR, `round5-inapp-${id}-${layout.width}.png`) });
+      return layout;
+    };
+
+    // Desktop first: the story only advances forward, so walk the four cards in
+    // order at 1440, then return to the title for the 390 pass.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const [title, id] of cardTargets) {
+      const layout = await captureCard(title, id);
+      if (id === 'fellowship') {
+        expect(layout.centered).toBe('center');
+        expect(layout.totalSize).toBeGreaterThanOrEqual(56);
+      }
+      if (id === 'song') expect(layout.quoteSize).toBeGreaterThanOrEqual(26);
+    }
+
+    await page.locator('.yir-stage').focus();
+    await page.keyboard.press('Home');
+    await page.locator('.yir-title-card').waitFor({ state: 'visible', timeout: 15000 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const [title, id] of cardTargets) {
+      const layout = await captureCard(title, id);
+      if (id === 'fellowship') expect(layout.centered).toBe('center');
+    }
+
+    await page.locator('.yir-stage').focus();
+    await page.keyboard.press('Home');
+    await page.locator('.yir-title-card').waitFor({ state: 'visible', timeout: 15000 });
+
+    await goToStoryPage(page, 'The Shape');
+    const shape = await shareAndSave(page, 'Share The Shape', 'round5-shape.png');
+    expectCopy(shape.drawn, ['The Shape', '214.3', 'May was your strongest month of 2026.']);
+    const monthBars = shape.rects.filter((rect) => rect.height > 0 && rect.width < 100);
+    expect(monthBars, 'The Shape poster is missing its twelve bars').toHaveLength(12);
+    expect(monthBars.filter((rect) => rect.fill === '#7a4b1e')).toHaveLength(1);
+    await assertPoster(shape.filePath);
+
+    await goToStoryPage(page, 'Treasures');
+    const treasures = await shareAndSave(page, 'Share Treasures', 'round5-treasures.png');
+    expectCopy(treasures.drawn, [
+      'Treasures',
+      '12',
+      '14',
+      'BADGES',
+      'MILESTONES',
+      'TRIALS',
+      'Through Khazad-dûm',
+      'Faithful Walker',
+      '2 encounters completed · 1 campaign completed',
+    ]);
+    await assertPoster(treasures.filePath);
+
+    await goToStoryPage(page, 'Fellowship');
+    const fellowship = await shareAndSave(page, 'Share Fellowship', 'round5-fellowship.png');
+    expectCopy(fellowship.drawn, [
+      'Fellowship',
+      '640',
+      'The Fellowship of the Ring',
+      '38%',
+      "of the company's distance",
+      'You walked 243 km of 640 km.',
+    ]);
+    await assertPoster(fellowship.filePath);
+
+    await goToStoryPage(page, 'A Song for the Road');
+    const song = await shareAndSave(
+      page,
+      'Share Sing Hey! for the Bath at Close of Day',
+      'round5-song.png',
+    );
+    expectCopy(song.drawn, [
+      'Sing Hey! for the Bath at Close of Day',
+      "BILBO'S BATH SONG · RIVENDELL",
+      'Sing hey! for the bath at close of day',
+    ]);
+    await assertPoster(song.filePath);
+
+    await goToStoryPage(page, 'Community');
+    const community = await shareAndSave(page, 'Share Community', 'round5-community.png');
+    expectCopy(community.drawn, [
+      'Community',
+      '1.2M',
+      '1,284 walkers · 419 roads to Mordor',
+      'You walked farther than 78% of them',
+      'Every one of those steps was yours too.',
+    ]);
+    await assertPoster(community.filePath);
+
+    for (const fileName of [
+      'round5-shape.png',
+      'round5-treasures.png',
+      'round5-fellowship.png',
+      'round5-song.png',
+      'round5-community.png',
+      'round5-inapp-fellowship-390.png',
+      'round5-inapp-words-390.png',
+      'round5-inapp-song-390.png',
+      'round5-inapp-community-390.png',
+      'round5-inapp-fellowship-1440.png',
+      'round5-inapp-words-1440.png',
+      'round5-inapp-song-1440.png',
+      'round5-inapp-community-1440.png',
+    ]) {
+      expect(fs.existsSync(posterPath(fileName)), `${fileName} was not saved`).toBe(true);
+    }
   });
 });

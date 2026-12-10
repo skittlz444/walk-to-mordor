@@ -101,6 +101,16 @@ describe('fetchYearInReview', () => {
       kind: 'invalid',
     });
   });
+  it('rejects a 200 whose route omits the phase percentages', async () => {
+    const payload = makeYearInReviewData() as unknown as Record<string, unknown> & {
+      route: Record<string, unknown>;
+    };
+    delete payload.route.homePercent;
+    delete payload.route.mountDoomPercent;
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse(payload));
+
+    await expect(fetchYearInReview(2026, fetchMock)).rejects.toMatchObject({ kind: 'invalid' });
+  });
 });
 
 describe('createYearInReviewController', () => {
