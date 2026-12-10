@@ -282,6 +282,12 @@ Artifacts: `test-results/year-in-review/round5-{shape,treasures,fellowship,song,
 
 ## Stage 9 evidence (initial implementation)
 
+> The share rows in this section are the initial-implementation record. Round 4
+> replaced the canvas poster renderer with a raster of the card DOM and removed the
+> canvas `SHARE` tests; Round 11 ships seven 1080×1920 posters and six badges. Rows
+> below are refreshed to the surviving test names where one exists, and retired
+> canvas coverage is marked as such.
+
 ### Commands
 
 | Command | Result |
@@ -298,7 +304,7 @@ Artifacts: `test-results/year-in-review/round5-{shape,treasures,fellowship,song,
 | `npx openspec validate red-book-year-in-review --strict` | valid |
 
 Playwright artifacts: `test-results/year-in-review/impl-{title,road,shape,treasures,summary}-{390,1440}.png`
-(390×844 / 1440×900), plus the five 1080×1920 share posters.
+(390×844 / 1440×900), plus the seven 1080×1920 share posters from the later round.
 
 ### Scenario map
 
@@ -359,7 +365,7 @@ Abbreviations:
 | Quotations — long excerpt, long verse, short copy | FIT `reduces the size until long text fits`, `falls back to internal scrolling when the minimum size still overflows`, `keeps short text at the design size`; ISL Words/Song suites |
 | Conditional rules — content exists | ISL twelve-card test; PW 12-card fixture |
 | Conditional rules — content absent | ISL omit-and-renumber test; PW 7/8/11-card fixtures |
-| Major priority — majors first | ISL `selects one curated image per group, major first`; API `classifies major milestones by special and badge threshold…` |
+| Major priority — primary pool first | ISL `orders candidates by the approved primary pool before major status`; ISL `selects one curated image per group, major first` (within the non-primary tier); API `classifies major milestones by special and badge threshold…` |
 | Major priority — fill to cap | ISL `orders candidates…` and `balances selection…` |
 | Major priority — thresholds unavailable | API `classifies major milestones… with a special-only fallback` |
 | Treasures — has treasures | ISL `shows badges, milestone count and the compact trials line`; PW screenshot `impl-treasures-*` |
@@ -375,13 +381,13 @@ Abbreviations:
 | Community — dormant | API `omits community when the aggregate is dormant or empty`; PW 11-card fixture |
 | Community — small cohort | API `includes a community percentile only for a large cohort` (small branch); ISL `omits the percentile when it is unavailable` |
 | Community — percentile fails | API `keeps community totals when the percentile query fails` |
-| Sharing — title | PWS `saves five 1080×1920 posters…` (title copy) |
-| Sharing — Road | PWS `saves five 1080×1920 posters…` (Road copy) |
-| Sharing — Words | PWS `saves five 1080×1920 posters…` (Words copy) |
-| Sharing — Rhythm longest day | ISL `carries the cadence and longest-day content into the share descriptor` |
+| Sharing — title | PWS `saves seven 1080×1920 posters that rasterise the card DOM` (title copy) |
+| Sharing — Road | PWS `saves seven 1080×1920 posters…` (Road copy) |
+| Sharing — Words | PWS `saves seven 1080×1920 posters…` (Words copy) |
+| Sharing — Rhythm longest day | PWS `saves seven 1080×1920 posters…` (Rhythm copy); ISL `gives every story card a share descriptor with its own id and a title` |
 | Sharing — native unavailable | SHARE `downloads when native sharing is unavailable`; ISL `announces a successful download and a native share`; PW `journey banner…` (real download event) |
 | Summary — open | PW `journey banner…` (Summary link); ISL `loads the year, renders the summary…`; SUM `renders the year distance…` |
-| Summary — share | PWS summary poster + no-excerpt assertions; PW summary download; SUM `builds a summary poster descriptor…` |
+| Summary — share | PWS summary poster + no-excerpt assertions; PW summary download; SUM `builds the share descriptor from the card identity only` |
 | Summary — empty highlights | SUM `omits badges, month, verse and fellowship placeholders when absent`; SUM `renders from required journey data without any optional section` |
 | Summary — zero metrics | SUM `renders a dash instead of a large zero for every zero metric` |
 | Summary — six badges fill two rows | SUM `renders six badges in one three-column row group…`, `caps the summary at six badges…`; PW round-11 posters and frames |
@@ -403,10 +409,5 @@ Abbreviations:
 | Accessible — tap | PW `journey banner…` (tap/pointer); ISL `advances when the card is tapped outside interactive controls` |
 | Accessible — reduced motion | PW `reduced motion disables card and route animation`; ISL `does not animate the route draw under reduced motion` |
 | Accessible — screen reader position | PW `no "as of" copy…` asserts the live region `Current page 1 of 12…`; ISL `labels slides and hides inactive ones` |
-| Sharing — Shape chart | SHARE `lays out twelve bars with the strongest month tallest`, `draws the months, letters and the peak accent…`; PWS `round5-shape.png` |
-| Sharing — Treasures badges | SHARE `loads badge art, draws three stat tiles and keeps the trials line`; PWS `round5-treasures.png` |
-| Sharing — Community composition | SHARE `draws the community composition without stat boxes`; PWS `round5-community.png` |
-| Sharing — Fellowship share | SHARE `draws the fellowship names, contribution bar and percentage`; PWS `round5-fellowship.png` |
-| Sharing — Words and Song centring | SHARE `centres a short verse…`, `shrinks long verse…`; PWS `round5-song.png` and the Words poster in PWS |
-| Sharing — missing badge art | SHARE `skips a missing badge image and falls back to the badge initial` |
+| Sharing — former canvas visuals | Retired in round 4 with the canvas renderers and their `SHARE` tests; every card now rasterises its DOM. CARD `rasterises the inlined card at 1080 × 1920 and returns a PNG blob`, `replaces the share button with the small URL in the top line`, `removes the return-to-journey CTA but keeps the poster URL`; PWS `saves seven 1080×1920 posters…` covers Title, Road, Rhythm, The Year in Art, Words, Treasures and Summary |
 | Summary — missing phase percentages | SUM `survives a route payload that omits the phase percentages`; UTIL `rejects a 200 whose route omits the phase percentages` |

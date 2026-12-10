@@ -144,7 +144,7 @@ The system SHALL present the title card and the ordered story cards defined by t
 
 ### Requirement: Where the Road Began
 
-The system SHALL show the user's start-of-year milestone and storyline-adjusted position before The Road. When the user had no walks before the review year, it SHALL show the first-step variant using the first walk date. The card SHALL be individually shareable.
+The system SHALL show the user's start-of-year milestone and storyline-adjusted position before The Road. When the user had no walks before the review year, it SHALL show the first-step variant using the first walk date. When `user.joinedAt` is present, the first-step variant SHALL also require the account to have joined in the review year, so a veteran whose storyline offset clamps the start position to zero is not mistaken for a first year. The card SHALL be individually shareable.
 
 #### Scenario: Year begins mid-journey
 - **WHEN** the user had distance before the review year
@@ -153,7 +153,13 @@ The system SHALL show the user's start-of-year milestone and storyline-adjusted 
 
 #### Scenario: First year
 - **WHEN** the user had no walks before the review year
+- **AND** the user has no `joinedAt`, or joined during the review year
 - **THEN** the card uses the first-step variant with the first walk date
+
+#### Scenario: Registered before the year but first walked this year
+- **WHEN** the user joined before the review year and has no walks before it
+- **THEN** the card keeps the start-of-year milestone framing
+- **AND** it does not use the first-step variant, because the account is not new
 
 ### Requirement: Rhythm and the longest day
 
@@ -180,7 +186,7 @@ The system SHALL include a conditional grid of curated milestone paintings for g
 #### Scenario: Six curated images
 - **WHEN** six curated images are available from the year's milestones
 - **THEN** the card shows a 2×3 grid
-- **AND** major milestones are preferred
+- **AND** paintings from the editorial primary pool are preferred
 
 #### Scenario: Non-major images
 - **WHEN** fewer major images are available than the grid needs
@@ -247,17 +253,30 @@ The Fellowship card SHALL render only when the user has an active fellowship wit
 - **WHEN** an optional card has no qualifying content
 - **THEN** that card is omitted and the progress indicator updates
 
-### Requirement: Major milestone priority
+### Requirement: Major milestone classification
 
-The system SHALL classify a milestone as major when it is marked special or, when the threshold data is available, its distance matches a journey achievement badge threshold for the active storyline. The Year in Art SHALL show major milestones before other milestones, using the curated art grid. The Summary SHALL show only the milestone count.
+The system SHALL classify a milestone as major when it is marked special or, when the threshold data is available, its distance matches a journey achievement badge threshold for the active storyline. The Summary SHALL show only the milestone count.
 
-#### Scenario: Major milestones exist
-- **WHEN** the year contains special or badge-covered milestones
-- **THEN** they are shown before non-major milestones
+#### Scenario: Badge thresholds unavailable
+- **WHEN** journey badge metadata is unavailable
+- **THEN** special milestones remain major and the page still renders
+
+### Requirement: Year in Art ordering
+
+The Year in Art SHALL order curated paintings by the editorial primary pool first, then major status: a painting in the primary pool precedes any painting outside it and takes its position from its index in that pool; the remaining paintings follow, major first, then by distance.
+
+#### Scenario: Primary-pool precedence
+- **WHEN** the year contains both primary-pool paintings and major paintings outside the pool
+- **THEN** the primary-pool paintings are shown first
+- **AND** major status orders only the candidates outside the pool
+
+#### Scenario: Major milestones outside the pool
+- **WHEN** no primary-pool paintings remain and the year contains special or badge-covered milestones
+- **THEN** those major milestones are shown before non-major milestones
 
 #### Scenario: Fill to the cap
-- **WHEN** fewer major milestones exist than the card cap
-- **THEN** the card fills the remaining slots from other milestones
+- **WHEN** fewer preferred candidates exist than the card cap
+- **THEN** the card fills the remaining slots from other curated milestones
 
 #### Scenario: Badge thresholds unavailable
 - **WHEN** journey badge metadata is unavailable
@@ -265,11 +284,15 @@ The system SHALL classify a milestone as major when it is marked special or, whe
 
 ### Requirement: Treasures card content
 
-The Treasures card SHALL summarize badges earned and milestones reached during the year, including a compact trials line only when the user completed personal encounters or joined community campaigns. Badge and milestone artwork SHALL use the existing asset pipelines. Up to six badge emblems SHALL show in a three-column grid that wraps to two rows. With no badges, milestones, or trials, the card SHALL render a quiet-year message.
+The Treasures card SHALL summarize badges earned and milestones reached during the year, including a compact trials line only when the user completed personal encounters, joined community campaigns, or completed community campaigns. Badge and milestone artwork SHALL use the existing asset pipelines. Up to six badge emblems SHALL show in a three-column grid that wraps to two rows. With no badges, milestones, or trials, the card SHALL render a quiet-year message.
 
 #### Scenario: User has treasures
 - **WHEN** the user earned badges, reached milestones, and completed a personal encounter
 - **THEN** the card shows the badge and milestone summaries and a trials line
+
+#### Scenario: Campaign completed after joining in a previous year
+- **WHEN** the user joined a community campaign before the review year and completed it during the year
+- **THEN** the Trials tile and the trials line both report one completed campaign
 
 #### Scenario: Six badges fill two rows
 - **WHEN** the user earned six or more badges in the year

@@ -1,6 +1,6 @@
 // Code-owned positive verse set for the year-in-review "A Song for the Road"
 // card. The 30 placements come from
-// `openspec/changes/red-book-year-in-review/song-shortlist.md`; no migration is
+// `openspec/changes/archive/2026-12-10-red-book-year-in-review/song-shortlist.md`; no migration is
 // required because `goal_content` has no seeded rows.
 //
 // Goal distances are the verified `frodo-sam` `storyline_goals.distance`
