@@ -33,8 +33,6 @@ const CARD_SHARE_SELECTOR = '.yir-share';
 const CARD_TOPLINE_SELECTOR = '.yir-card-topline';
 const POSTER_CLASS = 'yir-poster-url';
 const POSTER_FRAME_CLASS = 'yir yir-poster-frame';
-/** Stylesheets whose rules the card depends on. */
-const CARD_STYLESHEETS = ['/css/main.css', '/css/year-in-review.css'] as const;
 const SVG_IMAGE_TIMEOUT_MS = 15000;
 
 function escapeXml(value: string): string {
@@ -146,11 +144,16 @@ export async function inlineCssAssets(css: string, baseHref: string): Promise<st
 }
 
 async function loadCardCss(): Promise<string> {
-  const sheets = await Promise.all(CARD_STYLESHEETS.map(async (href) => {
-    const url = assetUrl(href);
+  // Resolve each stylesheet through `assetUrl` at capture time so the fetched
+  // rules match the versioned sheet the page loaded.
+  const stylesheets = [
+    assetUrl('/css/main.css'),
+    assetUrl('/css/year-in-review.css'),
+  ];
+  const sheets = await Promise.all(stylesheets.map(async (url) => {
     const response = await fetch(url);
     if (!response.ok) {
-      throw new Error(`Could not load ${href} (${response.status})`);
+      throw new Error(`Could not load ${url} (${response.status})`);
     }
     const base = new URL(url, document.baseURI).href;
     const css = await inlineCssAssets(await response.text(), base);
