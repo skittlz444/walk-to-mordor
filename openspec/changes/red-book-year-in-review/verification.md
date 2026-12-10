@@ -3,6 +3,30 @@
 Captured 2026-12-09 against the implemented tree (stage 9), then re-verified
 2026-12-10 after the owner's second UX review (round 5).
 
+## Round 10 — fourth review fixes
+
+Captured 2026-12-10 on `feat/red-book-year-in-review`.
+
+| Item | Change | Evidence |
+|---|---|---|
+| Lightbox lost Escape/Tab after a click inside | `ArtLightbox` attaches its Escape/Tab handling to `document` while open and adds a `focusin` guard that returns escaped focus to the close control; the dialog is `tabIndex={-1}` and still focuses the close button on open and the trigger on close. Clicking the painting, caption or padding no longer strands focus on `<body>`, while a backdrop click still closes. | ART `keeps focus and keyboard control after clicking the painting`, plus the existing dialog, Tab-trap, backdrop and focus-return tests; PW round-8 lightbox flow |
+| Round-9 drawer screenshots were not reproducible | A committed, season-guarded PW test opens the real `/journey` drawer, asserts Year in Review sits between Friends and Stats with the ending-year href, and writes both captures; out of season it skips with the reason instead of faking a date. | PW `round 9 seasonal drawer › links to the ending year immediately before Stats and captures the drawer`; `round9-drawer-season{,-390}.png` |
+| Summary verse fit decision undocumented | Design D13 and a comment beside the blockquote in `Summary.tsx` explain the fixed 13 px supporting line versus `FitText` for the dominant Words/Song quotations. Layout unchanged. | design D13; `Summary.tsx` |
+| Extreme-quote poster consequence undocumented | design D13 now records that a quote at the 14 px floor scrolls in the live card but the raster shows only the first visible lines. | design D13 |
+| FitText re-fit on every parent render | The effect depends on a stable text key derived from the rendered copy instead of the `children` VNode identity. | FIT suite |
+
+### Commands
+
+| Command | Result |
+|---|---|
+| `npm run test:client` | 74 files, 1120 tests passed |
+| `npm test` | 80 suites, 1942 tests passed |
+| `npx playwright test tests/ui/year-in-review.spec.js tests/ui/year-in-review-flow.spec.js` | 45 passed, 15 skipped, 0 failed (all four projects) |
+| `npm run lint` | 0 errors, 12 pre-existing warnings |
+| `npm run check` | `tsc` + `wrangler deploy --dry-run` pass |
+| `npm run build:client && npm run generate:assets && npm run generate:sw` | regenerated `src/generated/asset-versions.ts` and `public/sw.js` |
+| `npx openspec validate red-book-year-in-review --strict` | valid |
+
 ## Round 9 — seasonal navigation item
 
 Captured 2026-12-10 on `feat/red-book-year-in-review`.
@@ -14,10 +38,12 @@ Captured 2026-12-10 on `feat/red-book-year-in-review`.
 | Item disappears out of season | February–November render no drawer item and keep the Stats link. | DRAW `omits the item and keeps Stats in February / June / November` |
 | Entry point documented | Spec entry points, design D2/D12, `docs/frontend-guide.md`, and `docs/architecture.md` name the seasonal nav path. | this round's diff; `npx openspec validate red-book-year-in-review --strict` |
 
-Screenshots from the real `/journey` drawer (2026-12-10 is in season):
-`test-results/year-in-review/round9-drawer-season.png` (1280×720) and
-`round9-drawer-season-390.png` (390×844), both showing Year in Review between
-Friends and Stats.
+Screenshots from the real `/journey` drawer (2026-12-10 is in season) are
+reproduced by PW `round 9 seasonal drawer › links to the ending year immediately
+before Stats and captures the drawer`, which skips with a clear reason outside
+December–January: `test-results/year-in-review/round9-drawer-season.png`
+(1280×720) and `round9-drawer-season-390.png` (390×844), both showing Year in
+Review between Friends and Stats.
 
 ### Commands
 
@@ -298,7 +324,7 @@ Abbreviations:
 | Year in Art — fewer than four | ISL `omits the card below the four-image threshold`; PW `progress count follows…` (7) |
 | Year in Art — painting opens full screen | ISL `opens a painting full screen without advancing the story`; ART `renders an accessible dialog labelled by the painting title` |
 | Year in Art — closing the painting | ART `closes on Escape, the close button and a backdrop click only` |
-| Year in Art — focus stays in the modal | ART `focuses the close button, traps Tab and locks body scroll`, `returns focus to the triggering button on close and unlocks body scroll` |
+| Year in Art — focus stays in the modal | ART `focuses the close button, traps Tab and locks body scroll`, `keeps focus and keyboard control after clicking the painting`, `returns focus to the triggering button on close and unlocks body scroll` |
 | Quotations — long excerpt, long verse, short copy | FIT `reduces the size until long text fits`, `falls back to internal scrolling when the minimum size still overflows`, `keeps short text at the design size`; ISL Words/Song suites |
 | Conditional rules — content exists | ISL twelve-card test; PW 12-card fixture |
 | Conditional rules — content absent | ISL omit-and-renumber test; PW 7/8/11-card fixtures |
@@ -329,7 +355,7 @@ Abbreviations:
 | Empty/error — required fails | ISL `shows a retryable error without fabricated statistics`; ISL `retries a failed request…`; API `returns 500 when required journey data fails` |
 | Empty/error — partial data | ISL `renders partial data without an error banner`; API `degrades every optional section independently…` |
 | Entry — seasonal banner | PW `journey banner…` and `captures the merged Rhythm card and the site-wide banner…`; BAN `renders in December…`; LAYOUT site-wide mount; HTML single `/journey` mount |
-| Entry — seasonal navigation item | DRAW `shows the item with the ending year in December, before Stats`, `shows the completed previous year in January`; UTIL season helpers |
+| Entry — seasonal navigation item | DRAW `shows the item with the ending year in December, before Stats`, `shows the completed previous year in January`; PW `round 9 seasonal drawer › links to the ending year immediately before Stats and captures the drawer`; UTIL season helpers |
 | Entry — navigation out of season | DRAW `omits the item and keeps Stats in February / June / November` |
 | Entry — banner dismissed | DRAW `keeps the item after the banner was dismissed` |
 | Sharing — poster omits navigation | CARD `removes the return-to-journey CTA but keeps the poster URL`; PWS share downloads |

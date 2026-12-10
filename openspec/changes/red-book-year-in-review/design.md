@@ -311,8 +311,9 @@ interface CommunitySummary {
 - Touch: horizontal swipe threshold ~50px, only when horizontal movement dominates; vertical scrolling is never hijacked. A tap/click on the card outside an interactive control advances to the next card; the title card's “Tap to open” uses the same gesture.
 - Reduced motion: no count-up, no route draw, instant card swaps.
 - The share control is the standard three-node share glyph, 44×44px, with an accessible name that includes the page title. Share status is announced via `role="status"`.
-- Art modal focus: opening a painting focuses its close control, Tab and Shift+Tab cycle inside the dialog, and closing returns focus to the painting button that opened it; body scroll is locked while the modal is open.
-- Fitted quotations keep a 14 px floor; below that the card scrolls internally rather than reflowing its footer, and the fitted size is preserved in the poster.
+- Art modal focus: opening a painting focuses its close control, Tab and Shift+Tab cycle inside the dialog, and closing returns focus to the painting button that opened it; body scroll is locked while the modal is open. Escape and the Tab trap listen on `document` and a `focusin` guard restores focus to the close control, so clicking a non-focusable part of the dialog (painting, caption, padding) cannot strand focus on `<body>`.
+- Fitted quotations keep a 14 px floor; below that the card scrolls internally rather than reflowing its footer, and the fitted size is preserved in the poster. Because the poster captures only the visible box, an extreme quote that falls back to internal scrolling shows just its first visible lines in the shared image while the live card can scroll to the rest.
+- The Year, Bound's verse stays at a fixed 13 px while Words and the Song use `FitText`: it is a supporting line beneath the metrics and badges, drawn from the curated (bounded) quote catalog, so shrinking it would not free meaningful space or improve hierarchy, and `Summary.tsx` keeps that comment beside the blockquote.
 - Contrast: parchment-on-dark and ink-on-parchment pairs are checked against WCAG AA. Gold is used for large text/accents, not small body copy.
 - The Year, Bound is a normal carousel card: same swipe/tap/keyboard contract, with headings ordered under the card title (h3) and internal sections at h4.
 

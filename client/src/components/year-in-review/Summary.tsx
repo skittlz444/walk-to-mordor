@@ -156,6 +156,8 @@ export function buildYearInReviewSummary(data: YearInReviewResponse): YearInRevi
 
         {strongestMonth && <p class="yir-summary-note">{strongestMonth}</p>}
 
+        {/* Fixed 13 px supporting line: the curated verse is bounded, so unlike
+         * the dominant Words/Song quotations it does not use FitText (D13). */}
         {verse && (
           <blockquote class="yir-summary-verse">
             “{verse.body}”

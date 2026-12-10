@@ -659,6 +659,13 @@ test.describe('year-in-review owner review round 8', () => {
       await page.screenshot({ path: modalFile });
       expect((await sharp(modalFile).metadata()).width).toBe(viewport.width);
 
+      // A click on the painting (not a focusable control) must not strand
+      // focus on <body>: Escape still closes and the dialog keeps focus.
+      await page.locator('.yir-lightbox-image').click({ position: { x: 20, y: 20 } });
+      await expect(dialog).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Close painting' })).toBeFocused();
+      expect(await activeLabel(page)).toBe(artLabel);
+
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
       await expect(painting).toBeFocused();
@@ -710,6 +717,49 @@ test.describe('year-in-review owner review round 8', () => {
       const posterMeta = await sharp(posterFile).metadata();
       expect(posterMeta.width).toBe(1080);
       expect(posterMeta.height).toBe(1920);
+    }
+  });
+});
+
+/**
+ * Round-9 drawer evidence. The seasonal item only exists December–January, so
+ * the test skips with a reason out of season instead of simulating a date.
+ */
+test.describe('year-in-review round 9 seasonal drawer', () => {
+  test('links to the ending year immediately before Stats and captures the drawer', async ({ page, authToken }) => {
+    const inSeason = [11, 0].includes(new Date().getUTCMonth());
+    test.skip(
+      !inSeason,
+      'the Year in Review drawer item only renders during December–January; re-run in season to capture the round-9 evidence',
+    );
+    test.setTimeout(60000);
+    fs.mkdirSync(POSTER_DIR, { recursive: true });
+
+    await navigateAuthenticated(page, authToken, '/journey');
+    await page.locator('.menu-icon').click();
+    await page.waitForSelector('body.drawer-open');
+    await expect(page.locator('.side-drawer')).toHaveAttribute('aria-hidden', 'false');
+    await page.evaluate(() => Promise.all(
+      document.querySelector('.side-drawer').getAnimations().map((animation) => animation.finished),
+    ));
+
+    const links = page.locator('.drawer-nav a.drawer-link');
+    const labels = (await links.allTextContents()).map((label) => label.trim());
+    const entryIndex = labels.indexOf('Year in Review');
+    expect(entryIndex, 'the seasonal Year in Review item is missing from the drawer')
+      .toBeGreaterThanOrEqual(0);
+    expect(labels[entryIndex + 1], 'Year in Review must sit immediately before Stats').toBe('Stats');
+
+    const entry = page.locator('.drawer-nav a.drawer-link', { hasText: 'Year in Review' });
+    await expect(entry).toBeVisible();
+    await expect(entry).toHaveAttribute('href', `/year-in-review?year=${YEAR}`);
+    await expect(entry).toHaveAttribute('aria-label', `Year in Review ${YEAR}`);
+
+    if (test.info().project.name === 'chromium') {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await page.screenshot({ path: path.join(POSTER_DIR, 'round9-drawer-season.png') });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.screenshot({ path: path.join(POSTER_DIR, 'round9-drawer-season-390.png') });
     }
   });
 });

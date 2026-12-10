@@ -2,12 +2,12 @@
 // not the generated file.
 // CACHE_NAME hashes the precache list plus this template; SWR_CACHE_VERSION
 // hashes the SWR endpoint list plus this template.
-const CACHE_NAME = 'walk-to-mordor-11fd5b340784';
+const CACHE_NAME = 'walk-to-mordor-8bc91cdf5df6';
 // Filled by scripts/generate-sw.js with the versioned shell URL list.
 const urlsToCache = [
   '/css/main.css?v=f5b00e8e76c6',
   '/js/main.js?v=9f8dd4f5bc63',
-  '/js/client/islands.js?v=c098d1bbd8c1',
+  '/js/client/islands.js?v=4175db31c6c4',
   '/js/client/islands.css?v=50bd28f07a0d',
   '/manifest.json?v=5e3d974799f8'
 ];

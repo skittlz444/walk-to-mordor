@@ -37,6 +37,22 @@ function roundedSize(value: number): number {
 }
 
 /**
+ * Stable identity for the rendered copy. `children` is a fresh VNode tree on
+ * every parent render, so depending on it directly re-fit on unrelated renders;
+ * the text itself only changes when the measured content does.
+ */
+function textKey(children: ComponentChildren, html?: string): string {
+  if (html !== undefined) return html;
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  if (Array.isArray(children)) {
+    return children
+      .filter((child): child is string | number => typeof child === 'string' || typeof child === 'number')
+      .join('');
+  }
+  return '';
+}
+
+/**
  * Fit `inner` into `outer` by reducing its font size. Returns the applied size.
  *
  * Exported so the measurement contract can be unit-tested with mocked box
@@ -90,6 +106,7 @@ export function FitText({
 }: FitTextProps) {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
+  const copyKey = textKey(children, html);
 
   useEffect(() => {
     const outer = outerRef.current;
@@ -122,7 +139,7 @@ export function FitText({
       observer?.disconnect();
       window.removeEventListener('resize', fit);
     };
-  }, [children, html, max, min]);
+  }, [copyKey, max, min]);
 
   return (
     <div
