@@ -2,7 +2,13 @@
 
 Research output from a read-only exploration subagent. **Where the Road Began** and **The Year in Art** are adopted; **The Shadow's Pursuit** is deferred to next year; the friends and closing-inventory cards are skipped.
 
-## Current flow
+## Current flow (historical — pre-round-3)
+
+> This list is the research-time flow. It is kept for context only. Round 3 merged
+> The Big Day into Rhythm and retired the separate card; the shipped order is
+> Title → Where the Road Began → The Road → The Shape → Rhythm → The Year in Art? →
+> Treasures → Fellowship? → Words? → A Song for the Road? → Community? → The Year,
+> Bound → Road Ahead.
 
 Title → Where the Road Began → The Road → The Shape → Rhythm → The Big Day → The Year in Art? → Treasures → Fellowship? → Words? → A Song for the Road? → Community? → Road Ahead.
 

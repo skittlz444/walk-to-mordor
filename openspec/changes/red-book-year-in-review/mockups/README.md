@@ -1,5 +1,10 @@
 # The Red Book — Year in Review mockups
 
+> **Historical round-1 approval artifact — superseded by the shipped experience.**
+> The current layout, copy, and share behaviour are defined in `../design.md` and
+> `../specs/year-in-review/spec.md`. The shipped share poster is a raster of the
+> real card DOM, not the mock share plates in this gallery.
+
 Open `index.html` in a browser. The final sources — `index.html` and `share-extend.html` — are self-contained: every font, image, and stylesheet they use is local under `assets/`, with no external requests.
 
 Rendered review captures are in `screens/` for quick viewing on a phone; the HTML is the source of truth. Historical exploration pages (`candidates.html`, `candidates-2.html`, `share-plate*.html`, `share-round2.html`, `share-xi-compare.html`) are comparisons, not the final design; the final source is `index.html`, with the chosen share shown in `share-extend.html`. The display-font comparison is `fonts.html` / `screens/24-fonts.png`. Asset candidates are compared in `candidates.html`, with section captures in `candidates/`.

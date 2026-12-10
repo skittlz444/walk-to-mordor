@@ -93,7 +93,16 @@
 
 - [x] Merge The Big Day into the lower half of Rhythm: longest-day date, distance, crossed milestone, and a compact art strip; delete the separate card and renumber the Roman eyebrows. The story is now 12 cards all-optional, 7 always-on, 11 with Community dormant.
 - [x] Mount `YearInReviewBannerIsland` site-wide from `renderLayout` for every non-minimal page, immediately after the header; load `year-in-review.css` globally there and remove the duplicate `/journey` mount and stylesheet. Update the CTA to “Open full screen”.
-- [x] Add the longest-day content to the Rhythm share descriptor so the current canvas poster shows it (the DOM-capture renderer replacement remains the next leg).
+- [x] Add the longest-day content to the Rhythm share descriptor so the current canvas poster shows it (superseded by the round-4 DOM raster, which carries the whole card).
+
+## Owner review round 4 — share posters are the card DOM
+
+- [x] Add `client/src/utils/cardPoster.ts`: clone the active `.yir-card` into a 390×693.333 (9:16) frame, replace `.yir-share` with a small `wtm.haydencarson.com` label, inline fonts/parchment/card images/route-map tiles, and rasterise through `<foreignObject>` to a 1080×1920 PNG.
+- [x] Remove the canvas visual renderer and its layout helpers from `yearInReviewShare.ts`; reduce `YearInReviewShareDescriptor` to `{ id, title }` and update `cards.tsx`, `Summary.tsx`, and their tests.
+- [x] Capture the active card element in `YearInReviewIsland.handleShare` and pass `renderBlob: () => captureCardPoster(cardEl)`; keep native share, download, status, and retry.
+- [x] Style `.yir-poster-url` in `year-in-review.css`.
+- [x] Rewrite the Playwright share spec to download real posters for Title, Road, Rhythm, Year in Art, Words, and Summary on all four projects; assert 1080×1920, non-blank, card copy, and no overflow at 390×693.333.
+- [x] Update spec, design D8/D10, mockup notes, gap-candidates, and verification evidence for the DOM-raster mechanism.
 - [x] Update specs, design D7/D8/D9/D10/D12, tests, docs, and Playwright counts for 12/7/11; add regressions for the site-wide mount, the single `/journey` mount, and the filled Rhythm lower half.
 
 ## Workflow follow-up

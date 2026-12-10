@@ -1442,6 +1442,18 @@
   color: var(--yir-parchment-accent);
 }
 
+/* Poster-only replacement for the share control: the shared image carries the
+ * site address where the interactive button would be. */
+.yir-poster-url {
+  color: var(--yir-parchment-muted);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: none;
+  white-space: nowrap;
+}
+
 .yir-share-status {
   min-height: 1.5em;
   margin: 0;

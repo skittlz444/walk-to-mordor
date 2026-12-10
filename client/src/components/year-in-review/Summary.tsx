@@ -9,10 +9,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import type { YearInReviewResponse } from '../../utils/yearInReview';
-import type {
-  SummaryPosterContent,
-  YearInReviewShareDescriptor,
-} from '../../utils/yearInReviewShare';
+import type { YearInReviewShareDescriptor } from '../../utils/yearInReviewShare';
 import {
   ArtImage,
   badgeArt,
@@ -23,7 +20,6 @@ import {
 } from './shared';
 
 const DASH = '—';
-const SUMMARY_SIGN_OFF = "The road goes ever on. Here's to the next chapter.";
 
 export interface YearInReviewSummary {
   id: 'summary';
@@ -90,7 +86,7 @@ function summaryVerse(data: YearInReviewResponse): { body: string; source: strin
  * drift from what the reader sees.
  */
 export function buildYearInReviewSummary(data: YearInReviewResponse): YearInReviewSummary {
-  const { year, journey, treasures, fellowships } = data;
+  const { journey, treasures, fellowships } = data;
   const badges = treasures.badges.items.slice(0, 3);
   const strongestMonth = strongestMonthLine(data);
   const verse = summaryVerse(data);
@@ -108,33 +104,13 @@ export function buildYearInReviewSummary(data: YearInReviewResponse): YearInRevi
     },
   ];
 
-  const posterContent: SummaryPosterContent = {
-    metrics,
-    badges: badges.map((badge) => ({
-      name: badge.name,
-      imageSlug: badge.imageSlug,
-    })),
-    strongestMonth,
-    verse,
-    signOff: SUMMARY_SIGN_OFF,
-  };
-
   const totalKm = Number.isFinite(journey.totalKm) ? journey.totalKm : 0;
   const hero = metricValue(totalKm, formatKm);
 
   return {
     id: 'summary',
     title: 'The Year, Bound',
-    share: {
-      id: 'summary',
-      title: 'The Year, Bound',
-      hero,
-      heroUnit: totalKm > 0 ? 'km' : undefined,
-      supporting: framing ? [framing] : [],
-      visual: { kind: 'summary', content: posterContent },
-      theme: 'parchment',
-      year,
-    },
+    share: { id: 'summary', title: 'The Year, Bound' },
     render: () => (
       <div class="yir-summary">
         {/* The card eyebrow already names the page; keep the heading for

@@ -135,9 +135,9 @@ function makeFixture(mutate) {
 }
 
 /**
- * Install browser hooks once per document:
- * - force the download fallback so Playwright can capture a real file;
- * - record every canvas string so poster copy can be asserted.
+ * Install browser hooks once per document: force the download fallback so
+ * Playwright can capture a real file. Posters are verified from the downloaded
+ * PNG and the card DOM, not from canvas instrumentation.
  */
 async function installTestHooks(page) {
   await page.addInitScript(() => {
@@ -150,20 +150,6 @@ async function installTestHooks(page) {
     } catch (_error) {
       // Some engines expose these as non-configurable; headless Chromium does not.
     }
-
-    window.__yirFillText = [];
-    const original = CanvasRenderingContext2D.prototype.fillText;
-    CanvasRenderingContext2D.prototype.fillText = function fillText(text, ...rest) {
-      window.__yirFillText.push(String(text));
-      return original.call(this, text, ...rest);
-    };
-
-    window.__yirFillRect = [];
-    const originalFillRect = CanvasRenderingContext2D.prototype.fillRect;
-    CanvasRenderingContext2D.prototype.fillRect = function fillRect(x, y, width, height) {
-      window.__yirFillRect.push({ x, y, width, height, fill: String(this.fillStyle) });
-      return originalFillRect.call(this, x, y, width, height);
-    };
   });
 }
 

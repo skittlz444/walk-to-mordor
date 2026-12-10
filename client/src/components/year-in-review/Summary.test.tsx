@@ -138,29 +138,9 @@ describe('The Year, Bound summary', () => {
     expect(container.textContent).not.toContain('The Fellowship of the Ring');
   });
 
-  it('builds a summary poster descriptor with exactly the page content', () => {
+  it('builds the share descriptor from the card identity only', () => {
     const { summary } = renderSummary(makeYearInReviewData());
 
-    expect(summary.share).toMatchObject({
-      id: 'summary',
-      title: 'The Year, Bound',
-      hero: '1,204.6',
-      heroUnit: 'km',
-      theme: 'parchment',
-      year: 2026,
-      visual: { kind: 'summary' },
-    });
-    expect(summary.share.supporting).toEqual([
-      '24.8% of the full journey · 55.6% to Mount Doom',
-    ]);
-    const content = summary.share.visual && summary.share.visual.kind === 'summary'
-      ? summary.share.visual.content
-      : null;
-    expect(content?.metrics).toHaveLength(6);
-    expect(content?.badges).toHaveLength(3);
-    expect(content?.strongestMonth).toBe('Strongest month · May · 214.3 km');
-    expect(content?.verse?.body).toContain('Sing hey!');
-    expect(JSON.stringify(content)).not.toContain('mountain itself');
-    expect(JSON.stringify(content)).not.toContain('Together');
+    expect(summary.share).toEqual({ id: 'summary', title: 'The Year, Bound' });
   });
 });

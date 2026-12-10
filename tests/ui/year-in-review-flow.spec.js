@@ -160,17 +160,20 @@ test.describe('year-in-review full flow', () => {
     await expectNoAsOf(page);
 
     // ── Share download from the summary card (real download event) ──
-    await page.evaluate(() => { window.__yirFillText = []; });
+    // The poster is a raster of the card DOM, so the copy is asserted on the
+    // card itself and the download is checked as a real 9:16 PNG.
+    const summaryCardText = await page.locator('.yir-slide--active .yir-card').innerText();
+    expect(summaryCardText).toContain('The Year, Bound');
+    expect(summaryCardText).toContain('1,204.6');
     const [download] = await Promise.all([
       page.waitForEvent('download', { timeout: 30000 }),
       page.getByRole('button', { name: 'Share The Year, Bound' }).click(),
     ]);
     const sharePath = path.join(POSTER_DIR, 'flow-summary.png');
     await download.saveAs(sharePath);
-    await page.waitForFunction(() => (window.__yirFillText || []).length > 0, null, { timeout: 10000 });
-    const drawn = await page.evaluate(() => window.__yirFillText.join('\n'));
-    expect(drawn).toContain('The Year, Bound');
-    expect(drawn.toLowerCase()).not.toContain('as of');
+    const shareMeta = await sharp(sharePath).metadata();
+    expect(shareMeta.width).toBe(1080);
+    expect(shareMeta.height).toBe(1920);
     expect(fs.existsSync(sharePath)).toBe(true);
     await expect(page.locator('.yir-share-status')).toContainText('Saved to your device.');
 
@@ -276,12 +279,20 @@ test.describe('year-in-review accessibility', () => {
     await page.keyboard.press('Tab');
     expect((await focused(page)).label).toBe('Share The Year, Bound');
 
-    // Seasonal banner on the real /journey page.
+    // Seasonal banner on the real /journey page. Outside Dec–Jan the banner is
+    // deliberately absent, so only scan it when the season would show it.
     await navigateAuthenticated(page, authToken, '/journey');
-    const banner = page.locator('.yir-banner');
-    await expect(banner).toBeVisible({ timeout: 15000 });
-    const bannerScan = await new AxeBuilder({ page }).include('.yir--inline').analyze();
-    expect(seriousOrCritical(bannerScan)).toEqual([]);
+    const inSeason = await page.evaluate(
+      () => [11, 0].includes(new Date().getUTCMonth()),
+    );
+    if (inSeason) {
+      const banner = page.locator('.yir-banner');
+      await expect(banner).toBeVisible({ timeout: 15000 });
+      const bannerScan = await new AxeBuilder({ page }).include('.yir--inline').analyze();
+      expect(seriousOrCritical(bannerScan)).toEqual([]);
+    } else {
+      await expect(page.locator('.yir-banner')).toHaveCount(0);
+    }
   });
 
   test('reduced motion disables card and route animation', async ({ page, authToken }) => {

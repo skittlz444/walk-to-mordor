@@ -13,10 +13,7 @@ import type {
   MilestoneSummary,
   YearInReviewResponse,
 } from '../../utils/yearInReview';
-import type {
-  YearInReviewShareDescriptor,
-  YearInReviewShareVisual,
-} from '../../utils/yearInReviewShare';
+import type { YearInReviewShareDescriptor } from '../../utils/yearInReviewShare';
 import { RouteMap } from './RouteMap';
 import { buildYearInReviewSummary } from './Summary';
 import {
@@ -27,7 +24,6 @@ import {
   formatPercent,
   monthName,
   sanitizeSongBody,
-  songPlainText,
 } from './shared';
 
 export type YearInReviewCardId =
@@ -73,7 +69,6 @@ const ROMAN = [
 ];
 
 const RED_BOOK_COVER = 'year-in-review/book-cover.webp';
-const RED_BOOK_COVER_SHARE = 'year-in-review/book-cover-share.webp';
 const WAX_SEAL = 'year-in-review/wax-seal.webp';
 const LONE_WALKER = 'year-in-review/lone-walker.webp';
 
@@ -175,28 +170,8 @@ function CardArt({
   );
 }
 
-interface ShareInput {
-  id: string;
-  title: string;
-  theme: 'parchment';
-  year: number;
-  hero?: string;
-  heroUnit?: string;
-  supporting?: string[];
-  visual?: YearInReviewShareVisual;
-}
-
-function shareDescriptor(input: ShareInput): YearInReviewShareDescriptor {
-  return {
-    id: input.id,
-    title: input.title,
-    hero: input.hero,
-    heroUnit: input.heroUnit,
-    supporting: input.supporting ?? [],
-    visual: input.visual,
-    theme: input.theme,
-    year: input.year,
-  };
+function shareDescriptor(id: string, title: string): YearInReviewShareDescriptor {
+  return { id, title };
 }
 
 // ── Curated art selection ─────────────────────────────────────────────────
@@ -351,23 +326,12 @@ function buildWhereBegan(data: YearInReviewResponse): CardWithoutEyebrow {
   const firstStepLine = journey.firstWalkDate
     ? `Your first step of the year: ${formatDate(journey.firstWalkDate)}.`
     : null;
-  const supporting = firstYear ? [firstChapterLine] : [preYearLine, aheadLine];
-  if (firstStepLine) supporting.push(firstStepLine);
 
   return {
     id: 'where-began',
     title: 'Where the Road Began',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'where-began',
-      title: 'Where the Road Began',
-      theme: 'parchment',
-      year,
-      hero: `${formatKm(route.startKm)}`,
-      heroUnit: 'km',
-      supporting,
-      visual: art ? { kind: 'image', src: art, label: startTitle ?? undefined } : undefined,
-    }),
+    share: shareDescriptor('where-began', 'Where the Road Began'),
     render: () => (
       <>
         <h3 class="yir-title">{title}</h3>
@@ -415,32 +379,12 @@ function buildRoad(data: YearInReviewResponse): CardWithoutEyebrow {
 
   const journeyLine = `You began at ${route.startGoal?.title ?? 'the road'} and ended at ${route.endGoal?.title ?? 'the road'}.`;
   const emptyRoadLine = 'This storyline has no milestones yet. The Red Book is still blank on this road.';
-  // The poster must mirror the card's full-journey percentage and phase line.
-  const journeyFraming = `${formatPercent(route.percent)} of the full journey${secondary ? ` · ${secondary}` : ''}`;
-  const supporting = goalLess ? [emptyRoadLine] : [journeyLine, journeyFraming];
 
   return {
     id: 'road',
     title: 'The Road',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'road',
-      title: 'The Road',
-      theme: 'parchment',
-      year,
-      hero: formatKm(journey.totalKm),
-      heroUnit: 'km',
-      supporting,
-      visual: goalLess
-        ? undefined
-        : {
-            kind: 'map',
-            pathKey: route.storyline.pathKey,
-            startKm: route.startKm,
-            endKm: route.endKm,
-            returnPhase,
-          },
-    }),
+    share: shareDescriptor('road', 'The Road'),
     render: () => (
       <>
         <h3 class="yir-title">{goalLess ? 'The road is not charted yet.' : 'The year you walked'}</h3>
@@ -531,24 +475,7 @@ function buildShape(data: YearInReviewResponse): CardWithoutEyebrow {
     id: 'shape',
     title: 'The Shape',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'shape',
-      title: 'The Shape',
-      theme: 'parchment',
-      year,
-      hero: hasData && strongest ? formatKm(strongest.km) : '0',
-      heroUnit: 'km',
-      supporting: [
-        hasData && strongest ? `${monthName(strongest.month)} was your strongest month of ${year}.` : 'No months have been walked yet.',
-        ...supporting,
-      ],
-      visual: {
-        kind: 'bar-chart',
-        monthly: monthly.map((item) => item.km),
-        labels: monthly.map((item) => monthName(item.month).slice(0, 1)),
-        peakMonth: hasData && strongest ? strongest.month : null,
-      },
-    }),
+    share: shareDescriptor('shape', 'The Shape'),
     render: () => (
       <>
         <h3 class="yir-title">{title}</h3>
@@ -602,39 +529,18 @@ function buildRhythm(data: YearInReviewResponse): CardWithoutEyebrow {
   const longestArt = longestMilestone ? milestoneArt(longestMilestone.imageId) : null;
   const longestDay = longest ? formatKm(longest.km) : '—';
   const activeMonths = journey.monthly.filter((month) => month.activeDays > 0).length;
-  const averageLine = `You averaged ${formatKm(journey.averageKmPerActiveDay)} km on every active day.`;
   // Condensed to one line so the longest-day block has room in the lower half.
   const streakLine = journey.bestStreakStart && journey.bestStreakEnd
     ? journey.bestStreakStart === journey.bestStreakEnd
       ? `Longest streak · one day, ${formatDate(journey.bestStreakStart)}.`
       : `Longest streak · ${formatDate(journey.bestStreakStart)} – ${formatDate(journey.bestStreakEnd)}.`
     : 'Your longest streak is still ahead of you.';
-  const longestLine = longest
-    ? `${formatDate(longest.date, true)} was your longest day of the year.${longestMilestone ? ` It carried you past ${longestMilestone.title}.` : ''}`
-    : 'No single day stands out yet.';
 
   return {
     id: 'rhythm',
     title: 'Rhythm',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'rhythm',
-      title: 'Rhythm',
-      theme: 'parchment',
-      year,
-      hero: String(journey.activeDays),
-      heroUnit: 'days on the road',
-      supporting: [averageLine, streakLine, longestLine],
-      visual: {
-        kind: 'stats',
-        items: [
-          { value: String(journey.bestStreak), label: 'Best streak' },
-          { value: formatKm(journey.averageKmPerActiveDay), label: 'Average day · km' },
-          { value: longestDay, label: 'Longest day · km' },
-          { value: String(activeMonths), label: 'Active months' },
-        ],
-      },
-    }),
+    share: shareDescriptor('rhythm', 'Rhythm'),
     render: () => (
       <div class="yir-rhythm">
         <div class="yir-rhythm-top">
@@ -701,25 +607,13 @@ function buildRhythm(data: YearInReviewResponse): CardWithoutEyebrow {
 }
 
 function buildYearInArt(data: YearInReviewResponse, images: YearInArtImage[]): CardWithoutEyebrow {
-  const { year } = data;
   const gridClass = images.length <= 5 ? 'yir-art-grid yir-art-grid--2x2' : 'yir-art-grid';
-  const majorFirstSupporting = [`${images.length} paintings from the road this year.`];
 
   return {
     id: 'year-in-art',
     title: 'The Year in Art',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'year-in-art',
-      title: 'The Year in Art',
-      theme: 'parchment',
-      year,
-      supporting: majorFirstSupporting,
-      visual: {
-        kind: 'grid',
-        images: images.map((image) => ({ src: image.src, label: image.label })),
-      },
-    }),
+    share: shareDescriptor('year-in-art', 'The Year in Art'),
     render: () => (
       <>
         <h3 class="yir-title">Places you passed.</h3>
@@ -765,40 +659,11 @@ function buildTreasures(data: YearInReviewResponse): CardWithoutEyebrow {
   }
   const trialsTouched = trials.encountersCompleted + trials.campaignsJoined;
 
-  const badgeItems = treasures.badges.items.slice(0, 3).map((badge) => ({
-    src: badgeArt(badge.imageSlug),
-    name: badge.name,
-  }));
-
   return {
     id: 'treasures',
     title: 'Treasures',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'treasures',
-      title: 'Treasures',
-      theme: 'parchment',
-      year,
-      hero: hasTreasures ? String(treasures.badges.total) : undefined,
-      heroUnit: hasTreasures ? 'badges' : undefined,
-      // The badge discs carry the names on the poster; the header keeps the
-      // milestone count so the composition is not repeated in text.
-      supporting: hasTreasures
-        ? [`${treasures.milestones.total} milestones reached.`]
-        : ['A quiet year in the margins. Your next treasure is still ahead.'],
-      visual: hasTreasures
-        ? {
-            kind: 'treasures',
-            badges: badgeItems,
-            stats: [
-              { value: String(treasures.badges.total), label: 'Badges' },
-              { value: String(treasures.milestones.total), label: 'Milestones' },
-              { value: hasTrials ? String(trialsTouched) : '—', label: 'Trials' },
-            ],
-            trials: hasTrials ? trialParts.join(' · ') : null,
-          }
-        : undefined,
-    }),
+    share: shareDescriptor('treasures', 'Treasures'),
     render: () => (
       <>
         <h3 class="yir-title">{hasTreasures ? 'A year of small victories.' : 'A quiet year in the margins.'}</h3>
@@ -874,7 +739,7 @@ function fellowshipTotals(fellowships: FellowshipSummary[]) {
 }
 
 function buildFellowship(data: YearInReviewResponse): CardWithoutEyebrow {
-  const { fellowships, year } = data;
+  const { fellowships } = data;
   const { totalKm, userKm, contributionPct } = fellowshipTotals(fellowships);
   const names = fellowships.map((fellowship) => fellowship.name).join(' · ');
 
@@ -882,20 +747,7 @@ function buildFellowship(data: YearInReviewResponse): CardWithoutEyebrow {
     id: 'fellowship',
     title: 'Fellowship',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'fellowship',
-      title: 'Fellowship',
-      theme: 'parchment',
-      year,
-      supporting: ['One company, one road, one year.'],
-      visual: {
-        kind: 'fellowship',
-        names,
-        userKm: formatKm(userKm),
-        totalKm: formatKm(totalKm),
-        contributionPct,
-      },
-    }),
+    share: shareDescriptor('fellowship', 'Fellowship'),
     render: () => (
       <>
         <div class="yir-fellowship">
@@ -934,18 +786,7 @@ function buildWords(data: YearInReviewResponse): CardWithoutEyebrow {
     id: 'words',
     title: 'Words',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'words',
-      title: 'Words',
-      theme: 'parchment',
-      year,
-      hero: String(count),
-      heroUnit: count === 1 ? 'entry' : 'entries',
-      supporting: ['The Red Book remembers what the road forgets.'],
-      visual: excerpt
-        ? { kind: 'quote', body: excerpt.body, source: `Journal · ${excerpt.goalTitle}` }
-        : undefined,
-    }),
+    share: shareDescriptor('words', 'Words'),
     render: () => (
       <>
         <h3 class="yir-title">
@@ -975,21 +816,13 @@ function buildWords(data: YearInReviewResponse): CardWithoutEyebrow {
 function buildSong(data: YearInReviewResponse): CardWithoutEyebrow | null {
   const { song, year } = data;
   if (!song) return null;
-  const plain = songPlainText(song.body);
   const attribution = song.authorAttribution ?? song.goalTitle;
 
   return {
     id: 'song',
     title: 'A Song for the Road',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'song',
-      title: song.title,
-      theme: 'parchment',
-      year,
-      supporting: ['A verse from a road you walked this year.'],
-      visual: { kind: 'quote', body: plain, source: `${attribution} · ${song.goalTitle}` },
-    }),
+    share: shareDescriptor('song', song.title),
     render: () => (
       <>
         <div class="yir-song">
@@ -1023,24 +856,7 @@ function buildCommunity(data: YearInReviewResponse): CardWithoutEyebrow {
     id: 'community',
     title: 'Community',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'community',
-      title: 'Community',
-      theme: 'parchment',
-      year,
-      supporting: [`Together, we covered ${distance} km.`],
-      visual: {
-        kind: 'community',
-        distance,
-        unit: 'kilometres',
-        walkers,
-        roads: String(roads),
-        percentile: community.percentile !== null
-          ? `You walked farther than ${community.percentile}% of them`
-          : null,
-        copy: 'Every one of those steps was yours too.',
-      },
-    }),
+    share: shareDescriptor('community', 'Community'),
     render: () => (
       <>
         <h3 class="yir-title">Together, we covered {distance} km.</h3>
@@ -1086,26 +902,11 @@ function buildRoadAhead(data: YearInReviewResponse): CardWithoutEyebrow {
     ? 'The road ahead is unwritten.'
     : 'The road goes ever on.';
 
-  const supporting = goalLess
-    ? ['This storyline has no next milestone yet. The page is yours to fill.']
-    : nextGoal
-      ? [`${formatKm(nextGoal.kmToGo)} km until the next rest at ${nextGoal.title}.`]
-      : ['You have walked the whole road. The page is yours to fill.'];
-
   return {
     id: 'road-ahead',
     title: 'The Road Ahead',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'road-ahead',
-      title: 'The Road Ahead',
-      theme: 'parchment',
-      year,
-      hero: nextGoal ? formatKm(nextGoal.kmToGo) : '—',
-      heroUnit: nextGoal ? 'km until the next rest' : undefined,
-      supporting,
-      visual: { kind: 'image', src: walker },
-    }),
+    share: shareDescriptor('road-ahead', 'The Road Ahead'),
     render: () => (
       <>
         <h3 class="yir-title">{title}</h3>
@@ -1167,15 +968,7 @@ export function buildYearInReviewTitle(data: YearInReviewResponse): YearInReview
     title: 'The Red Book',
     eyebrow: 'The Red Book of Westmarch',
     theme: 'parchment',
-    share: shareDescriptor({
-      id: 'title',
-      title: 'The Red Book',
-      theme: 'parchment',
-      year,
-      hero: `Chapter ${year}`,
-      supporting: [`Being an account of the road walked by ${user.username}.`],
-      visual: { kind: 'cover', src: publicImage(RED_BOOK_COVER_SHARE) },
-    }),
+    share: shareDescriptor('title', 'The Red Book'),
     render: (onAdvance) => (
       <>
         <h2 class="yir-page-title">The Red Book</h2>

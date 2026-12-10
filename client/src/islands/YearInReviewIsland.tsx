@@ -21,6 +21,7 @@ import {
   type YearInReviewState,
 } from '../utils/yearInReview';
 import { shareYearInReviewPoster } from '../utils/yearInReviewShare';
+import { captureCardPoster } from '../utils/cardPoster';
 
 type YearInReviewStartPage = 'title' | 'summary';
 
@@ -186,15 +187,30 @@ function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
   const previous = useCallback(() => goTo(activeIndex - 1), [activeIndex, goTo]);
 
   const handleShare = useCallback(async (page: YearInReviewPage) => {
+    // The poster is a raster of whatever card is on screen. Capture the
+    // element itself so the image uses the same markup and copy the reader sees.
+    const cardEl = regionRef.current?.querySelector<HTMLElement>('.yir-slide--active .yir-card') ?? null;
+    if (!cardEl) {
+      setShareStatus({
+        pageId: page.id,
+        kind: 'error',
+        message: 'The page could not be prepared. Try again.',
+      });
+      return;
+    }
+
     setShareStatus({ pageId: page.id, kind: 'busy', message: SHARE_MESSAGES.busy });
     try {
-      const result = await shareYearInReviewPoster(page.share);
+      const result = await shareYearInReviewPoster(page.share, {
+        renderBlob: () => captureCardPoster(cardEl),
+      });
       setShareStatus({
         pageId: page.id,
         kind: result.outcome,
         message: SHARE_MESSAGES[result.outcome],
       });
-    } catch {
+    } catch (error) {
+      console.error('YearInReviewIsland: poster capture failed', error);
       setShareStatus({
         pageId: page.id,
         kind: 'error',

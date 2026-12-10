@@ -6,18 +6,23 @@ import {
 } from './YearInReviewIsland';
 import {
   buildYearInReviewCards,
-  buildYearInReviewTitle,
   selectYearInArtImages,
 } from '../components/year-in-review/cards';
 import { ART_MILESTONES, makeYearInReviewData } from '../components/year-in-review/__tests__/fixtures';
 import { shareYearInReviewPoster } from '../utils/yearInReviewShare';
+import { captureCardPoster } from '../utils/cardPoster';
 import type { YearInReviewResponse } from '../utils/yearInReview';
 
 vi.mock('../utils/yearInReviewShare', () => ({
   shareYearInReviewPoster: vi.fn(),
 }));
 
+vi.mock('../utils/cardPoster', () => ({
+  captureCardPoster: vi.fn(),
+}));
+
 const shareMock = vi.mocked(shareYearInReviewPoster);
+const captureMock = vi.mocked(captureCardPoster);
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -252,11 +257,9 @@ describe('summary deep link', () => {
     fireEvent.click(getByLabelText('Share The Year, Bound'));
 
     await waitFor(() => expect(shareMock).toHaveBeenCalled());
-    expect(shareMock.mock.calls[0][0]).toMatchObject({
+    expect(shareMock.mock.calls[0][0]).toEqual({
       id: 'summary',
       title: 'The Year, Bound',
-      year: 2026,
-      theme: 'parchment',
     });
   });
 
@@ -299,14 +302,6 @@ describe('title card', () => {
     fireEvent.click(getByLabelText('Open Chapter 2026'));
 
     expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
-  });
-
-  it('gives the title page a book-cover share descriptor', () => {
-    const title = buildYearInReviewTitle(makeYearInReviewData());
-    expect(title.share.visual).toMatchObject({ kind: 'cover' });
-    expect(title.share.hero).toBe('Chapter 2026');
-    expect(title.share.year).toBe(2026);
-    expect(title.share.supporting.join(' ')).toContain('Samwise');
   });
 });
 
@@ -443,13 +438,6 @@ describe('The Road', () => {
     expect(container.textContent).not.toContain('29 December');
     expect(queryByText(/January|December/)).toBeNull();
     expect(container.querySelector('.yir-route-map svg')).toBeTruthy();
-  });
-
-  it('carries the full-journey framing into the share descriptor', () => {
-    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'road');
-
-    expect(card?.share.supporting.join(' '))
-      .toContain('24.8% of the full journey · 55.6% of the way to Mount Doom');
   });
 
   it('omits the Mount Doom secondary line when the storyline has no Mount Doom goal', () => {
@@ -596,20 +584,11 @@ describe('Rhythm', () => {
     expect(container.textContent).not.toMatch(/walks logged/i);
   });
 
-  it('carries the cadence and longest-day content into the share descriptor', () => {
-    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'rhythm');
-    const visual = card?.share.visual;
+  it('is the single cadence card: the separate Big Day card stays retired', () => {
+    const cards = buildYearInReviewCards(makeYearInReviewData());
 
-    expect(visual?.kind).toBe('stats');
-    if (visual?.kind !== 'stats') throw new Error('missing stats visual');
-    expect(visual.items.map((item) => item.label)).toEqual([
-      'Best streak', 'Average day · km', 'Longest day · km', 'Active months',
-    ]);
-    expect(visual.items.some((item) => item.label === 'First step')).toBe(false);
-
-    const supporting = card?.share.supporting.join(' ') ?? '';
-    expect(supporting).toContain('14 September 2026 was your longest day of the year.');
-    expect(supporting).toContain('It carried you past Cerin Amroth, Lórien.');
+    expect(cards.some((card) => card.id === 'rhythm')).toBe(true);
+    expect(cards.some((card) => (card.id as string) === 'big-day')).toBe(false);
   });
 
   it('fills the lower half with the longest day date, distance, milestone and art', () => {
@@ -777,16 +756,6 @@ describe('Treasures, Fellowship, Words, Song and Community', () => {
     expect(container.querySelector('.yir-trials-line')).toBeNull();
   });
 
-  it('omits the poster hero when the year has no treasures', () => {
-    const card = buildYearInReviewCards(makeYearInReviewData({
-      treasures: { milestones: { total: 0, items: [] }, badges: { total: 0, items: [] } },
-      trials: { encountersCompleted: 0, campaignsJoined: 0, campaignsCompleted: 0 },
-    })).find((entry) => entry.id === 'treasures');
-
-    expect(card?.share.hero).toBeUndefined();
-    expect(card?.share.heroUnit).toBeUndefined();
-  });
-
   it('counts a joined but uncompleted campaign in the Trials stat', () => {
     const { container, getByText } = renderCard(makeYearInReviewData({
       treasures: { milestones: { total: 1, items: [ART_MILESTONES[6]] }, badges: { total: 0, items: [] } },
@@ -878,94 +847,6 @@ describe('Treasures, Fellowship, Words, Song and Community', () => {
   });
 });
 
-describe('share posters mirror the card layouts', () => {
-  it('draws The Shape chart from twelve monthly values and the peak month', () => {
-    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'shape');
-
-    expect(card?.share.visual).toMatchObject({ kind: 'bar-chart', peakMonth: 5 });
-    const visual = card?.share.visual;
-    if (visual?.kind !== 'bar-chart') throw new Error('shape poster is not a bar chart');
-    expect(visual.monthly).toHaveLength(12);
-    expect(visual.labels).toHaveLength(12);
-    expect(visual.monthly[4]).toBe(214.3);
-    expect(visual.labels[4]).toBe('M');
-  });
-
-  it('carries the Treasures badges and trials into the poster', () => {
-    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'treasures');
-    const visual = card?.share.visual;
-
-    if (visual?.kind !== 'treasures') throw new Error('treasures poster is not a treasures visual');
-    expect(visual.badges.map((badge) => badge.name)).toEqual([
-      'Through Khazad-dûm', 'Faithful Walker', 'Nazgûl Outrun',
-    ]);
-    expect(visual.badges.every((badge) => typeof badge.src === 'string')).toBe(true);
-    expect(visual.stats.map((stat) => stat.label)).toEqual(['Badges', 'Milestones', 'Trials']);
-    expect(visual.trials).toBe('2 encounters completed · 1 campaign completed');
-  });
-
-  it('keeps the Treasures poster quiet when nothing was earned', () => {
-    const card = buildYearInReviewCards(makeYearInReviewData({
-      treasures: { milestones: { total: 0, items: [] }, badges: { total: 0, items: [] } },
-      trials: { encountersCompleted: 0, campaignsJoined: 0, campaignsCompleted: 0 },
-    })).find((entry) => entry.id === 'treasures');
-
-    expect(card?.share.visual).toBeUndefined();
-  });
-
-  it('shares the Community page as the in-app composition, not three boxes', () => {
-    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'community');
-
-    expect(card?.share.hero).toBeUndefined();
-    expect(card?.share.visual).toMatchObject({
-      kind: 'community',
-      distance: '1.2M',
-      walkers: '1,284',
-      roads: '419',
-      percentile: 'You walked farther than 78% of them',
-    });
-    expect(card?.share.supporting).toEqual(['Together, we covered 1.2M km.']);
-  });
-
-  it('omits the Community percentile from the poster when it is unavailable', () => {
-    const base = makeYearInReviewData();
-    const card = buildYearInReviewCards(makeYearInReviewData({
-      community: { ...base.community!, percentile: null },
-    })).find((entry) => entry.id === 'community');
-    const visual = card?.share.visual;
-
-    if (visual?.kind !== 'community') throw new Error('community poster is not a community visual');
-    expect(visual.percentile).toBeNull();
-  });
-
-  it('shares the Fellowship total, names and contribution share', () => {
-    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'fellowship');
-
-    expect(card?.share.hero).toBeUndefined();
-    expect(card?.share.supporting).toEqual(['One company, one road, one year.']);
-    expect(card?.share.visual).toEqual({
-      kind: 'fellowship',
-      names: 'The Fellowship of the Ring',
-      userKm: '243',
-      totalKm: '640',
-      contributionPct: 38,
-    });
-  });
-
-  it('centres the Words and Song quotes with attribution and source goal', () => {
-    const cards = buildYearInReviewCards(makeYearInReviewData());
-    const words = cards.find((entry) => entry.id === 'words');
-    const song = cards.find((entry) => entry.id === 'song');
-
-    expect(words?.share.visual).toMatchObject({ kind: 'quote' });
-    expect(song?.share.visual).toMatchObject({
-      kind: 'quote',
-      source: "Bilbo's bath song · Rivendell",
-    });
-    expect(song?.share.supporting).toEqual(['A verse from a road you walked this year.']);
-  });
-});
-
 describe('The Road Ahead', () => {
   it('shows the next goal and kilometres until the next rest with a return action', () => {
     const { container, getByText } = renderCard(makeYearInReviewData(), 'road-ahead');
@@ -977,13 +858,6 @@ describe('The Road Ahead', () => {
     expect(container.textContent).not.toContain('km to go');
     expect(container.querySelector('a[href="/journey"]')).toBeTruthy();
     expect(container.querySelector('.yir-sunrise')).toBeTruthy();
-  });
-
-  it('carries the next-rest copy into the share descriptor', () => {
-    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'road-ahead');
-
-    expect(card?.share.heroUnit).toBe('km until the next rest');
-    expect(card?.share.supporting.join(' ')).toBe('30 km until the next rest at Minas Morgul.');
   });
 
   it('renders the goal-less and end-of-route variants', () => {
@@ -1183,26 +1057,27 @@ describe('per-page sharing', () => {
     await waitFor(() => expect(getByText('Saved to your device.')).toBeTruthy());
   });
 
-  it('passes the visible card descriptor to the share renderer', async () => {
-    const data = makeYearInReviewData();
-    const { getByText, getByLabelText } = await renderLoaded(data);
+  it('captures the active card element for the poster', async () => {
+    shareMock.mockImplementationOnce(async (_descriptor, options) => {
+      await options.renderBlob();
+      return { outcome: 'downloaded', fileName: 'poster.png' };
+    });
+    const { container, getByText, getByLabelText } = await renderLoaded(makeYearInReviewData());
 
     fireEvent.click(getByText('Next'));
     fireEvent.click(getByLabelText('Share Where the Road Began'));
 
-    await waitFor(() => expect(shareMock).toHaveBeenCalled());
-    expect(shareMock.mock.calls[0][0].id).toBe('where-began');
-    expect(shareMock.mock.calls[0][0].hero).toBe('388');
+    await waitFor(() => expect(captureMock).toHaveBeenCalled());
+    const activeCard = container.querySelector('.yir-slide--active .yir-card');
+    expect(activeCard).toBeTruthy();
+    expect(captureMock.mock.calls[0][0]).toBe(activeCard);
   });
 
-  it('gives each share descriptor the card title, year and a visual or text fallback', () => {
+  it('gives every story card a share descriptor with its own id and a title', () => {
     const cards = buildYearInReviewCards(makeYearInReviewData());
     for (const card of cards) {
       expect(card.share.id).toBe(card.id);
-      expect(card.share.year).toBe(2026);
       expect(card.share.title.length).toBeGreaterThan(0);
     }
-    expect(cards.find((card) => card.id === 'words')?.share.visual).toMatchObject({ kind: 'quote' });
-    expect(cards.find((card) => card.id === 'fellowship')?.share.supporting.join(' ')).not.toContain('Samwise');
   });
 });

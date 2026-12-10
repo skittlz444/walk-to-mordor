@@ -279,60 +279,55 @@ The system SHALL report the community's aggregate year distance and distinct wal
 
 ### Requirement: Per-page sharing
 
-Every page, including the title card and The Year, Bound, SHALL expose a share action that produces a themed 9:16 portrait image containing that page's visible content, the year, and the Walk to Mordor brand. The system SHALL use the device's native share capability when available and SHALL fall back to downloading the image. A failed image render SHALL show a retryable error and SHALL NOT block navigation.
+Every page, including the title card and The Year, Bound, SHALL expose a share action that produces a 1080×1920 (9:16) image rasterised from that page's visible card. The image SHALL keep the card's layout and copy and SHALL replace the share control with a small `wtm.haydencarson.com` URL in the same top-line position. The system SHALL use native sharing when available, fall back to a download, and show a retryable error if rasterisation fails.
 
 #### Scenario: Share the title page
 - **WHEN** the user shares the title page
-- **THEN** the generated image contains the Red Book title, the year, the user's name, and the brand
+- **THEN** the generated image is the title card itself, including the cover, chapter, user name, seal, and year
+- **AND** the share control is replaced by the `wtm.haydencarson.com` URL
 
 #### Scenario: Share The Road card
 - **WHEN** the user shares The Road card
-- **THEN** the generated image contains the year's distance and journey framing, the year, and the brand
+- **THEN** the generated image reproduces the card's route map, start/end labels, distance, and journey framing
+- **AND** the share control is replaced by the URL
 
 #### Scenario: Share the Words card
 - **WHEN** the user shares the Words card
-- **THEN** the generated image contains the excerpt shown on the card
+- **THEN** the generated image reproduces the journal excerpt and its source shown on the card
 
 #### Scenario: Rhythm poster mirrors its card
 - **WHEN** the user shares the Rhythm card
 - **THEN** the poster shows the same Longest day and Active months figures as the card
-- **AND** it includes the longest-day date, distance, and crossed milestone
+- **AND** it includes the longest-day date, distance, crossed milestone, and art strip
 
 #### Scenario: Native share is unavailable
 - **WHEN** native share is unavailable
 - **THEN** the image is downloaded instead
 - **AND** the user sees a confirmation or a retryable error
 
-### Requirement: Share posters mirror their card layouts
+### Requirement: Share posters are card rasters
 
-Every share poster SHALL be laid out from the same descriptor as its visible card and SHALL reproduce that card's composition instead of a generic stat grid. Posters SHALL remain parchment with square surfaces and SHALL keep the footer visible inside 1080×1920.
+Every share poster SHALL be produced by rasterising the visible card DOM. There SHALL be no second poster layout: the poster is the card itself with the share control replaced by the destination URL. Posters SHALL be 1080×1920 and SHALL keep the card in a 390×693.333 (9:16) frame inside that canvas, with the card's content fitting without scrolling.
 
-#### Scenario: Share The Shape
-- **WHEN** the user shares The Shape card
-- **THEN** the poster draws twelve bars with the strongest month in the accent ink
-- **AND** it draws the month letters beneath the bars
+#### Scenario: Every page uses the same mechanism
+- **WHEN** the user shares the title card, any story card, or The Year, Bound
+- **THEN** the same card-DOM rasteriser produces the image
+- **AND** the card's visible copy, artwork, and composition appear unchanged
 
-#### Scenario: Share Treasures
-- **WHEN** the user shares Treasures
-- **THEN** the poster shows the badge discs and names, the three stat tiles, and the trials line
+#### Scenario: Card fits the poster frame
+- **WHEN** the card is cloned into the 390×693.333 poster frame
+- **THEN** its content height does not exceed the frame height
+- **AND** the poster is 1080×1920 with no clipped footer
 
-#### Scenario: Share Community
-- **WHEN** the user shares Community
-- **THEN** the poster shows the aggregate distance, the walkers/roads line, and the percentile
-- **AND** it does not render the three stat boxes
+#### Scenario: Assets are embedded
+- **WHEN** the card references self-hosted fonts, parchment textures, images, or inline route-map SVG tiles
+- **THEN** those assets are embedded as data URIs before rasterisation
+- **AND** a failed asset fetch surfaces as a retryable error rather than a partial poster
 
-#### Scenario: Share Fellowship
-- **WHEN** the user shares Fellowship
-- **THEN** the poster shows the fellowship names, the contribution bar, and the reader's percentage
-
-#### Scenario: Share Words and Song
-- **WHEN** the user shares Words or A Song for the Road
-- **THEN** the verse is the dominant, vertically centred content of the poster
-- **AND** its source line is drawn beneath it
-
-#### Scenario: Missing badge art
-- **WHEN** a badge image cannot be loaded for the Treasures poster
-- **THEN** the poster draws the badge initial instead of failing the share
+#### Scenario: Rasterisation fails
+- **WHEN** the browser cannot rasterise the card
+- **THEN** the share shows a retryable error
+- **AND** the system does not fall back to a different poster layout
 
 ### Requirement: All-in-one summary
 

@@ -3,6 +3,38 @@
 Captured 2026-12-09 against the implemented tree (stage 9), then re-verified
 2026-12-10 after the owner's second UX review (round 5).
 
+## Round 4 — owner UX review (share posters are the card)
+
+Captured 2026-12-10 on `feat/red-book-year-in-review`.
+
+| Item | Change | Evidence |
+|---|---|---|
+| Share buttons use a different layout | `client/src/utils/cardPoster.ts` deep-clones the active `.yir-card`, swaps `.yir-share` for `<span class="yir-poster-url">wtm.haydencarson.com</span>`, inlines both stylesheets (WOFF2 fonts, parchment textures), every card image, and every route-map SVG tile, then rasterises the clone through `<foreignObject>` at 390×693.333 into a 1080×1920 PNG. The canvas visual renderers and their layout helpers are deleted. | CARD `prepareCardClone…`, `inlines fonts…`, `inlines card images…`, `rasterises…`, `serializeCardSvg…`; ISL `captures the active card element for the poster`; PWS `saves six 1080×1920 posters that rasterise the card DOM` |
+| One layout, not two | `YearInReviewShareDescriptor` is now `{ id, title }`; the island captures the live active card element and passes `renderBlob: () => captureCardPoster(cardEl)`. | CARD/ISL/SUM descriptor tests; `yearInReviewShare.ts` |
+| Poster fit | The Playwright share test clones each target into the 390×693.333 frame and asserts `scrollHeight <= clientHeight` before downloading. | PWS `measureCardFit` on Title, Road, Rhythm, Year in Art, Words, and Summary |
+| Real posters on all four projects | Title, Road, Rhythm, The Year in Art, Words, and Summary downloads are saved as `<project>-01…06-*.png` and asserted 1080×1920 + non-blank. In-app card screenshots are saved beside the Title/Rhythm/Summary posters. | PWS `saves six…` (chromium, firefox, Mobile Chrome, Mobile Firefox); `parity-{title,rhythm,summary}-{card,poster}.png` |
+
+Artifacts (project-prefixed, all four projects):
+`test-results/year-in-review/{chromium,firefox,mobile-chrome,mobile-firefox}-0{1..6}-*.png`
+and `parity-{title,rhythm,summary}-{card,poster}.png`.
+
+### Commands
+
+| Command | Result |
+|---|---|
+| `npm run test:client` | 72 files, 1096 tests passed |
+| `npm test` | 80 suites, 1942 tests passed |
+| `npx playwright test tests/ui/year-in-review.spec.js tests/ui/year-in-review-flow.spec.js` | 40 passed, 12 skipped, 0 failed (all four projects) |
+| `npm run lint` | 0 errors, 12 pre-existing warnings |
+| `npm run check` | `tsc` + `wrangler deploy --dry-run` pass |
+| `npx openspec validate red-book-year-in-review --strict` | valid |
+
+Browser note: the `<foreignObject>` raster loads as a `data:image/svg+xml` URL in
+Chromium and Firefox (including the Mobile Chrome/Mobile Firefox projects). A `blob:`
+URL rendered the card but tainted the canvas in Chromium (`toBlob` threw
+`Tainted canvases may not be exported`), so blob URLs must not be used for this path.
+Safari/iOS remains a residual device risk (no local Safari project).
+
 ## Round 3 — owner UX review (Big Day merge + site-wide banner)
 
 Captured 2026-12-10 on `feat/red-book-year-in-review`.
@@ -11,7 +43,7 @@ Captured 2026-12-10 on `feat/red-book-year-in-review`.
 
 | Item | Change | Evidence |
 |---|---|---|
-| The Big Day is a big empty card | Deleted the separate card; Rhythm now fills its lower half with the longest day (date, distance, crossed milestone, art strip) and keeps cadence metrics on top. The story is 12 cards, 7 always-on, 11 with Community dormant. | ISL `Rhythm` suite (4 tests); PW visual parity + `progress count follows…` (12/11/8/7); `round7-rhythm-{390,1440}.png` |
+| The Big Day is a big empty card | Deleted the separate card; Rhythm now fills its lower half with the longest day (date, distance, crossed milestone, art strip) and keeps cadence metrics on top. The story is 12 cards, 7 always-on, 11 with Community dormant. | ISL `Rhythm` suite (5 tests); PW visual parity + `progress count follows…` (12/11/8/7); `round7-rhythm-{390,1440}.png` |
 | No site-wide Red Book banner | `renderLayout` mounts `YearInReviewBannerIsland` after the header and loads `year-in-review.css` for every non-minimal page; duplicate `/journey` mount and stylesheet removed. CTA is “Open full screen”. | LAYOUT `mounts the seasonal banner…`, `omits the global header…`; HTML `mounts the seasonal banner exactly once…`; PW `captures the merged Rhythm card and the site-wide banner…`; BAN suite |
 | Banner layout/copy | Full-width (960 px cap) parchment banner, square corners, two-row mobile layout with a full-width CTA, one-row desktop layout; season-scoped dismissal unchanged. | `round7-banner-stats-{390,1440}.png`; PW axe scan of `.yir--inline` |
 
@@ -47,6 +79,10 @@ Artifacts: `test-results/year-in-review/round7-rhythm-{390,1440}.png` and
 
 ## Round 2 — owner UX review (share parity + sparse cards)
 
+> The canvas-visual sharing rows below are the round-2 record. Round 4 replaced the
+> canvas renderer with a raster of the card DOM and removed those tests; see Round 4
+> at the top for the current share evidence.
+
 Captured 2026-12-10 on `feat/red-book-year-in-review`.
 
 ### Owner items
@@ -65,7 +101,7 @@ Captured 2026-12-10 on `feat/red-book-year-in-review`.
 
 | Fix | Change | Evidence |
 |---|---|---|
-| Muted parchment ink AA | `--yir-parchment-muted` `#7a5b38 → #6f5029`, mirrored in `YEAR_IN_REVIEW_COLORS.parchmentMuted` | SHARE colour-mirror test; contrast table below |
+| Muted parchment ink AA | `--yir-parchment-muted` `#7a5b38 → #6f5029` | Contrast table below. (The Canvas colour mirror was removed with the canvas renderer in round 4; the CSS token remains.) |
 | Summary framing guard | `summaryJourneyFraming` formats only finite numbers; `isRouteSummary` requires `homePercent`/`mountDoomPercent` keys | SUM `survives a route payload that omits the phase percentages`; UTIL `rejects a 200 whose route omits the phase percentages` |
 | Stale counts/docs | design D10 `8/12/13`, proposal "thirteen story cards", summary description, D8 share parity, D9 colour | this round's docs diff |
 | Dead dark share theme | `YearInReviewShareTheme` narrowed to `parchment`; the dark palette branch is deleted | `yearInReviewShare.ts` `paletteFor` |
