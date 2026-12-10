@@ -1,0 +1,1000 @@
+import { cleanup, fireEvent, render, waitFor } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  YearInReviewIsland,
+  resolveYearInReviewMode,
+} from './YearInReviewIsland';
+import {
+  buildYearInReviewCards,
+  buildYearInReviewTitle,
+  selectYearInArtImages,
+} from '../components/year-in-review/cards';
+import { ART_MILESTONES, makeYearInReviewData } from '../components/year-in-review/__tests__/fixtures';
+import { shareYearInReviewPoster } from '../utils/yearInReviewShare';
+import type { YearInReviewResponse } from '../utils/yearInReview';
+
+vi.mock('../utils/yearInReviewShare', () => ({
+  shareYearInReviewPoster: vi.fn(),
+}));
+
+const shareMock = vi.mocked(shareYearInReviewPoster);
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+function stubFetch(...responses: Response[]): ReturnType<typeof vi.fn> {
+  const fetchMock = vi.fn();
+  for (const response of responses) {
+    fetchMock.mockResolvedValueOnce(response);
+  }
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+async function renderLoaded(data: YearInReviewResponse) {
+  stubFetch(jsonResponse(data));
+  const view = render(<YearInReviewIsland />);
+  await waitFor(() => {
+    if (!view.container.querySelector('.yir-title-card')) {
+      throw new Error('title card not rendered yet');
+    }
+  });
+  return view;
+}
+
+function renderCard(data: YearInReviewResponse, id: ReturnType<typeof buildYearInReviewCards>[number]['id'], reducedMotion = false) {
+  const card = buildYearInReviewCards(data).find((entry) => entry.id === id);
+  if (!card) throw new Error(`missing card: ${id}`);
+  const view = render(<>{card.render(() => {}, { reducedMotion })}</>);
+  return { card, ...view };
+}
+
+function emptyYear(): YearInReviewResponse {
+  const base = makeYearInReviewData();
+  return makeYearInReviewData({
+    journey: {
+      ...base.journey,
+      totalKm: 0,
+      activeDays: 0,
+      averageKmPerActiveDay: 0,
+      bestStreak: 0,
+      bestStreakStart: null,
+      bestStreakEnd: null,
+      longestWalk: null,
+      firstWalkDate: null,
+      lastWalkDate: null,
+      monthly: Array.from({ length: 12 }, (_, index) => ({ month: index + 1, km: 0, activeDays: 0 })),
+      strongestMonth: null,
+      weakestMonth: null,
+    },
+    treasures: { milestones: { total: 0, items: [] }, badges: { total: 0, items: [] } },
+    fellowships: [],
+    words: null,
+    song: null,
+    trials: { encountersCompleted: 0, campaignsJoined: 0, campaignsCompleted: 0 },
+    community: null,
+  });
+}
+
+function activeSlide(container: HTMLElement): Element | null {
+  return container.querySelector('.yir-slide--active');
+}
+
+beforeEach(() => {
+  localStorage.setItem('sessionToken', 'test-token');
+  shareMock.mockResolvedValue({ outcome: 'downloaded', fileName: 'poster.png' });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+  localStorage.clear();
+  window.history.pushState({}, '', '/year-in-review');
+});
+
+describe('resolveYearInReviewMode', () => {
+  it('selects summary only for the summary route', () => {
+    expect(resolveYearInReviewMode('/year-in-review')).toBe('story');
+    expect(resolveYearInReviewMode('/year-in-review/')).toBe('story');
+    expect(resolveYearInReviewMode('/year-in-review/summary')).toBe('summary');
+    expect(resolveYearInReviewMode('/year-in-review/summary/')).toBe('summary');
+  });
+
+  it('renders the summary route loading state before the response arrives', () => {
+    window.history.pushState({}, '', '/year-in-review/summary');
+    const { getByText } = render(<YearInReviewIsland />);
+    expect(getByText('Binding the year…')).toBeTruthy();
+    window.history.pushState({}, '', '/year-in-review');
+  });
+});
+
+describe('loading, empty and error states', () => {
+  it('shows the loading state while the request is in flight', () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(new Promise(() => {})));
+    const { getByText } = render(<YearInReviewIsland />);
+    expect(getByText('Opening the Red Book…')).toBeTruthy();
+  });
+
+  it('shows an intentional empty state with no share actions', async () => {
+    stubFetch(jsonResponse(emptyYear()));
+    const { container, getByText } = render(<YearInReviewIsland />);
+
+    await waitFor(() => expect(getByText('The Red Book has no chapter for 2026 yet.')).toBeTruthy());
+    expect(getByText('Your first step writes the first line.')).toBeTruthy();
+    expect(container.querySelector('a[href="/journey"]')).toBeTruthy();
+    expect(container.querySelectorAll('.yir-share')).toHaveLength(0);
+  });
+
+  it('shows a retryable error without fabricated statistics', async () => {
+    stubFetch(jsonResponse({ error: 'boom' }, 500));
+    const { container, getByText } = render(<YearInReviewIsland />);
+
+    await waitFor(() => expect(getByText('The pages are blank.')).toBeTruthy());
+    expect(container.textContent).not.toContain('1,204.6');
+    expect(getByText('Try again')).toBeTruthy();
+  });
+
+  it('retries a failed request and then renders the story', async () => {
+    stubFetch(jsonResponse({ error: 'boom' }, 500), jsonResponse(makeYearInReviewData()));
+    const { container, getByText } = render(<YearInReviewIsland />);
+
+    await waitFor(() => expect(getByText('Try again')).toBeTruthy());
+    fireEvent.click(getByText('Try again'));
+
+    await waitFor(() => expect(container.querySelector('.yir-title-card')).toBeTruthy());
+    expect(getByText('Chapter 2026')).toBeTruthy();
+  });
+
+  it('renders a 401 with a sign-in link alongside retry', async () => {
+    stubFetch(jsonResponse({ error: 'Unauthorized' }, 401));
+    const { container, getByText } = render(<YearInReviewIsland />);
+
+    await waitFor(() => expect(getByText('Your session has expired. Sign in again to open the Red Book.')).toBeTruthy());
+    expect(container.querySelector('a[href="/login"]')?.textContent).toBe('Sign in');
+    expect(getByText('Try again')).toBeTruthy();
+  });
+
+  it('treats a malformed 200 as a retryable error instead of blanking the island', async () => {
+    const broken = makeYearInReviewData() as unknown as Record<string, unknown>;
+    delete broken.route;
+    stubFetch(jsonResponse(broken), jsonResponse(makeYearInReviewData()));
+    const { container, getByText } = render(<YearInReviewIsland />);
+
+    await waitFor(() => expect(getByText('The pages are blank.')).toBeTruthy());
+    expect(getByText('Try again')).toBeTruthy();
+    expect(container.querySelector('a[href="/login"]')).toBeNull();
+
+    fireEvent.click(getByText('Try again'));
+    await waitFor(() => expect(container.querySelector('.yir-title-card')).toBeTruthy());
+  });
+
+  it('links to the summary from the story', async () => {
+    const { getByText, container } = await renderLoaded(makeYearInReviewData());
+
+    const summaryLink = container.querySelector('a[href="/year-in-review/summary?year=2026"]');
+    expect(summaryLink?.textContent).toBe('Summary');
+    expect(getByText('Summary')).toBe(summaryLink);
+  });
+});
+
+describe('summary route', () => {
+  function openSummary(data: YearInReviewResponse) {
+    window.history.pushState({}, '', '/year-in-review/summary?year=2026');
+    const fetchMock = stubFetch(jsonResponse(data));
+    const view = render(<YearInReviewIsland />);
+    return { ...view, fetchMock };
+  }
+
+  it('loads the year, renders the summary and offers its poster', async () => {
+    const { container, getByText, getByLabelText, fetchMock } = openSummary(makeYearInReviewData());
+
+    await waitFor(() => expect(container.querySelector('.yir-summary-title')).toBeTruthy());
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/year-in-review?year=2026', expect.anything());
+    expect(getByText('The Year, Bound')).toBeTruthy();
+    expect(getByText('Samwise · Chapter 2026')).toBeTruthy();
+    expect(getByLabelText('Share The Year, Bound')).toBeTruthy();
+    expect(container.querySelector('a[href="/year-in-review?year=2026"]')?.textContent)
+      .toBe('Back to story');
+  });
+
+  it('exits to the journey when Escape is pressed', async () => {
+    const assign = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        ...originalLocation,
+        pathname: '/year-in-review/summary',
+        search: '?year=2026',
+        assign,
+      },
+    });
+    // Keep the pathname the island reads in sync with the mocked location.
+    window.history.pushState({}, '', '/year-in-review/summary?year=2026');
+
+    try {
+      stubFetch(jsonResponse(makeYearInReviewData()));
+      const { container } = render(<YearInReviewIsland />);
+      await waitFor(() => expect(container.querySelector('.yir-summary-title')).toBeTruthy());
+
+      const shell = container.querySelector('.yir-summary-shell') as HTMLElement;
+      fireEvent.keyDown(shell, { key: 'Escape' });
+      expect(assign).toHaveBeenCalledWith('/journey');
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
+  it('shares the summary descriptor from the summary route', async () => {
+    const { container, getByLabelText } = openSummary(makeYearInReviewData());
+
+    await waitFor(() => expect(container.querySelector('.yir-summary-title')).toBeTruthy());
+    fireEvent.click(getByLabelText('Share The Year, Bound'));
+
+    await waitFor(() => expect(shareMock).toHaveBeenCalled());
+    expect(shareMock.mock.calls[0][0]).toMatchObject({
+      id: 'summary',
+      title: 'The Year, Bound',
+      year: 2026,
+      theme: 'parchment',
+    });
+  });
+
+  it('offers no share action on an empty year', async () => {
+    const { container, getByText } = openSummary(emptyYear());
+
+    await waitFor(() => expect(getByText('The Red Book has no chapter for 2026 yet.')).toBeTruthy());
+    expect(container.querySelectorAll('.yir-share')).toHaveLength(0);
+    expect(container.querySelector('.yir-summary-title')).toBeNull();
+  });
+
+  it('retries a failed summary request and then renders the page', async () => {
+    window.history.pushState({}, '', '/year-in-review/summary?year=2026');
+    stubFetch(jsonResponse({ error: 'boom' }, 500), jsonResponse(makeYearInReviewData()));
+    const { container, getByText } = render(<YearInReviewIsland />);
+
+    await waitFor(() => expect(getByText('The pages are blank.')).toBeTruthy());
+    fireEvent.click(getByText('Try again'));
+
+    await waitFor(() => expect(container.querySelector('.yir-summary-title')).toBeTruthy());
+  });
+});
+
+describe('title card', () => {
+  it('renders the book, chapter, user name, cover art and seal advance', async () => {
+    const { container, getByText, getByLabelText } = await renderLoaded(makeYearInReviewData());
+
+    expect(getByText('The Red Book')).toBeTruthy();
+    expect(getByText('Chapter 2026')).toBeTruthy();
+    expect(getByText('Samwise', { exact: false })).toBeTruthy();
+    expect(container.querySelector('.yir-title-card img')?.getAttribute('src')).toContain('book-cover.webp');
+    expect(getByLabelText('Open Chapter 2026')).toBeTruthy();
+    expect(getByLabelText('Share The Red Book')).toBeTruthy();
+    expect(getByText('Tap to open')).toBeTruthy();
+  });
+
+  it('uses the wax seal to advance the story', async () => {
+    const { container, getByLabelText } = await renderLoaded(makeYearInReviewData());
+
+    fireEvent.click(getByLabelText('Open Chapter 2026'));
+
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
+  });
+
+  it('gives the title page a book-cover share descriptor', () => {
+    const title = buildYearInReviewTitle(makeYearInReviewData());
+    expect(title.share.visual).toMatchObject({ kind: 'cover' });
+    expect(title.share.hero).toBe('Chapter 2026');
+    expect(title.share.year).toBe(2026);
+    expect(title.share.supporting.join(' ')).toContain('Samwise');
+  });
+});
+
+describe('card sequence and progress', () => {
+  it('builds all twelve story cards with renumbered Roman eyebrows', () => {
+    const cards = buildYearInReviewCards(makeYearInReviewData());
+
+    expect(cards.map((card) => card.id)).toEqual([
+      'where-began', 'road', 'shape', 'rhythm', 'big-day', 'year-in-art',
+      'treasures', 'fellowship', 'words', 'song', 'community', 'road-ahead',
+    ]);
+    expect(cards[0].eyebrow).toBe('I · Where the Road Began');
+    expect(cards[11].eyebrow).toBe('XII · The Road Ahead');
+  });
+
+  it('omits optional cards and renumbers without gaps', () => {
+    const cards = buildYearInReviewCards(makeYearInReviewData({
+      treasures: { milestones: { total: 1, items: [ART_MILESTONES[6]] }, badges: { total: 0, items: [] } },
+      fellowships: [],
+      words: null,
+      song: null,
+      community: null,
+    }));
+
+    expect(cards.map((card) => card.id)).toEqual([
+      'where-began', 'road', 'shape', 'rhythm', 'big-day', 'treasures', 'road-ahead',
+    ]);
+    expect(cards[6].eyebrow).toBe('VII · The Road Ahead');
+  });
+
+  it('shows story progress as 1 of N, not the title cover', async () => {
+    const { container, getByText } = await renderLoaded(makeYearInReviewData());
+
+    expect(getByText('Opening')).toBeTruthy();
+    fireEvent.click(getByText('Next'));
+
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
+    expect(getByText('1 of 12')).toBeTruthy();
+  });
+
+  it('renders partial data without an error banner', async () => {
+    const data = makeYearInReviewData({
+      treasures: { milestones: { total: 1, items: [ART_MILESTONES[6]] }, badges: { total: 0, items: [] } },
+      fellowships: [],
+      words: null,
+      song: null,
+      community: null,
+    });
+    const { container, getByText, queryByText } = await renderLoaded(data);
+
+    fireEvent.click(getByText('Next'));
+    expect(container.querySelectorAll('.yir-slide--active')).toHaveLength(1);
+    expect(queryByText('The pages are blank.')).toBeNull();
+    expect(container.textContent).toContain('1 of 7');
+  });
+});
+
+describe('Where the Road Began', () => {
+  it('names the start-of-year milestone and position', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData(), 'where-began');
+
+    expect(getByText('You began at Weathertop.')).toBeTruthy();
+    expect(container.textContent).toContain('388');
+    expect(container.textContent).toContain('Your first step of the year: 3 January.');
+    expect(container.querySelector('img')?.getAttribute('src')).toContain('weathertop-camp.webp');
+  });
+
+  it('uses the first-step variant when the reader joined this year', () => {
+    const base = makeYearInReviewData();
+    const { getByText, queryByText } = renderCard(makeYearInReviewData({
+      user: { ...base.user, joinedAt: '2026-01-01T00:00:00.000Z' },
+      route: { ...base.route, startKm: 0, startGoal: null },
+    }), 'where-began');
+
+    expect(getByText('Every road begins with a first step.')).toBeTruthy();
+    expect(getByText('This is the first chapter of your journey.')).toBeTruthy();
+    expect(queryByText('You already had 0 km on your feet.')).toBeNull();
+  });
+
+  it('does not treat a clamped start offset as a first year for a veteran', () => {
+    const base = makeYearInReviewData();
+    const { getByText, queryByText } = renderCard(makeYearInReviewData({
+      route: { ...base.route, startKm: 0, startGoal: null },
+    }), 'where-began');
+
+    expect(getByText('You began on the road.')).toBeTruthy();
+    expect(queryByText('This is the first chapter of your journey.')).toBeNull();
+    expect(getByText(/You already had 0 km on your feet\./)).toBeTruthy();
+  });
+});
+
+describe('The Road', () => {
+  it('shows raw distance, the full-journey label and the outbound line', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData(), 'road');
+
+    expect(container.textContent).toContain('1,204.6');
+    expect(getByText('of the full journey')).toBeTruthy();
+    expect(getByText('55.6% of the way to Mount Doom')).toBeTruthy();
+    expect(container.querySelector('.yir-art--map')).toBeTruthy();
+    expect(container.querySelector('.yir-art--map-return')).toBeNull();
+  });
+
+  it('carries the full-journey framing into the share descriptor', () => {
+    const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'road');
+
+    expect(card?.share.supporting.join(' '))
+      .toContain('24.8% of the full journey · 55.6% of the way to Mount Doom');
+  });
+
+  it('omits the Mount Doom secondary line when the storyline has no Mount Doom goal', () => {
+    const base = makeYearInReviewData();
+    const { container } = renderCard(makeYearInReviewData({
+      route: { ...base.route, mountDoomKm: null, mountDoomPercent: null, homePercent: null },
+    }), 'road');
+
+    expect(container.textContent).toContain('of the full journey');
+    expect(container.textContent).not.toContain('of the way to Mount Doom');
+    expect(container.textContent).not.toContain('of the way home');
+  });
+
+  it('switches to the return map and home percentage after Mount Doom', () => {
+    const base = makeYearInReviewData();
+    const { container, getByText } = renderCard(makeYearInReviewData({
+      route: { ...base.route, homePercent: 5.4, mountDoomPercent: 100 },
+    }), 'road');
+
+    expect(getByText('5.4% of the way home')).toBeTruthy();
+    expect(container.querySelector('.yir-art--map-return')).toBeTruthy();
+  });
+
+  it('shows the crossing callout only when Mount Doom is crossed this year', () => {
+    const base = makeYearInReviewData();
+    const crossed = renderCard(makeYearInReviewData({
+      route: {
+        ...base.route,
+        startKm: 2000,
+        endKm: 3000,
+        percent: 46.7,
+        mountDoomPercent: 100,
+        homePercent: 3.9,
+      },
+    }), 'road');
+
+    expect(crossed.getByText('Mount Doom reached this year. The Ring was destroyed.')).toBeTruthy();
+    expect(crossed.container.textContent).toContain('km since Mount Doom');
+    cleanup();
+
+    const before = renderCard(makeYearInReviewData({
+      route: { ...base.route, startKm: 388, endKm: 1592.6 },
+    }), 'road');
+    expect(before.queryByText('Mount Doom reached this year. The Ring was destroyed.')).toBeNull();
+  });
+
+  it('keeps a charted road when no goal has been reached', () => {
+    const base = makeYearInReviewData();
+    const { getByText, queryByText } = renderCard(makeYearInReviewData({
+      route: { ...base.route, startGoal: null, endGoal: null },
+    }), 'road');
+
+    expect(getByText('The year you walked')).toBeTruthy();
+    expect(queryByText('The road is not charted yet.')).toBeNull();
+    expect(getByText('You began at the road and ended at the road.')).toBeTruthy();
+  });
+
+  it('renders the goal-less empty road copy', () => {
+    const base = makeYearInReviewData();
+    const { container, getByText, queryByText } = renderCard(makeYearInReviewData({
+      route: {
+        ...base.route,
+        routeLengthKm: 0,
+        percent: 0,
+        mountDoomKm: null,
+        mountDoomPercent: null,
+        homePercent: null,
+        startGoal: null,
+        endGoal: null,
+        nextGoal: null,
+      },
+    }), 'road');
+
+    expect(getByText('The road is not charted yet.')).toBeTruthy();
+    expect(queryByText('of the full journey')).toBeNull();
+    expect(container.textContent).toContain('When the road is charted, your steps will appear here.');
+  });
+});
+
+describe('The Shape', () => {
+  it('renders twelve zero-filled months and the strongest/quietest copy', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData(), 'shape');
+
+    expect(container.querySelectorAll('.yir-month-bar')).toHaveLength(12);
+    expect(getByText('May was your longest march')).toBeTruthy();
+    expect(getByText('December was a quiet close to a loud year.')).toBeTruthy();
+    expect(container.textContent).toContain('Strongest · May');
+    expect(container.textContent).toContain('Quietest · December');
+  });
+
+  it('omits the quietest line when only one month was active', () => {
+    const base = makeYearInReviewData();
+    const monthly = base.journey.monthly.map((month) => month.month === 5
+      ? { month: 5, km: 214.3, activeDays: 20 }
+      : { month: month.month, km: 0, activeDays: 0 });
+    const { container, getByText, queryByText } = renderCard(makeYearInReviewData({
+      journey: {
+        ...base.journey,
+        monthly,
+        strongestMonth: { month: 5, km: 214.3 },
+        weakestMonth: { month: 5, km: 214.3 },
+      },
+    }), 'shape');
+
+    expect(getByText('One month carried the whole year.')).toBeTruthy();
+    expect(queryByText(/Quietest/)).toBeNull();
+    expect(container.textContent).toContain('One month, one road');
+  });
+
+  it('renders the no-data variant', () => {
+    const base = makeYearInReviewData();
+    const { getByText } = renderCard(makeYearInReviewData({
+      journey: {
+        ...base.journey,
+        monthly: Array.from({ length: 12 }, (_, index) => ({ month: index + 1, km: 0, activeDays: 0 })),
+        strongestMonth: null,
+        weakestMonth: null,
+      },
+    }), 'shape');
+
+    expect(getByText('The year has no shape yet.')).toBeTruthy();
+    expect(getByText('No days on the road yet. The months are still blank.')).toBeTruthy();
+  });
+});
+
+describe('Rhythm and The Big Day', () => {
+  it('reports days on the road, streak bounds and the average active day', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData(), 'rhythm');
+
+    expect(getByText('142 days on the road')).toBeTruthy();
+    expect(container.textContent).toContain('8.5');
+    expect(container.textContent).toContain('18 April');
+    expect(container.textContent).toContain('10 May');
+    expect(container.textContent).toContain('3 January');
+    expect(container.textContent).toContain('29 December');
+    expect(container.textContent).not.toMatch(/walks logged/i);
+  });
+
+  it('shows the longest day with the last milestone crossed', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData(), 'big-day');
+
+    expect(getByText('14 September 2026')).toBeTruthy();
+    expect(container.textContent).toContain('32.4');
+    expect(getByText(/It carried you past Cerin Amroth, Lórien\./)).toBeTruthy();
+  });
+
+  it('falls back to date and distance when no milestone was crossed', () => {
+    const base = makeYearInReviewData();
+    const { container, queryByText } = renderCard(makeYearInReviewData({
+      journey: {
+        ...base.journey,
+        longestWalk: { ...base.journey.longestWalk!, milestones: [] },
+      },
+    }), 'big-day');
+
+    expect(container.textContent).toContain('14 September 2026');
+    expect(container.textContent).toContain('32.4');
+    expect(queryByText(/carried you past/i)).toBeNull();
+  });
+});
+
+describe('The Year in Art', () => {
+  it('selects one curated image per group, major first', () => {
+    const selected = selectYearInArtImages([
+      { ...ART_MILESTONES[2], isMajor: false },
+      { ...ART_MILESTONES[1], isMajor: true },
+      { ...ART_MILESTONES[3], isMajor: false },
+    ]);
+
+    expect(selected[0].imageId).toBe('the-argonath');
+    expect(selected.map((image) => image.group)).toEqual(['landmark', 'forest', 'fortress']);
+  });
+
+  it('orders candidates by the approved primary pool before major status', () => {
+    const selected = selectYearInArtImages([
+      { ...ART_MILESTONES[3], isMajor: true },
+      { ...ART_MILESTONES[1], isMajor: false },
+    ]);
+
+    expect(selected.map((image) => image.imageId)).toEqual([
+      'the-argonath',
+      'reach-helms-deep',
+    ]);
+  });
+
+  it('balances selection across thirds of the traversed distance', () => {
+    const selected = selectYearInArtImages([
+      { ...ART_MILESTONES[0], distance: 280 },
+      { ...ART_MILESTONES[1], distance: 282 },
+      { ...ART_MILESTONES[2], distance: 284 },
+      { ...ART_MILESTONES[3], distance: 286 },
+      { ...ART_MILESTONES[4], distance: 288 },
+      { ...ART_MILESTONES[5], distance: 290 },
+      { ...ART_MILESTONES[5], imageId: 'camp-atop-hollin-ridge', distance: 10 },
+    ], { startKm: 0, endKm: 300 });
+
+    expect(selected).toHaveLength(6);
+    expect(new Set(selected.map((image) => image.group)).size).toBe(6);
+    expect(selected.some((image) => image.imageId === 'camp-atop-hollin-ridge')).toBe(true);
+    expect(selected.some((image) => image.imageId === 'home')).toBe(false);
+  });
+
+  it('renders a 2×3 grid for six images and a 2×2 grid for five or four', () => {
+    const base = makeYearInReviewData();
+    const six = renderCard(makeYearInReviewData({
+      treasures: { ...base.treasures, milestones: { total: 6, items: ART_MILESTONES.slice(0, 6) } },
+    }), 'year-in-art');
+    expect(six.container.querySelector('.yir-art-grid')).toBeTruthy();
+    expect(six.container.querySelector('.yir-art-grid--2x2')).toBeNull();
+    expect(six.container.querySelectorAll('.yir-art-grid .yir-art')).toHaveLength(6);
+    cleanup();
+
+    const five = renderCard(makeYearInReviewData({
+      treasures: { ...base.treasures, milestones: { total: 5, items: ART_MILESTONES.slice(0, 5) } },
+    }), 'year-in-art');
+    expect(five.container.querySelector('.yir-art-grid--2x2')).toBeTruthy();
+    expect(five.container.querySelectorAll('.yir-art-grid .yir-art')).toHaveLength(5);
+    cleanup();
+
+    const four = renderCard(makeYearInReviewData({
+      treasures: { ...base.treasures, milestones: { total: 4, items: ART_MILESTONES.slice(0, 4) } },
+    }), 'year-in-art');
+    expect(four.container.querySelector('.yir-art-grid--2x2')).toBeTruthy();
+    expect(four.container.querySelectorAll('.yir-art-grid .yir-art')).toHaveLength(4);
+  });
+
+  it('omits the card below the four-image threshold', () => {
+    const base = makeYearInReviewData();
+    const cards = buildYearInReviewCards(makeYearInReviewData({
+      treasures: { ...base.treasures, milestones: { total: 3, items: ART_MILESTONES.slice(0, 3) } },
+    }));
+
+    expect(cards.some((card) => card.id === 'year-in-art')).toBe(false);
+  });
+});
+
+describe('Treasures, Fellowship, Words, Song and Community', () => {
+  it('shows badges, milestone count and the compact trials line', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData(), 'treasures');
+
+    expect(getByText('A year of small victories.')).toBeTruthy();
+    expect(container.querySelectorAll('.yir-badge')).toHaveLength(3);
+    expect(container.textContent).toContain('12');
+    expect(container.textContent).toContain('14');
+    expect(container.querySelector('.yir-trials-line')?.textContent).toContain('encounters completed');
+  });
+
+  it('uses singular forms and a separator in the compact trials line', () => {
+    const { container } = renderCard(makeYearInReviewData({
+      trials: { encountersCompleted: 1, campaignsJoined: 1, campaignsCompleted: 1 },
+    }), 'treasures');
+
+    const line = container.querySelector('.yir-trials-line')?.textContent ?? '';
+    expect(line).toContain('2 · 1 encounter completed · 1 campaign completed');
+    expect(line).not.toContain('encounters completed');
+    expect(line).not.toContain('campaigns completed');
+  });
+
+  it('shows the quiet-year message when nothing was earned', () => {
+    const { container, getByText, queryByText } = renderCard(makeYearInReviewData({
+      treasures: { milestones: { total: 0, items: [] }, badges: { total: 0, items: [] } },
+      trials: { encountersCompleted: 0, campaignsJoined: 0, campaignsCompleted: 0 },
+    }), 'treasures');
+
+    expect(getByText('A quiet year in the margins.')).toBeTruthy();
+    expect(getByText('Your next treasure is still ahead.')).toBeTruthy();
+    expect(queryByText(/encounters completed/)).toBeNull();
+    expect(container.querySelector('.yir-badge-row')).toBeNull();
+  });
+
+  it('omits the trials line when no trial exists', () => {
+    const { container } = renderCard(makeYearInReviewData({
+      trials: { encountersCompleted: 0, campaignsJoined: 0, campaignsCompleted: 0 },
+    }), 'treasures');
+
+    expect(container.querySelector('.yir-trials-line')).toBeNull();
+  });
+
+  it('omits the poster hero when the year has no treasures', () => {
+    const card = buildYearInReviewCards(makeYearInReviewData({
+      treasures: { milestones: { total: 0, items: [] }, badges: { total: 0, items: [] } },
+      trials: { encountersCompleted: 0, campaignsJoined: 0, campaignsCompleted: 0 },
+    })).find((entry) => entry.id === 'treasures');
+
+    expect(card?.share.hero).toBeUndefined();
+    expect(card?.share.heroUnit).toBeUndefined();
+  });
+
+  it('counts a joined but uncompleted campaign in the Trials stat', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData({
+      treasures: { milestones: { total: 1, items: [ART_MILESTONES[6]] }, badges: { total: 0, items: [] } },
+      trials: { encountersCompleted: 0, campaignsJoined: 1, campaignsCompleted: 0 },
+    }), 'treasures');
+
+    expect(container.querySelectorAll('.yir-stat-value')[2].textContent).toBe('1');
+    expect(getByText(/1 campaign joined/)).toBeTruthy();
+  });
+
+  it('shows fellowship name and aggregate distance only', () => {
+    const { container } = renderCard(makeYearInReviewData(), 'fellowship');
+
+    expect(container.textContent).toContain('The Fellowship of the Ring');
+    expect(container.textContent).toContain('640');
+    expect(container.textContent).toContain('38%');
+    expect(container.textContent).not.toContain('Samwise');
+  });
+
+  it('renders the journal count and excerpt', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData(), 'words');
+
+    expect(getByText('You left 7 entries in the margins.')).toBeTruthy();
+    expect(container.textContent).toContain('the mountain itself seemed to be listening');
+    expect(container.textContent).toContain('The Redhorn Pass');
+  });
+
+  it('sanitizes the song body and includes title, attribution and source goal', () => {
+    const base = makeYearInReviewData();
+    const { container, getByText } = renderCard(makeYearInReviewData({
+      song: {
+        ...base.song!,
+        body: 'Sing hey! <script>alert(1)</script> for the bath at close of day.',
+      },
+    }), 'song');
+
+    expect(getByText('Sing Hey! for the Bath at Close of Day')).toBeTruthy();
+    expect(container.querySelector('script')).toBeNull();
+    expect(container.textContent).toContain('Sing hey!');
+    expect(container.textContent).toContain("Bilbo's bath song");
+    expect(container.textContent).toContain('Rivendell');
+  });
+
+  it('shows community totals, the derived roads-to-Mordor line and percentile', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData(), 'community');
+
+    expect(getByText('Together, we covered 1.2M km.')).toBeTruthy();
+    expect(container.textContent).toContain('1,284 walkers');
+    expect(container.textContent).toContain('419 roads to Mordor');
+    expect(getByText('You walked farther than 78% of them')).toBeTruthy();
+  });
+
+  it('omits the percentile when it is unavailable', () => {
+    const base = makeYearInReviewData();
+    const { container, queryByText } = renderCard(makeYearInReviewData({
+      community: { ...base.community!, percentile: null },
+    }), 'community');
+
+    expect(container.textContent).toContain('419 roads to Mordor');
+    expect(queryByText(/walked farther than/)).toBeNull();
+  });
+});
+
+describe('The Road Ahead', () => {
+  it('shows the next goal and kilometres to go with a return action', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData(), 'road-ahead');
+
+    expect(getByText('The road goes ever on.')).toBeTruthy();
+    expect(container.textContent).toContain('Minas Morgul');
+    expect(container.textContent).toContain('30');
+    expect(container.querySelector('a[href="/journey"]')).toBeTruthy();
+    expect(container.querySelector('.yir-sunrise')).toBeTruthy();
+  });
+
+  it('renders the goal-less and end-of-route variants', () => {
+    const base = makeYearInReviewData();
+    const goalLess = renderCard(makeYearInReviewData({
+      route: { ...base.route, routeLengthKm: 0, nextGoal: null, startGoal: null, endGoal: null },
+    }), 'road-ahead');
+    expect(goalLess.getByText('The road ahead is unwritten.')).toBeTruthy();
+    cleanup();
+
+    const finished = renderCard(makeYearInReviewData({
+      route: { ...base.route, nextGoal: null, routeLengthKm: 6422.88 },
+    }), 'road-ahead');
+    expect(finished.getByText('You have walked the whole road.')).toBeTruthy();
+  });
+});
+
+describe('navigation and accessibility', () => {
+  it('labels slides and hides inactive ones', async () => {
+    const { container } = await renderLoaded(makeYearInReviewData());
+    const slides = container.querySelectorAll('.yir-slide');
+
+    expect(slides).toHaveLength(13);
+    expect(slides[0].getAttribute('aria-roledescription')).toBe('slide');
+    expect(slides[0].getAttribute('aria-label')).toBe('Opening: The Red Book');
+    expect(slides[0].hasAttribute('inert')).toBe(false);
+    expect(slides[1].getAttribute('aria-hidden')).toBe('true');
+    expect(slides[1].hasAttribute('inert')).toBe(true);
+    expect(container.querySelector('[role="region"]')?.getAttribute('aria-label')).toBeTruthy();
+    expect(container.querySelector('[aria-live="polite"]')).toBeTruthy();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(container.querySelector('[role="region"]'));
+    });
+  });
+
+  it('supports Arrow keys, Home, End and Escape', async () => {
+    const assign = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        ...originalLocation,
+        pathname: originalLocation.pathname,
+        search: originalLocation.search,
+        assign,
+      },
+    });
+
+    try {
+      const { container } = await renderLoaded(makeYearInReviewData());
+      const region = container.querySelector('[role="region"]') as HTMLElement;
+
+      fireEvent.keyDown(region, { key: 'ArrowRight' });
+      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
+      fireEvent.keyDown(region, { key: 'ArrowRight' });
+      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('2 of 12: The Road');
+      fireEvent.keyDown(region, { key: 'ArrowLeft' });
+      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
+      fireEvent.keyDown(region, { key: 'End' });
+      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('12 of 12: The Road Ahead');
+      fireEvent.keyDown(region, { key: 'Home' });
+      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('Opening: The Red Book');
+      fireEvent.keyDown(region, { key: 'Escape' });
+      expect(assign).toHaveBeenCalledWith('/journey');
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
+  it('advances on a horizontal swipe and ignores a vertical scroll', async () => {
+    const { container } = await renderLoaded(makeYearInReviewData());
+    const region = container.querySelector('[role="region"]') as HTMLElement;
+
+    fireEvent.touchStart(region, { touches: [{ clientX: 220, clientY: 120 }] });
+    fireEvent.touchEnd(region, { changedTouches: [{ clientX: 100, clientY: 140 }] });
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
+
+    fireEvent.touchStart(region, { touches: [{ clientX: 220, clientY: 120 }] });
+    fireEvent.touchEnd(region, { changedTouches: [{ clientX: 210, clientY: 420 }] });
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
+  });
+
+  it('advances when the card is tapped outside interactive controls', async () => {
+    const { container, getByLabelText } = await renderLoaded(makeYearInReviewData());
+    const card = activeSlide(container)?.querySelector('.yir-card') as HTMLElement;
+
+    fireEvent.click(card);
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
+
+    fireEvent.click(getByLabelText('Share Where the Road Began'));
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
+  });
+
+  it('disables navigation at the first and last pages', async () => {
+    const { container, getByText } = await renderLoaded(makeYearInReviewData());
+    const prev = getByText('Prev') as HTMLButtonElement;
+    expect(prev.disabled).toBe(true);
+
+    const region = container.querySelector('[role="region"]') as HTMLElement;
+    fireEvent.keyDown(region, { key: 'End' });
+    expect((getByText('Next') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('renders labelled desktop side arrows that reuse the navigation handlers', async () => {
+    const { container, getByLabelText } = await renderLoaded(makeYearInReviewData());
+    const prev = getByLabelText('Previous page') as HTMLButtonElement;
+    const next = getByLabelText('Next page') as HTMLButtonElement;
+
+    expect(container.querySelectorAll('.yir-arrow')).toHaveLength(2);
+    expect(prev.disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+
+    fireEvent.click(next);
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
+
+    fireEvent.click(prev);
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('Opening: The Red Book');
+    expect(prev.disabled).toBe(true);
+  });
+
+  it('marks the outgoing slide as leaving for the cross-fade', async () => {
+    const { container, getByText } = await renderLoaded(makeYearInReviewData());
+    const slides = Array.from(container.querySelectorAll('.yir-slide'));
+
+    fireEvent.click(getByText('Next'));
+
+    expect(slides[0].classList.contains('yir-slide--leaving')).toBe(true);
+    expect(slides[0].classList.contains('yir-slide--active')).toBe(false);
+    await waitFor(() => expect(slides[0].classList.contains('yir-slide--leaving')).toBe(false));
+  });
+
+  it('does not animate the route draw under reduced motion', async () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const { container } = await renderLoaded(makeYearInReviewData());
+    const region = container.querySelector('[role="region"]') as HTMLElement;
+
+    fireEvent.keyDown(region, { key: 'ArrowRight' });
+    fireEvent.keyDown(region, { key: 'ArrowRight' });
+
+    expect(activeSlide(container)?.querySelector('.yir-route')).toBeTruthy();
+    expect(activeSlide(container)?.querySelector('.yir-route--animate')).toBeNull();
+  });
+
+  it('animates the route draw when motion is allowed', async () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const { container } = await renderLoaded(makeYearInReviewData());
+    const region = container.querySelector('[role="region"]') as HTMLElement;
+
+    fireEvent.keyDown(region, { key: 'ArrowRight' });
+    fireEvent.keyDown(region, { key: 'ArrowRight' });
+
+    expect(activeSlide(container)?.querySelector('.yir-route--animate')).toBeTruthy();
+  });
+});
+
+describe('per-page sharing', () => {
+  it('exposes a share action on every page, including the title and Road Ahead', async () => {
+    const { container } = await renderLoaded(makeYearInReviewData());
+    const buttons = Array.from(container.querySelectorAll('button.yir-share'));
+
+    expect(buttons).toHaveLength(13);
+    expect(buttons[0].getAttribute('aria-label')).toBe('Share The Red Book');
+    expect(buttons.some((button) => button.getAttribute('aria-label') === 'Share The Road Ahead')).toBe(true);
+    buttons.forEach((button) => {
+      expect(button.getAttribute('aria-label')).toMatch(/^Share .+/);
+      expect(button.querySelectorAll('svg circle')).toHaveLength(3);
+    });
+  });
+
+  it('announces a successful download and a native share', async () => {
+    const { getByLabelText, getByText } = await renderLoaded(makeYearInReviewData());
+
+    fireEvent.click(getByLabelText('Share The Red Book'));
+    await waitFor(() => expect(getByText('Saved to your device.')).toBeTruthy());
+    expect(document.querySelector('[role="status"]')?.textContent).toContain('Saved to your device.');
+
+    shareMock.mockResolvedValueOnce({ outcome: 'shared', fileName: 'poster.png' });
+    fireEvent.click(getByLabelText('Share The Red Book'));
+    await waitFor(() => expect(getByText('Shared.')).toBeTruthy());
+  });
+
+  it('announces a cancelled share without treating it as failure', async () => {
+    shareMock.mockResolvedValueOnce({ outcome: 'cancelled', fileName: 'poster.png' });
+    const { getByLabelText, getByText } = await renderLoaded(makeYearInReviewData());
+
+    fireEvent.click(getByLabelText('Share The Red Book'));
+
+    await waitFor(() => expect(getByText('Sharing cancelled.')).toBeTruthy());
+  });
+
+  it('shows a retryable status when canvas rendering fails', async () => {
+    shareMock.mockRejectedValueOnce(new Error('canvas exploded'));
+    const { getByLabelText, getByText } = await renderLoaded(makeYearInReviewData());
+
+    fireEvent.click(getByLabelText('Share The Red Book'));
+    await waitFor(() => expect(getByText('The page could not be prepared. Try again.')).toBeTruthy());
+
+    fireEvent.click(getByText('Try again'));
+    await waitFor(() => expect(getByText('Saved to your device.')).toBeTruthy());
+  });
+
+  it('passes the visible card descriptor to the share renderer', async () => {
+    const data = makeYearInReviewData();
+    const { getByText, getByLabelText } = await renderLoaded(data);
+
+    fireEvent.click(getByText('Next'));
+    fireEvent.click(getByLabelText('Share Where the Road Began'));
+
+    await waitFor(() => expect(shareMock).toHaveBeenCalled());
+    expect(shareMock.mock.calls[0][0].id).toBe('where-began');
+    expect(shareMock.mock.calls[0][0].hero).toBe('388');
+  });
+
+  it('gives each share descriptor the card title, year and a visual or text fallback', () => {
+    const cards = buildYearInReviewCards(makeYearInReviewData());
+    for (const card of cards) {
+      expect(card.share.id).toBe(card.id);
+      expect(card.share.year).toBe(2026);
+      expect(card.share.title.length).toBeGreaterThan(0);
+    }
+    expect(cards.find((card) => card.id === 'words')?.share.visual).toMatchObject({ kind: 'quote' });
+    expect(cards.find((card) => card.id === 'fellowship')?.share.supporting.join(' ')).not.toContain('Samwise');
+  });
+});

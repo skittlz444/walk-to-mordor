@@ -1,7 +1,7 @@
 import { assetUrl } from './asset-url';
 
 /**
- * Base stylesheets, in cascade order. The six domain sheets used to be
+ * Base stylesheets, in cascade order. The five domain sheets used to be
  * `@import`ed by main.css; linking them explicitly lets each file be versioned
  * independently while keeping main.css's own rules last in the base set.
  */
@@ -11,7 +11,6 @@ const BASE_STYLESHEETS = [
     assetUrl('/css/goals.css'),
     assetUrl('/css/profile.css'),
     assetUrl('/css/palantir.css'),
-    assetUrl('/css/wrapped.css'),
     assetUrl('/css/main.css'),
     assetUrl('/css/drawer.css'),
     assetUrl('/css/badge-award.css'),
@@ -27,7 +26,7 @@ export interface PageConfig {
     /** CSS class(es) for <body> */
     bodyClass?: string;
     /** Full HTML for <header> content (inside the header tag) */
-    headerContent: string;
+    headerContent?: string;
     /** CSS class for <header> tag */
     headerClass?: string;
     /** Full HTML for <main> content (inside the main tag) */
@@ -38,6 +37,12 @@ export interface PageConfig {
     scripts?: string[];
     /** If true, skip main.js (for public pages that don't require auth) */
     publicPage?: boolean;
+    /**
+     * If true, omit the global header/drawer and the global banner/modals
+     * (badge award, PWA install, push nudge) for a full-screen page. The
+     * stylesheets, islands bundle, and main.js are still loaded.
+     */
+    minimal?: boolean;
 }
 
 export function renderLayout(config: PageConfig): string {
@@ -65,6 +70,26 @@ ${config.inlineStyles}
         </style>
 `
         : '';
+
+    const headerBlock = config.minimal
+        ? ''
+        : `
+      <header${headerClass}>
+        <div class="header-controls">
+          <div data-island="DrawerIsland"></div>
+        </div>
+        ${config.headerContent ?? ''}
+      </header>`;
+
+    const globalMountsBlock = config.minimal
+        ? ''
+        : `
+      <!-- Badge award modal (global, handled by Preact island) -->
+      <div data-island="BadgeAwardModal"></div>
+      <!-- PWA Install Banner (mobile only, handled by Preact island) -->
+      <div data-island="PwaInstallBanner"></div>
+      <!-- Push Notification Nudge (installed PWA only, handled by Preact island) -->
+      <div data-island="PushNudgeBanner"></div>`;
 
     return `
     <!DOCTYPE html>
@@ -108,13 +133,7 @@ ${stylesheetLinks}
           }
         </script>
       </head>
-      <body${bodyClass}>
-      <header${headerClass}>
-        <div class="header-controls">
-          <div data-island="DrawerIsland"></div>
-        </div>
-        ${config.headerContent}
-      </header>
+      <body${bodyClass}>${headerBlock}
       <main${mainClass}>
         ${config.mainContent}
       </main>
@@ -125,13 +144,7 @@ ${stylesheetLinks}
       
       <!-- Scripts -->
 ${extraScripts}
-${config.publicPage ? '' : `      <script src="${assetUrl('/js/main.js')}"></script>`}
-      <!-- Badge award modal (global, handled by Preact island) -->
-      <div data-island="BadgeAwardModal"></div>
-      <!-- PWA Install Banner (mobile only, handled by Preact island) -->
-      <div data-island="PwaInstallBanner"></div>
-      <!-- Push Notification Nudge (installed PWA only, handled by Preact island) -->
-      <div data-island="PushNudgeBanner"></div>
+${config.publicPage ? '' : `      <script src="${assetUrl('/js/main.js')}"></script>`}${globalMountsBlock}
       </body>
     </html>
 `;

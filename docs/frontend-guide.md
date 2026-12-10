@@ -5,7 +5,7 @@ description: Island hydration architecture, component patterns, build tooling, a
 
 # Frontend Guide
 
-Last updated: 2026-11-03
+Last updated: 2026-12-09
 
 ## Frontend Shape
 
@@ -119,6 +119,16 @@ The `GoalModal` component now includes a milestone journal section for goal refl
 - **Appendices:** Appendix entries show attribution when present. If stripped body text is more than 500 words, the appendix is collapsed by default and provides an expand control.
 - **Admin authoring:** Admins manage entries in the existing `AdminGoalEditIsland`, including Markdown preview with `marked` and `DOMPurify`.
 
+### Year in Review Card Model and Sharing
+
+- `client/src/islands/YearInReviewIsland.tsx` selects story vs summary from `window.location.pathname`, owns fetching and the loading/empty/error state, and implements card navigation (keyboard, swipe, tap, reduced motion) plus the per-page share handler. `client/src/islands/YearInReviewBannerIsland.tsx` is the seasonal `/journey` entry.
+- `client/src/components/year-in-review/cards.tsx` owns the card sequence. `buildYearInReviewCards(data)` returns ordered story descriptors; `buildYearInReviewTitle(data)` builds the cover. Each descriptor carries `id`, `title`, `eyebrow` (renumbered Roman numerals), `theme`, `render(onAdvance, { reducedMotion })`, and `share`.
+- Conditional cards are filtered in the builder, not the renderer: Year in Art needs ≥4 curated images, Fellowship a non-empty list, Words `count > 0`, Song non-null, Community non-null. Progress is derived from the built array, never a fixed count.
+- `share` is a `YearInReviewShareDescriptor` (title, hero, supporting lines, visual). The visible card and the poster read the same descriptor, so copy cannot drift. Add a new visual by extending `YearInReviewShareVisual` and handling it in `renderYearInReviewPoster`.
+- `client/src/utils/yearInReviewShare.ts` renders any descriptor to a 1080×1920 canvas. It loads images with a timeout and skips missing art; `navigator.share` with files is used when `canShare` accepts the PNG, otherwise `downloadBlob`. Canvas cannot read CSS variables, so `YEAR_IN_REVIEW_COLORS` mirrors the `--yir-*` tokens in `main.css` (a test asserts the pair).
+- Sharing is per page, including the title and the summary. Share status is announced through `role="status"`; the island's share handler catches canvas failures and exposes a retry.
+- One implementation: `WrappedIsland`, `utils/wrapped`, `wrapped.css`, `/api/stats/wrapped`, and the admin-gated Stats tab are retired. Never reintroduce a second year-in-review surface.
+
 ## Creating a New Island
 
 1. Create `client/src/islands/YourIsland.tsx`.
@@ -154,7 +164,9 @@ The `GoalModal` component now includes a milestone journal section for goal refl
 
 Each `src/render*.ts` file produces an SSR shell mounting one or more islands. Key patterns:
 
-- `/journey` (`src/renderHtml.ts`) — mixes vanilla JS modules with programmatic islands
+- `/journey` (`src/renderHtml.ts`) — mixes vanilla JS modules with programmatic islands; also mounts the seasonal `YearInReviewBannerIsland` and loads `year-in-review.css` for it
+- `/stats` (`src/renderStatsPage.ts`) — auto-hydrates `StatsIsland`, whose sub-navigation exposes the Year in Review entry to every authenticated user
+- `/year-in-review` and `/year-in-review/summary` (`src/renderYearInReviewPage.ts`) — minimal shell, pathname-selected story/summary mode, auto-hydrates `YearInReviewIsland`
 - `/map` (`src/map-handlers.ts`) — auto-hydrates `MapIsland`
 - `/profile` (`src/renderProfileViewPage.ts`) — read-only view; auto-hydrates `ProfileViewIsland` + `BadgeDisplayIsland` inside one `.party-page` wrapper
 - `/profile/settings` (`src/renderProfileSettingsPage.ts`) — editable settings; the renderer owns the `.profile-page` wrapper and the SSR-rendered Back to profile row (visible before hydration and on 401), then auto-hydrates `ProfileSettingsIsland`, `PushPermissionIsland`, `ProfileAccountIsland`
@@ -179,6 +191,9 @@ Each `src/render*.ts` file produces an SSR shell mounting one or more islands. K
 | User Storyline Selector | `client/src/islands/ProfileSettingsIsland.tsx` |
 | Fellowship Storyline Selector | `client/src/islands/PartyManageIsland.tsx` |
 | Friends | `client/src/islands/FriendsListIsland.tsx`, `FriendProfileIsland.tsx`, `FriendAddIsland.tsx` |
+| Year in Review story + summary | `client/src/islands/YearInReviewIsland.tsx` |
+| Seasonal Year in Review banner | `client/src/islands/YearInReviewBannerIsland.tsx` |
+| Stats hub / Year in Review entry | `client/src/islands/StatsIsland.tsx` |
 | Reusable Avatar | `client/src/components/Avatar.tsx` |
 | Avatar slug inventory | `src/avatar-slugs.ts` (`VALID_AVATAR_SLUGS`) |
 

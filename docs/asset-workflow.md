@@ -132,6 +132,30 @@ Badge artwork is a separate pipeline from goal images. All outputs are WebP with
 
 Badge artwork is not processed by `scripts/optimize-images.js` and is not part of the goal image manifest.
 
+## Year in Review Artwork
+
+The Red Book year-in-review surfaces use a fixed decorative set under `public/img/year-in-review/`. These are **not** goal or encounter images: no `image_id`/`image_slug` maps to them, they are absent from `image-manifest.json`, and `scripts/optimize-images.js` never processes them. They are still normal `public/img/**` assets, so `npm run generate:assets` versions them in `public/img/image-versions.json` once they are git-tracked.
+
+| Path | Size | Format / budget | Provenance |
+|---|---|---|---|
+| `year-in-review/book-cover.webp` | 2048×1152 | WebP q90, < 1 MB | Approved FLUX.3 render (seed 141421), 2× Lanczos + light unsharp |
+| `year-in-review/book-cover-share.webp` | 1152×2048 | WebP q90, < 1 MB | Approved two-pass Juggernaut XL Inpainting XI extension (`two95-s271828`) |
+| `year-in-review/parchment.webp` | 1024×1024 | WebP q90, < 400 KB | Approved render seed 161803 (variant A) |
+| `year-in-review/parchment-b.webp` | 1024×1024 | WebP q90, < 400 KB | Approved render seed 314159 (variant B) |
+| `year-in-review/wax-seal.webp` | 512×512 RGBA | WebP q90, < 120 KB | Approved render seed 112358, trimmed, de-fringed alpha |
+| `year-in-review/lone-walker.webp` | 1024×1024 | WebP q88, < 300 KB (291.6 KB / 284.8 KiB) | Approved render seed 112358; q90 encoded to 314 KiB, so the final pass is q88 |
+| `year-in-review/map-fragment.webp` | 1600×900 | WebP q90 | Crop of `public/img/map/tiles/0` at 3600,1400–6000,2750 (Weathertop → Anduin) |
+| `year-in-review/map-fragment-return.webp` | 1600×900 | WebP q90 | Crop of `public/img/map/tiles/0` at 5600,3300–7300,4250 (Mordor → Minas Tirith) |
+| `year-in-review/ornaments/{corner,divider,ring}.svg` | vector | hand-authored, no build step | No render; `currentColor` strokes |
+
+Rules:
+
+- Parchment variants A (`parchment.webp`) and B (`parchment-b.webp`) alternate across surfaces and share the CSS parchment fallback. Both are seamless to visual tolerance (measured boundary discontinuity ~1–2 grey levels, invisible at 1:1 and at 8× amplified inspection); do not regenerate one without re-running the 2×2 tile seam check.
+- Map fragments must stay real crops of the existing tile set. Never generate map imagery; re-derive the fragments only if the tiles change.
+- Ornament SVGs are dependency-free, use `fill="none" stroke="currentColor"`, and take their colour from the consumer's `color`. Do not bake gold into the files.
+- The raster assets are referenced from year-in-review CSS with their stable `/img/year-in-review/...` paths; TypeScript references go through the client asset resolver.
+- After adding or changing these files, `git add` them before running the deterministic generators (see "Deterministic Asset Versioning").
+
 ## Image Manifest
 
 `public/img/image-manifest.json` — deterministic build-time inventory of all available image slugs.
@@ -249,8 +273,8 @@ The map island appends `?v=<version>` to every tile URL and falls back to unvers
 - `src/renderLayout.ts` resolves everything it emits: `config.stylesheets`, `config.scripts`, the islands bundle/CSS, icons, `main.js`, and `manifest.json`. Page renderers keep passing raw paths in `stylesheets`/`scripts`; do not resolve them again in page code.
 - `src/renderAuthPage.ts` and `src/renderPasswordResetPage.ts` have standalone heads (no shared layout), so they call `assetUrl()` directly for their stylesheets, icons, manifest, and client bundle.
 - Server-generated payloads resolve through the same helper. Scheduled push payloads use `assetUrl('/icons/icon-192x192.png')` (the icon lives at `/icons/`, not `/img/icons/`).
-- CSS cascade: `renderLayout` links `calendar`, `progress`, `goals`, `profile`, `palantir`, `wrapped`, then `main`, `drawer`, `badge-award`, then page-specific stylesheets. `main.css` must not `@import` the six domain sheets — each file is versioned independently, and the explicit order preserves the old import-before-main-rules cascade.
-- Auth and password-reset pages intentionally load only `main.css` plus `auth.css`; they do not need the six domain stylesheets.
+- CSS cascade: `renderLayout` links `calendar`, `progress`, `goals`, `profile`, `palantir`, then `main`, `drawer`, `badge-award`, then page-specific stylesheets. `main.css` must not `@import` the five domain sheets — each file is versioned independently, and the explicit order preserves the old import-before-main-rules cascade.
+- Auth and password-reset pages intentionally load only `main.css` plus `auth.css`; they do not need the five domain stylesheets.
 
 ### Raw URL rule
 

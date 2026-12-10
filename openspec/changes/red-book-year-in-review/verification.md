@@ -1,0 +1,101 @@
+# Verification evidence
+
+Captured 2026-12-09 against the implemented tree (stage 9).
+
+## Commands
+
+| Command | Result |
+|---|---|
+| `npm test` | 80 suites, 1940 tests passed |
+| `npm run test:client` | 69 files, 1069 tests passed |
+| `npm run test:ui` | 245 passed, 1 skipped (mobile-only gesture test), exit 0 |
+| `npx playwright test tests/ui/year-in-review*.spec.js --project="Mobile Chrome"` | 10 passed, 1 skipped (desktop-only screenshot capture) |
+| `npm run lint` | 0 errors, 12 pre-existing warnings (legacy JS + type-only imports) |
+| `npm run check` | `tsc` + `wrangler deploy --dry-run` pass |
+| `npm run build:client && npm run generate:assets && npm run generate:sw && npm run generate:image-manifest` | clean |
+| `npm run check:assets` / `check:assets:versions` / `check:assets:refs` / `check:service-worker` / `check:image-manifest` | all pass |
+| `rg -in "as of" src client public openspec/changes/red-book-year-in-review/mockups` | no matches |
+| `npx openspec validate red-book-year-in-review --strict` | valid |
+
+Playwright artifacts: `test-results/year-in-review/impl-{title,road,shape,treasures,summary}-{390,1440}.png`
+(390×844 / 1440×900), plus the five 1080×1920 share posters.
+
+## Scenario map
+
+Abbreviations:
+`API` = `tests/api/year-in-review-handlers.test.ts`;
+`ISL` = `client/src/islands/YearInReviewIsland.test.tsx`;
+`SUM` = `client/src/components/year-in-review/Summary.test.tsx`;
+`UTIL` = `client/src/utils/yearInReview.test.ts`;
+`SHARE` = `client/src/utils/yearInReviewShare.test.ts`;
+`BAN` = `client/src/islands/YearInReviewBannerIsland.test.tsx`;
+`STATS` = `client/src/islands/StatsIsland.test.tsx`;
+`PW` = `tests/ui/year-in-review-flow.spec.js`;
+`PWS` = `tests/ui/year-in-review.spec.js`.
+
+| Requirement / scenario | Evidence |
+|---|---|
+| Public experience — authenticated opens | PW `journey banner, story navigation…`; ISL `loads the year, renders the summary…` |
+| Public experience — unauthenticated | PW `unauthenticated visitor is redirected to login before the story` |
+| Public experience — January default | API `defaults to the previous year in January…`; UTIL `uses the completed previous year in January`; BAN `links to the completed previous year in January` |
+| Public experience — invalid year | API `returns 400 for a malformed or out-of-range year`; UTIL `falls back to the current UTC year…` |
+| Journey position — default total 6422.88 | API `uses the seeded frodo-sam route total…`; API `takes routeLengthKm from…goals, not a constant`; PWS Road poster copy |
+| Journey position — offset applied | API `applies the storyline offset to start and end positions` |
+| Journey position — milestones outside year | API `limits milestones to the goals crossed inside the year range`; API `finds the longest walk with its storyline-adjusted end…` |
+| Journey position — goal-less | API `supports a goal-less storyline…`; ISL `renders the goal-less empty road copy`; ISL `renders the goal-less and end-of-route variants` |
+| Framing — full-route label | ISL `shows raw distance, the full-journey label and the outbound line`; PWS Road poster copy |
+| Framing — outbound | API `omits homePercent before Mount Doom…`; ISL `shows raw distance…` |
+| Framing — return | ISL `switches to the return map and home percentage after Mount Doom` |
+| Framing — no Mount Doom goal | ISL `omits the Mount Doom secondary line when the storyline has no Mount Doom goal` |
+| Mount Doom — crossed this year | API `detects a Mount Doom crossing…`; ISL `shows the crossing callout only when Mount Doom is crossed this year` |
+| Mount Doom — crossed before year | ISL `shows the crossing callout only when…` (previously-crossed branch); API return-framing test |
+| Mount Doom — not reached | ISL `shows the crossing callout only when…` (not-crossed branch); PW Road card |
+| Stats — future-dated walks | API `excludes future-dated and zero-distance rows from active data` |
+| Stats — leap year | API `handles 29 February in a leap year without breaking the streak` |
+| Stats — zero distance | API `excludes future-dated and zero-distance rows…` |
+| Stats — strongest/quietest month | API `builds twelve zero-filled monthly buckets and strongest/weakest months`; API `reports the same…when only one month is active`; API `leaves strongest and weakest null…` |
+| Sequence — all optional cards | ISL `builds all twelve story cards with renumbered Roman eyebrows`; PW `progress count follows…` (12) |
+| Sequence — no optional cards | ISL `omits optional cards and renumbers without gaps`; PW `progress count follows…` (7) |
+| Sequence — community dormant | API `omits community when the aggregate is dormant or empty`; PW `progress count follows…` (11) |
+| Sequence — one optional card | PW `progress count follows…` (community-only = 8) |
+| Where the Road Began — mid-journey | ISL `names the start-of-year milestone and position` |
+| Where the Road Began — first year | ISL `uses the first-step variant when the reader joined this year`; ISL `does not treat a clamped start offset as a first year…` |
+| Year in Art — six curated | ISL `renders a 2×3 grid for six images and a 2×2 grid for five or four`; ISL `selects one curated image per group, major first` |
+| Year in Art — non-major fill | ISL `orders candidates by the approved primary pool before major status`; ISL `balances selection across thirds…` |
+| Year in Art — four/five | ISL `renders a 2×3 grid for six images and a 2×2 grid for five or four` |
+| Year in Art — fewer than four | ISL `omits the card below the four-image threshold`; PW `progress count follows…` (7) |
+| Conditional rules — content exists | ISL twelve-card test; PW 12-card fixture |
+| Conditional rules — content absent | ISL omit-and-renumber test; PW 7/8/11-card fixtures |
+| Major priority — majors first | ISL `selects one curated image per group, major first`; API `classifies major milestones by special and badge threshold…` |
+| Major priority — fill to cap | ISL `orders candidates…` and `balances selection…` |
+| Major priority — thresholds unavailable | API `classifies major milestones… with a special-only fallback` |
+| Treasures — has treasures | ISL `shows badges, milestone count and the compact trials line`; PW screenshot `impl-treasures-*` |
+| Treasures — quiet year | ISL `shows the quiet-year message when nothing was earned`; ISL `omits the trials line when no trial exists` |
+| Resilience — badges fail | API `degrades every optional section independently without failing the response` |
+| Resilience — all optional fail | Same API test (all optional failures) |
+| Song — eligible verse | API `selects an eligible verse deterministically from the year range`; API `reaches both Khazad-dûm verses…`; ISL `sanitizes the song body…` |
+| Song — no eligible verse | API `omits the song when the year passes only the A2 band with no verse` |
+| Song — stable selection | API `selects an eligible verse deterministically…` (two identical runs) |
+| Community — available | API `includes a community percentile only for a large cohort`; ISL `shows community totals, the derived roads-to-Mordor line and percentile` |
+| Community — dormant | API `omits community when the aggregate is dormant or empty`; PW 11-card fixture |
+| Community — small cohort | API `includes a community percentile only for a large cohort` (small branch); ISL `omits the percentile when it is unavailable` |
+| Community — percentile fails | API `keeps community totals when the percentile query fails` |
+| Sharing — title | PWS `saves five 1080×1920 posters…` (title copy) |
+| Sharing — Road | PWS `saves five 1080×1920 posters…` (Road copy) |
+| Sharing — Words | PWS `saves five 1080×1920 posters…` (Words copy) |
+| Sharing — native unavailable | SHARE `downloads when native sharing is unavailable`; ISL `announces a successful download and a native share`; PW `journey banner…` (real download event) |
+| Summary — open | PW `journey banner…` (Summary link); ISL `loads the year, renders the summary…`; SUM `renders the year distance…` |
+| Summary — share | PWS summary poster + no-excerpt assertions; PW summary download; SUM `builds a summary poster descriptor…` |
+| Summary — empty highlights | SUM `omits badges, month, verse and fellowship placeholders when absent`; SUM `renders from required journey data without any optional section` |
+| Summary — zero metrics | SUM `renders a dash instead of a large zero for every zero metric` |
+| Empty/error — no walks | ISL `shows an intentional empty state with no share actions` |
+| Empty/error — required fails | ISL `shows a retryable error without fabricated statistics`; ISL `retries a failed request…`; API `returns 500 when required journey data fails` |
+| Empty/error — partial data | ISL `renders partial data without an error banner`; API `degrades every optional section independently…` |
+| Entry — seasonal banner | PW `journey banner…`; BAN `renders in December and links to the ending year`; BAN `stays dismissed for the rest of the season` |
+| Entry — out of season | BAN `does not render out of season` |
+| Entry — non-admin | STATS `shows the Year in Review entry to non-admin users`; PW `non-admin Stats area links to the experience and opens it` |
+| Accessible — keyboard | PW `story, summary, and journey banner have no serious or critical axe violations` (focus order) + PW `journey banner…` (Arrow/Home/End); ISL `supports Arrow keys, Home, End and Escape` |
+| Accessible — touch swipe | PW `mobile swipe advances and retreats without hijacking vertical scroll`; ISL `advances on a horizontal swipe and ignores a vertical scroll` |
+| Accessible — tap | PW `journey banner…` (tap/pointer); ISL `advances when the card is tapped outside interactive controls` |
+| Accessible — reduced motion | PW `reduced motion disables card and route animation`; ISL `does not animate the route draw under reduced motion` |
+| Accessible — screen reader position | PW `no "as of" copy…` asserts the live region `Current page 1 of 12…`; ISL `labels slides and hides inactive ones` |

@@ -83,6 +83,7 @@ app.get('/api/party/:id/progress', async (c) => {
 | Friends | `friends-handlers.ts` |
 | Achievements | `achievement-handlers.ts`, `achievement-utils.ts` |
 | Personal challenges | `event-handlers.ts`, `event-utils.ts` |
+| Year in Review | `year-in-review-handlers.ts`, `year-in-review-quotes.ts` |
 | Community campaigns | `campaign-handlers.ts`, `campaign-utils.ts` |
 | Admin | `admin-handlers.ts` (requires `validateAdminSession`) |
 | Pages | `render*.ts`, `map-handlers.ts` |
@@ -127,6 +128,7 @@ Feature → file discovery: search `src/` for handler modules, `client/src/islan
 
 - `renderLayout.ts` provides a shared page shell. Extra stylesheets must be explicitly listed per page config — CSS from other features won't auto-include.
 - `renderHtml.ts` is a bare HTML factory used only by the map page.
+- Year in Review: `/year-in-review` and `/year-in-review/summary` render a minimal shell via `renderYearInReviewPage.ts` (same `YearInReviewIsland`, path-driven mode). `YearInReviewBannerIsland` mounts next to the Palantír on `/journey`, which also loads `year-in-review.css` for the seasonal banner. The Stats page links to the experience for every authenticated user; there is no admin-only variant.
 - New features: Preact islands in `client/src/`, hydrated via `client/src/index.tsx`.
 - Legacy flow logic: vanilla JS in `public/js/` — do not rewrite without explicit permission.
 - Bridge globals (`window.preact`, `window.preactIslands`, `window.partyStore`) allow cross-boundary communication.

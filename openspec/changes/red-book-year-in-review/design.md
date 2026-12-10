@@ -1,0 +1,381 @@
+# Design
+
+## Context
+
+See `proposal.md` for motivation. The constraints that shape this design:
+
+- The app is a Cloudflare Worker monolith with D1 as the source of truth, Preact islands for new UI, and legacy vanilla JS that must not be rewritten (`docs/architecture.md`, `docs/frontend-guide.md`).
+- A dormant admin-only Wrapped implementation already exists: `handleWrappedStats` in `src/stats-handlers.ts`, `client/src/islands/WrappedIsland.tsx`, `client/src/utils/wrapped.ts`, `public/css/wrapped.css`, and their tests. It is replaced, not extended.
+- The active journey is storyline-aware: `src/storyline-utils.ts` owns `resolveUserStoryline`, `listStorylineGoals`, and `applyStorylineOffset`. The old Wrapped handler ignored all three.
+- Badge presentation metadata is resolved by `src/badge-presentation.ts` (`resolveBadgePresentation`). Badge and milestone artwork already exists in `public/img/achievements/` and `public/img/highres/`; no new artwork is produced in this pass.
+- The design system in `docs/design-guide.md` requires CSS variables from `public/css/main.css`, no hardcoded colors, no CSS-in-JS, and stylesheet ownership by domain.
+- The approved art pass now supplies the title cover, 9:16 share extension, parchment, wax seal, and walker. The mockups use the real picks with CSS fallbacks if an asset is missing.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Replace the dormant prototype with one public, storyline-aware, mobile-first experience.
+- Make every story card and the all-in-one summary shareable as a themed image.
+- Deliver HTML mockups before implementation so layout, copy, and responsive behavior can be reviewed without generated art.
+- Keep the change migration-free and dependency-free.
+- Retire the old implementation so there is one code path and one API.
+
+**Non-Goals:**
+
+- No public share links, share tokens, social feed, comments, or server-side image rendering.
+- No year picker or archive UI in this change. The API accepts an explicit year for testing, but the UI resolves the seasonal year.
+- No snapshot/frozen data table. The experience recomputes from current progress.
+- No AI narration, audio, PDF export, or analytics events. The Year in Art continues to use the existing milestone paintings; no new milestone art is generated.
+- No changes to achievement, campaign, challenge, or journal behavior; this change only reads them.
+- No rewrite of legacy vanilla JS.
+- No 4:5 share image; every page poster is 1080×1920 (9:16).
+- No community campaign UI; the Community card stays dormant until aggregate data exists.
+
+## Decisions
+
+### D1. Two routes, one island, minimal shell
+
+- `GET /year-in-review` renders the story experience.
+- `GET /year-in-review/summary` renders the all-in-one summary.
+- Both use a new `renderYearInReviewPage.ts` and the same `YearInReviewIsland`; the island reads the pathname to choose story vs summary mode.
+- `renderLayout` gains a `minimal` option that omits the global header/drawer and global banners/modals, while still loading styles, the island bundle, and `main.js`. This is preferable to CSS-hiding the standard shell because it keeps the full-screen route semantically clean and avoids mounting the drawer.
+- Alternative considered: embed the experience in the existing Stats tab. Rejected — it cannot feel full-screen, cannot support a dedicated summary route, and keeps the old admin-gated surface alive.
+
+### D2. Seasonal year resolution
+
+- The review year is the calendar year, January 1 through December 31. The current year uses Jan 1–today; a completed year uses the full Jan 1–Dec 31 window.
+- The client resolves the review year: `?year=YYYY` when present and valid; otherwise the current UTC year, except in January, when it uses the previous year. The banner uses the same resolver so its CTA opens the completed year.
+- The API mirrors the default for direct calls: current year, or previous year in January. It accepts an explicit `year` for testing and future archive work.
+- There is no year picker, no “as of” date, and no partial-year disclaimer anywhere in the experience or share images.
+- The seasonal banner and Stats entry stay available through January 31 and show the completed previous year. Out of season (February–November), the Stats entry remains available and resolves to the current year; the seasonal banner is not shown.
+- Alternative considered: always show the most recent year with data. Rejected — it makes the “year” implicit and makes the banner and route disagree.
+
+### D3. API contract
+
+One endpoint: `GET /api/year-in-review?year=YYYY` (authenticated, `validateSession`). The response is grouped by card so the client does not need to reconstruct meaning:
+
+```ts
+interface YearInReviewResponse {
+  year: number;
+  user: { username: string; joinedAt: string | null };
+  journey: JourneySummary;
+  route: RouteSummary;
+  treasures: TreasureSummary;
+  fellowships: FellowshipSummary[];
+  words: WordsSummary | null;
+  song: SongSummary | null;
+  trials: TrialsSummary;
+  community: CommunitySummary | null;
+}
+
+interface JourneySummary {
+  totalKm: number;
+  activeDays: number;
+  averageKmPerActiveDay: number;
+  bestStreak: number;
+  bestStreakStart: string | null;
+  bestStreakEnd: string | null;
+  longestWalk: {
+    date: string;
+    km: number;
+    endKm: number;
+    milestones: MilestoneSummary[];
+  } | null;
+  firstWalkDate: string | null;
+  lastWalkDate: string | null;
+  monthly: { month: number; km: number; activeDays: number }[]; // 12, zero-filled
+  strongestMonth: { month: number; km: number } | null;
+  weakestMonth: { month: number; km: number } | null;
+}
+
+interface GoalSummary { id: number; title: string; distance: number; imageId: string | null; }
+
+interface RouteSummary {
+  storyline: { slug: string; title: string; pathKey: string };
+  startKm: number;
+  endKm: number;
+  routeLengthKm: number;
+  percent: number;
+  mountDoomKm: number | null;
+  mountDoomPercent: number | null;
+  homePercent: number | null;
+  startGoal: GoalSummary | null;
+  endGoal: GoalSummary | null;
+  nextGoal: (GoalSummary & { kmToGo: number }) | null;
+}
+
+interface TreasureSummary {
+  milestones: { total: number; items: MilestoneSummary[] };
+  badges: { total: number; items: BadgeSummary[] };
+}
+
+interface MilestoneSummary {
+  id: number;
+  title: string;
+  distance: number;
+  special: string | null;
+  imageId: string | null;
+  isMajor: boolean;
+}
+
+interface BadgeSummary {
+  slug: string;
+  name: string;
+  imageSlug: string | null;
+  rankLabel: string | null;
+  count: number;
+}
+
+interface FellowshipSummary {
+  id: number;
+  name: string;
+  yearKm: number;
+  userKm: number;
+  contributionPct: number;
+}
+
+interface WordsSummary {
+  count: number;
+  excerpt: { goalTitle: string; body: string } | null;
+}
+
+interface SongSummary {
+  contentId: number;
+  title: string;
+  body: string; // Code-owned excerpt, or authored goal_content Markdown when present; client sanitizes/renders
+  authorAttribution: string | null;
+  goalTitle: string;
+}
+
+interface TrialsSummary {
+  encountersCompleted: number;
+  campaignsJoined: number;
+  campaignsCompleted: number;
+}
+
+interface CommunitySummary {
+  totalKm: number;
+  walkers: number;
+  percentile: number | null;
+}
+```
+
+- `journey.totalKm` is the raw year distance; `route.startKm`/`endKm` are storyline-adjusted cumulative positions; `route.routeLengthKm` is the full active route length. The card shows the raw year distance and the adjusted route framing.
+- `treasures.badges.total` counts earned instances in the year; `items` is unique definitions with a year `count`, newest first. `rankLabel` comes from `resolveBadgePresentation(metadata, totalEarnedCount)` so repeatable badges show their rank at year end.
+- `treasures.milestones.items[].isMajor` is true when `special !== null` or the milestone distance matches a journey badge threshold for the active storyline within 0.5 km. The cards sort major first; the API returns all items.
+- `words.excerpt` is the user's longest journal entry created in the year, trimmed server-side to ~280 characters at a word boundary. Plain text only.
+- `song` is `null` when no passed goal this year has a curated positive verse. Otherwise it contains one entry from the code-owned verse set (`src/year-in-review-quotes.ts`), selected deterministically from `userId:year`; an authored `goal_content` row may supply the body when present. The body is sanitized/rendered client-side and trimmed to ~600 characters at a word boundary for the card and share image.
+- `community` is `null` when the aggregate fails or the community feature is dormant; the Community card is omitted. The remaining cards renumber; there is no fallback card and no placeholder.
+- Response error behavior: `401` unauthenticated, `400` invalid year, `500` only when required journey data fails. Optional section failures are logged and returned as empty/null.
+- Year validation: exactly four digits and between 2000 and 2100 inclusive; anything else is a `400`. The default year follows the January rule in D2.
+- `weakestMonth` is the lowest monthly km among months with at least one active day; it is `null` when the year has no active days. The card derives the strongest/quietest copy from `monthly`, `strongestMonth`, and `weakestMonth`.
+- The Community card's “roads to Mordor” line is derived client-side as `round(totalKm / 2863.02)`; it is not a separate API field.
+
+### D4. Year-scoped statistics and date handling
+
+- Dates are stored as `YYYY-MM-DD`; use string comparisons for the year window, not `Date` arithmetic.
+- Window: `start = YYYY-01-01`, `end = min(today, YYYY-12-31)` for the current year; `YYYY-12-31` for a past year.
+- One progress query returns `date, distance` for the window. Compute in JS:
+  - `totalKm = sum(distance)`.
+  - `activeDays = count(distance > 0)`; `progress` is unique per user per date, so this is also the number of active days, not “walks”.
+  - `bestStreak` over distinct active dates using UTC date parsing, plus `bestStreakStart` / `bestStreakEnd` for the streak's first and last dates.
+  - `longestWalk` = the maximum positive-distance row, with the storyline-adjusted cumulative `endKm` at that date and the milestones crossed that day; `null` when there are no active days. The milestone list is derived from required progress + goals, not from the optional Treasures section.
+  - `monthly` = 12 zero-filled buckets.
+  - `firstWalkDate` / `lastWalkDate` from active rows.
+  - `averageKmPerActiveDay = activeDays > 0 ? totalKm / activeDays : 0`.
+  - `strongestMonth` / `weakestMonth` from months with at least one active day; both `null` when there are none. When only one month has active days, `strongestMonth` and `weakestMonth` are the same and the card omits the quietest line.
+- Future-dated walks are excluded from the window for the current year; zero-distance rows do not count as active days or streaks.
+- `progress` has no multiple entries per day (`UNIQUE(date, user_id)`), so copy must say “days on the road”, not “walks logged”. This is a deliberate correction to the old implementation.
+
+### D5. Storyline-aware route and milestones
+
+- Resolve the user's storyline with `resolveUserStoryline`; load goals with `listStorylineGoals`.
+- `rawBeforeYear` = sum of progress before `start`; `rawAtYearEnd` = `rawBeforeYear + totalKm`.
+- `startKm = applyStorylineOffset(rawBeforeYear, offset)`; `endKm = applyStorylineOffset(rawAtYearEnd, offset)`; both clamp at 0.
+- `route.routeLengthKm` = the active storyline's last goal distance (6422.88 for `frodo-sam`). `route.percent = routeLengthKm > 0 ? min(100, endKm / routeLengthKm * 100) : 0`, rounded to one decimal.
+- These constants are the seeded goal distances (`3991 mi × 1.60934` and `1779 mi × 1.60934`, rounded to two decimals), not the achievement badge thresholds in `0144_seed_journey_badges.sql`. Tests must assert against the seeded goal rows or use a tolerance, never copy the badge thresholds.
+- `route.mountDoomKm` = the active storyline's first goal whose title contains "Mount Doom", if present; `route.mountDoomPercent = mountDoomKm > 0 ? min(100, endKm / mountDoomKm * 100) : null`. This is the outbound framing ("x% of the way to Mount Doom").
+- `route.homePercent` = `endKm >= mountDoomKm && routeLengthKm > mountDoomKm ? min(100, (endKm - mountDoomKm) / (routeLengthKm - mountDoomKm) * 100) : null`. This is the return framing ("x% of the way home").
+- The Road card labels `route.percent` as **of the full journey**, which includes the return, and never as "to Mount Doom". It shows the outbound line when `homePercent` is null, the return line when it is not, and the "Mount Doom reached" callout when `startKm < mountDoomKm && endKm >= mountDoomKm`. The callout keeps a low return percentage in context. The Road card uses `map-fragment.webp` on the outbound phase and `map-fragment-return.webp` on the return phase; the Road share image follows the same phase. The return footer derives `sinceMountDoomKm = max(0, endKm - mountDoomKm)` client-side; it is not a new API field.
+- `startGoal`/`endGoal` = the last goal at or before the position; `nextGoal` = the first goal after `endKm`, with `kmToGo = max(0, distance - endKm)`.
+- Goal-less storyline: `routeLengthKm` and `percent` are 0, all goal fields are `null`, and the Road card shows “The road is not charted yet.” The Road Ahead card shows “The road ahead is unwritten.” with a return-to-journey action. The rest of the experience still renders.
+- Milestones = goals with `distance > startKm && distance <= endKm`. Each milestone carries `isMajor`, true when `special !== null` or its distance matches a journey achievement badge threshold for the active storyline within 0.5 km. The API returns all items. The Year in Art shows major milestones first, capped at six, filling only when needed; Treasures and the Summary show only the milestone count. `milestones.total` keeps the unfiltered count.
+- Limitation: `users.storyline_distance_offset` is current, not historical. If the user changed storylines mid-year, start-of-year position is approximate. Label the framing as the active storyline if the UI needs a caveat; do not block the feature on historical offsets.
+- The `1797.28` constant is deleted. Tests assert the `frodo-sam` route total and the Mount Doom threshold against the seeded goal data.
+
+### D6. Optional sections and query strategy
+
+- Required: progress rows, cumulative before year, storyline + goals.
+- Optional, assembled with `Promise.allSettled` after the required data:
+  - **Badges:** one CTE query joining `user_achievement_instances` and `achievement_definitions` for earned instances in the year, plus total counts per definition for rank resolution. Resolve presentation in TypeScript.
+  - **Fellowships:** one query over `party_members` + `parties` + `party_progress_log`, grouped by party, `HAVING party_year_km > 0`, excluding dissolved parties. Contribution = user year km / party year km. Reuse the pattern in `handleWeeklyStats`.
+  - **Words:** count + longest excerpt (two queries; run in parallel with the other optional work).
+  - **A Song for the Road:** load the code-owned verse set from `src/year-in-review-quotes.ts`, filter to goals inside the year's cumulative range, and optionally join a matching `goal_content` row for the body. Pick one entry deterministically from `userId:year`; `null` when none qualifies.
+  - **Trials:** one query with scalar subqueries for completed encounters, campaigns joined, and campaigns completed in the year.
+  - **Community:** aggregate total/walkers; percentile only when walkers ≥ 20, with a `try/catch` that returns `null` on failure or when the community feature is dormant. A null aggregate omits the Community card; the card sequence renumbers.
+- **The Year in Art:** filter `treasures.milestones.items` by the curated `YEAR_IN_ART_IMAGE_IDS` and scene tags; take up to six, at most one per visual grouping, major first. The visual shortlist and 2×3 pairing guidance live in `year-in-art-candidates.md`.
+- **Major milestone thresholds:** one small query reads `achievement_definitions` where `badge_type = 'journey'` and the metadata storyline matches; this is core for `isMajor`. If it fails, `isMajor` falls back to `special !== null` and the page still renders.
+- **Song shortlist:** `src/year-in-review-quotes.ts` owns the curated positive verse set (goal title, goal distance, excerpt, attribution, phase) because `goal_content` has no seeded rows. When an authored `goal_content` row matches, it can supply the body; otherwise the code-owned excerpt is used. The final set keeps all 30 approved placements at their original approved goals; no poem was re-placed. The four rejected entries are removed. A2 (250–500 km) has no approved verse after the removals; the Song card is conditional and is omitted for a year whose passed goals fall only in that band. The table is `song-shortlist.md`; verified distances must be copied into the code set. Adding a quote is a config/code change, not a migration.
+- No `db.batch` requirement; parallel `Promise.allSettled` is enough and keeps each query independently recoverable. If D1 serializes them, the queries are small enough.
+- No new migration or index. `progress(date)` and `progress(user_id)` already support the filters; the year scan is bounded by the date index.
+
+### D7. Card model and sequence
+
+- The story is a title card plus up to twelve story cards: `where-began`, `road`, `shape`, `rhythm`, `big-day`, `year-in-art?`, `treasures`, `fellowship?`, `words?`, `song?`, `community?`, `road-ahead`.
+- The Summary view is titled **The Year, Bound**; it is a separate route and a separate poster, not a story card.
+- `buildYearInReviewCards(data)` returns an ordered array of card descriptors. Where the Road Began is always present. The Year in Art is included only when at least four curated images are available; Fellowship only when `fellowships.length > 0`; Words only when `words !== null && words.count > 0`; Song only when `song !== null`; Community only when `community !== null`.
+- Each descriptor carries: `id`, `title`, `eyebrow`, `render(data)`, and `share` metadata (`title`, `hero`, `supporting`, `visual`). The card renderer and the share renderer read the same descriptor so the image cannot drift from the card.
+- Roman-numeral eyebrows follow the card's position in the built array. When any optional card is omitted, later numerals renumber rather than leaving a gap.
+- The Year in Art is a separate card, never folded into Treasures: up to six curated milestone paintings in a 2×3 grid (2×2 when four or five), at most one per visual grouping. Treasures is badges + counts + the trials line only.
+- Where the Road Began uses `route.startGoal` (including its `imageId`), `route.startKm`, and `journey.firstWalkDate`; the first-year variant uses the first walk date.
+- The Song card renders the verse title, body (sanitized Markdown or plain text), attribution, and source goal. It never appears when `song` is null. The selection is stable per user/year.
+- The Big Day card uses `longestWalk.milestones` (required data derived from progress + goals) and shows the last milestone crossed on the longest day. When no milestone was crossed, it shows the date and distance only. It never depends on the optional Treasures section.
+- Progress is “n of total” based on the built array, not a fixed 9. The summary is a separate view, not a story card.
+- Every page has a share action, including the title card and The Year, Bound; there are no exceptions. The title share is a book-cover/title poster with the user name and year.
+
+### D8. Sharing: per-card and summary
+
+- `client/src/utils/yearInReviewShare.ts` owns Canvas rendering and share/download orchestration.
+- **Title image:** 1080×1920 (9:16). A book-cover/title poster with “The Red Book”, “Chapter YYYY”, the user name, the year, and the brand. No stats are required.
+- **Per-card image:** 1080×1920 (9:16). Contains the card title, the card's primary value/visual, the year, and the “Walk to Mordor” brand. It mirrors the visible card, not a different layout.
+- **Summary image:** 1080×1920 (9:16), key metrics only: year distance and full-journey framing, six large numbers (days, best streak, longest day, badges, milestones, fellowships), three badges when available, the strongest month, and the selected verse when available. It does not include the art grid or attempt every card; no monthly bars, no fellowship/words list, no community section. A zero-valued metric renders as a dash, not a large zero. It never includes journal excerpts or other users' names. The rendered content MUST fit within 1080×1920; the implementation measures `scrollHeight <= clientHeight` and the Playwright share test asserts no overflow.
+- **Poster fit:** every poster must fit its 1080×1920 canvas with the footer visible. The summary poster is the densest; trim or reduce section spacing before adding more content.
+- **Words per-card share:** includes the excerpt shown on the card. The summary omits it.
+- **Fellowship per-card share:** includes the fellowship name and aggregate km; never individual member names.
+- **Poster chrome:** the footer is brand + URL (`Walk to Mordor · 2026` / `wtm.haydencarson.com`), never gallery instructions or privacy notes. Privacy notes live in the gallery caption and the spec, not in the shared image.
+- **Native share:** if `navigator.canShare?.({ files: [file] })` and `navigator.share` exist, share the file; otherwise download via an object URL. Show an inline `role="status"` result, including a retry on canvas failure.
+- **Canvas palette:** use a shared `YEAR_IN_REVIEW_COLORS` constant that mirrors the CSS variables. Canvas cannot reliably read CSS custom properties, and reading computed styles at share time is brittle. Keep the two lists adjacent in the code and covered by a small consistency test where practical.
+- **Images:** draw the approved cover/extended share art, and existing badge/milestone art when the card includes it, with `Image` loads and a timeout; missing art skips the image rather than failing the share.
+- **No public link:** the share is an image only. A future change can add a public token route.
+- Alternative considered: render share cards server-side with a headless browser. Rejected — no browser service, no new dependency, and the client already has the data.
+
+### D9. Theme, sizing, and motion
+
+- Add the new palette variables to `:root` in `public/css/main.css` (the design guide requires tokens there):
+  - `--yir-bg: #0a0908`, `--yir-bg-warm: #14100c`
+  - `--yir-parchment: #efe2c4`, `--yir-parchment-deep: #e3d0a8`, `--yir-ink: #2b1d12`
+  - `--yir-gold: #d4af37`, `--yir-gold-bright: #f2d675`
+  - `--yir-red: #8b1e1e`, `--yir-red-deep: #7a1f1f`, `--yir-text: #f5efe2`
+  - `--yir-text-muted: #a89a80`, `--yir-line: rgba(212, 175, 55, 0.28)`, `--yir-line-soft: rgba(212, 175, 55, 0.14)`, `--yir-shadow: rgba(0, 0, 0, 0.55)`
+  - Parchment ink set: `--yir-parchment-ink: #5b4024`, `--yir-parchment-muted: #7a5b38`, `--yir-parchment-accent: #7a4b1e`, `--yir-parchment-edge: #d4bb8b`, `--yir-parchment-line: rgba(139, 90, 43, 0.35)`, `--yir-parchment-line-soft: rgba(139, 90, 43, 0.2)`
+  - Supporting gradient/ink tokens: `--yir-card-top: #18130d`, `--yir-card-bottom: #0d0a07`, `--yir-gold-ink: #1a1208`, `--yir-brown: #8b5a2b`, `--yir-badge-well: #1b150f`, `--yir-sunrise-mid: #241a0f`, `--yir-sunrise-low: #6b4c20`
+- The mockup CSS uses these values as literals for review; the production stylesheet must use the tokens, not the literals.
+- Load `public/css/year-in-review.css` only on the experience route and on `/journey` (for the banner). Do not add it to `BASE_STYLESHEETS`; remove `wrapped.css` from that list.
+- Mobile-first sizing:
+  - Story stage: full `100dvh`; card max-width `420px`; card radius `24px`; card padding `24px`.
+  - At the 390px frame, the mockup targets are: hero numeral `56px`, page title `32px`, card title `20px`, body `16px/1.55` (card body `14px/1.55`), eyebrow `10px` with `0.2em` tracking.
+  - The CSS may use `clamp()` for fluidity, but it must land on those values at 390px so the mockup remains the approval reference.
+  - Desktop (≥ 768px): dark stage with the card centered; side arrows; the card keeps a `420px` width and `min(760px, calc(100dvh - 6rem))` height.
+  - Controls: ≥ 44×44px; visible focus ring using existing focus tokens.
+- Display type: **EB Garamond for everything** (chosen) — chapter titles, card titles, hero numerals, quotations, UI labels, and body. Self-host Latin regular (`400–700`) and italic (`400–600`) WOFF2 files, ~92 KB total, with `font-display: swap`; do not load Google Fonts at runtime. The mockups use `mockups/assets/eb-garamond-normal.woff2` and `eb-garamond-italic.woff2`; `mockups/fonts.html` records the comparison. Georgia is the fallback only.
+- Motion: fade/translate between cards (250–300ms), optional route draw (≤ 800ms), count-up on hero numbers (≤ 600ms). All non-essential motion disabled under `prefers-reduced-motion`. No autoplay audio.
+- Texture: CSS gradients and a small inline SVG noise pattern for parchment; no raster texture required. This keeps the mockups and the first implementation visual without generated images.
+
+### D10. HTML mockups are the first work product
+
+- Location: `openspec/changes/red-book-year-in-review/mockups/`.
+- `index.html` is a review gallery: a 390×844 mobile frame for every screen, desktop stage views for representative screens (Title, Road, Shape, Treasures, Summary), a share-poster section, and a token swatch panel. The story-card desktop shell is identical across the remaining cards; the gallery states this explicitly.
+- `mockup.css` uses the real palette, type scale, spacing, radii, and control sizes. The approved artwork is integrated as `<img>` assets; no CSS placeholder slots remain.
+- The gallery covers: Title, Where the Road Began, Road (outbound and return-phase variants), Shape, Rhythm, Big Day, The Year in Art (2×3), Treasures, Fellowship, Words, A Song for the Road, Community, Road Ahead, The Year, Bound summary, five share posters (Title, Road, The Year in Art, Words, Summary), the seasonal journey banner, loading/empty/error states, goal-less Road/Road Ahead frames, and 7/11/12 card-count variants.
+- The mockups are the approval gate for layout and copy. `mockups/fonts.html` / `screens/24-fonts.png` is the display-face comparison. The approved art picks are integrated and the final WebP/asset pipeline is complete.
+- The mockups must show the per-page share control, the summary link, the progress indicator, the seasonal banner, the conditional card lengths, the return-phase Road variant, the Year in Art 2×3 grid, the Community-dormant count, and the absence of any “as of” date.
+
+### D11. Retirement of the prototype
+
+- Delete `client/src/islands/WrappedIsland.tsx`, `client/src/utils/wrapped.ts`, `public/css/wrapped.css`, `client/src/islands/WrappedIsland.test.tsx`, `client/src/utils/wrapped.test.ts`.
+- Remove `handleWrappedStats`, its row interfaces, `SPECIAL_MILESTONE_THRESHOLD`, and `buildWrappedNarrative` from `src/stats-handlers.ts`; keep `formatDate` (used by heatmap).
+- Remove the wrapped route and import from `src/index.ts`; remove the wrapped tests from `tests/api/stats-handlers.test.ts`.
+- `StatsIsland` drops the `wrapped` tab enum, admin gating, and embedded island; it renders an `<a href="/year-in-review">Year in Review</a>` tab link instead. Update `StatsIsland.test.tsx` accordingly.
+- Remove `wrapped.css` from `renderLayout.ts` `BASE_STYLESHEETS`.
+- No migration and no data cleanup are required; the old endpoint wrote nothing.
+
+### D12. Entry points
+
+- **Stats tab:** a link styled like the existing tabs, always available (subject to auth). It opens `/year-in-review` (the island resolves the seasonal year).
+- **Journey banner:** a small `YearInReviewBannerIsland` mounted in `renderHtml` next to the Palantir island. It renders only during December–January, uses a season-scoped dismissal key (`yir-banner-dismissed-<seasonYear>`), and links to `/year-in-review?year=<seasonYear>`.
+- The banner is not mounted on the experience route. It uses the same CSS file, loaded on `/journey`.
+- No drawer link in this change to avoid crowding navigation; the Stats entry and banner are the discovery paths.
+
+### D13. Accessibility and interaction
+
+- The experience is a carousel of `role="group"` slides inside a labelled `role="region"`; each slide has `aria-roledescription="slide"` and `aria-label="<n> of <total>: <title>"`.
+- Inactive cards remain mounted for transitions but are `inert` and `aria-hidden="true"`; a visually hidden `aria-live="polite"` region announces the current card.
+- Keyboard: Left/Right arrows, Home/End, Escape exits to `/journey`. Focus starts on the carousel region; the controls remain tabbable.
+- Touch: horizontal swipe threshold ~50px, only when horizontal movement dominates; vertical scrolling is never hijacked. A tap/click on the card outside an interactive control advances to the next card; the title card's “Tap to open” uses the same gesture.
+- Reduced motion: no count-up, no route draw, instant card swaps.
+- The share control is the standard three-node share glyph, 44×44px, with an accessible name that includes the page title. Share status is announced via `role="status"`.
+- Contrast: parchment-on-dark and ink-on-parchment pairs are checked against WCAG AA. Gold is used for large text/accents, not small body copy.
+- The summary view is a normal document flow (not a carousel), keyboard scrollable, with headings in order.
+
+### D14. Testing and verification
+
+- Backend (`tests/api/year-in-review-handlers.test.ts`):
+  - 401 unauthenticated; 400 invalid year; January default year (unit-test `resolveDefaultYear` with an injected date).
+  - Totals, active days, streak, longest day, monthly buckets, first/last; current-year future rows excluded; leap year; zero-distance rows.
+  - Route total 6422.88 for `frodo-sam`; offset applied; milestone range and threshold filtering; next goal.
+  - Badge year filtering and rank label; fellowship contribution; words excerpt; trials; community threshold and percentile fallback.
+  - Optional query failures do not fail the response.
+- Client (`client/src/islands/YearInReviewIsland.test.tsx`, `client/src/utils/yearInReview.test.ts`, `client/src/utils/yearInReviewShare.test.ts`):
+  - Fetch success/error/empty; conditional card sequences; progress count; navigation; keyboard; reduced motion; share renderer called per card and summary; canvas failure status.
+- Playwright (`tests/ui/year-in-review.spec.js`):
+  - Authenticated route renders; card navigation works; summary route renders; share download event fires; mobile viewport; axe scan; no “as of” text.
+- Commands: `npm test`, `npm run test:client`, `npm run test:ui`, `npm run lint`, `npm run check`.
+- The old wrapped tests are deleted, not skipped.
+
+### D15. Rollout and compatibility
+
+- Deploy order: new API + route + island first, then remove the old route/UI in the same release. Because the deploy is atomic, there is no window where both are needed.
+- During development, test locally with `ALLOW_TEST_AUTH` and seed data. If an admin preview in production is desired, temporarily gate the Stats entry/route on `isAdmin` and remove the gate before public launch; the final code has no admin-only branch.
+- Rollback: redeploy the previous Worker version. The feature is read-only and stores no state, so rollback has no data implications.
+- Browser support: current Chrome/Safari/Firefox/Edge. `navigator.share` is feature-detected; download is the universal fallback.
+- No migration, no new binding, no new dependency, no environment variable required.
+
+## Asset slots
+
+The approved picks are integrated in the mockups and the final WebPs, ornament SVGs, and seal cutout are produced; `artwork-plan.md` records the results. The experience must still render with the CSS fallbacks when an asset is missing.
+
+The title share uses a two-pass 9:16 vertical extension of the same `book-cover` landscape (SDXL Juggernaut XL Inpainting XI; top shelf pass, bottom desk pass; the book region is composited back unchanged after each pass), so the same book appears in the title card and the share poster. It never generates a second book.
+
+| Slot | Suggested output | Used by | Fallback |
+|---|---|---|---|
+| `book-cover` | `public/img/year-in-review/book-cover.webp`, 2048×1152 | Title card | CSS leather gradient + gold border |
+| `book-cover-share` | `public/img/year-in-review/book-cover-share.webp`, 1152×2048 | Title share poster | Two-pass vertical extension of `book-cover` (Juggernaut XI); CSS leather gradient + gold border |
+| `parchment` | `public/img/year-in-review/parchment.webp` (A), `parchment-b.webp` (B), 1024×1024 seamless to visual tolerance each | Title, Words, Summary, share posters; A/B alternate by surface | CSS parchment gradient + inline SVG noise |
+| `wax-seal` | `public/img/year-in-review/wax-seal.webp`, 512×512 | Title, closing | CSS red disc + ring glyph |
+| `map-fragment` | `public/img/year-in-review/map-fragment.webp`, 1600×900 | Road card, Road share | Cropped from existing map tiles (no generation); dark gradient overlay |
+| `map-fragment-return` | `public/img/year-in-review/map-fragment-return.webp`, 1600×900 | Return-phase Road card | Cropped from existing map tiles (Mordor → Minas Tirith); no generation |
+| `eb-garamond` | `public/fonts/eb-garamond-{normal,italic}.woff2`, ~92 KB | All year-in-review text | Self-hosted EB Garamond 400–700 / italic 400–600 (OFL); not generated |
+| `ornaments` | `public/img/year-in-review/ornaments/*.svg` | Card corners, dividers | CSS rules/borders |
+| `lone-walker` | `public/img/year-in-review/lone-walker.webp`, 1024×1024 | Road Ahead / closing | No image; type-only |
+
+Final artwork outputs must follow `docs/asset-workflow.md` (WebP, sizing, versioning) and must not block the experience when an asset is missing. Parchment tiles are seamless to visual tolerance: the measured boundary discontinuity is ~1–2 grey levels, invisible at 1:1 and at 8× amplified inspection.
+
+## Risks / Trade-offs
+
+- **Community aggregate cost** → One bounded year scan; percentile only for cohorts ≥ 20 and wrapped in `try/catch`; aggregate returns even when percentile fails. If it becomes slow, split it into a second cached endpoint later.
+- **Historical storyline switches** → The offset is current, not historical; start-of-year position is approximate when an offset changed mid-year. Document the limitation; do not add an offset history table in this change.
+- **Per-card Canvas drift** → Card renderer and share renderer share one descriptor; share images are 9:16 and mirror the visible card. A visual Playwright check covers the primary cards.
+- **iOS share gesture timing** → Prepare the canvas synchronously from already-loaded data, then call `navigator.share` inside the click handler; if preparation requires awaits, keep them short and test on a real device. Download fallback always works.
+- **Generated art fallbacks** → The layout must still read with CSS-only texture and placeholders if the generated cover, share extension, parchment, seal, or walker is missing. The mockups include the approved picks and keep the fallbacks.
+- **Year boundary in January** → The resolver explicitly uses the previous year in January; tests pin it so the New Year’s Day experience is not an empty current-year page.
+- **Copy honesty** → `progress` is one row per day, so the UI says “days on the road” and “average per active day”, never “walks logged”.
+
+## Migration Plan
+
+1. Build and approve the HTML mockups (first work). No code changes.
+2. Add the token variables to `main.css`; add `year-in-review.css`; add the minimal layout option and the new page renderer/routes.
+3. Add the API handler + types + tests; verify against seeded storylines, offsets, badges, parties, journals, encounters, campaigns, and community data.
+4. Build the island, card renderers, navigation, empty/error states, and summary view.
+5. Add the share utility and per-card/summary share buttons; test native share and download on mobile.
+6. Add the Stats tab link and the journey banner; test the seasonal window and dismissal key.
+7. Remove the old wrapped handler, island, utility, CSS, tests, and global stylesheet link.
+8. Run Jest, Vitest, Playwright, lint, and `npm run check`; verify asset counts and versioning.
+9. Deploy; verify the route, Stats entry, banner, and share flow in production.
+
+No database migration. No new dependency. Rollback is a Worker version rollback.
+
+## Open Questions
+
+- Share extension approved: `two95-s271828`, the two-pass Juggernaut XI extension, is integrated into the title poster; the final 1152×2048 `book-cover-share.webp` and the clean 512×512 RGBA `wax-seal.webp` cutout are complete.
+- The Year in Art grouping/primary set is approved; the implementation-time readability check remains.

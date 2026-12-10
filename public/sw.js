@@ -2,19 +2,19 @@
 // not the generated file.
 // CACHE_NAME hashes the precache list plus this template; SWR_CACHE_VERSION
 // hashes the SWR endpoint list plus this template.
-const CACHE_NAME = 'walk-to-mordor-56e0443269bb';
+const CACHE_NAME = 'walk-to-mordor-679e59b3f21f';
 // Filled by scripts/generate-sw.js with the versioned shell URL list.
 const urlsToCache = [
-  '/css/main.css?v=1468307260ea',
+  '/css/main.css?v=0732a4d0d780',
   '/js/main.js?v=9f8dd4f5bc63',
-  '/js/client/islands.js?v=80fb3c804ee1',
+  '/js/client/islands.js?v=e360ce236a32',
   '/js/client/islands.css?v=50bd28f07a0d',
   '/manifest.json?v=5e3d974799f8'
 ];
 
 // SWR (Stale-While-Revalidate) API caching
 const SWR_CACHE_NAME = 'walk-to-mordor-api-swr';
-const SWR_CACHE_VERSION = '6c339bebc0d7';
+const SWR_CACHE_VERSION = 'a3bfc4c132ed';
 const SWR_VERSION_CACHE_NAME = 'walk-to-mordor-swr-version';
 const SWR_TTL_MS = 300000; // 5 minutes
 
@@ -529,7 +529,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Runtime version maps: network-first with the cached copy as offline fallback.
+  // Runtime version maps: network-first, falling back to the cached copy offline.
   // Carved out before HTML and cache-first static handling so /img/ JSON is
   // never swallowed by the generic asset path.
   if (isRuntimeMapPath(requestUrl.pathname)) {

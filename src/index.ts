@@ -64,6 +64,7 @@ import { renderPartyManagePage } from "./renderPartyManagePage";
 import { renderPartyJoinPage } from "./renderPartyJoinPage";
 import { renderFriendsPage } from "./renderFriendsPage";
 import { renderStatsPage } from "./renderStatsPage";
+import { renderYearInReviewPage, renderYearInReviewSummaryPage } from "./renderYearInReviewPage";
 import { renderEventsPage } from "./renderEventsPage";
 import { renderFriendAddPage } from "./renderFriendAddPage";
 import { renderFriendProfilePage } from "./renderFriendProfilePage";
@@ -116,7 +117,8 @@ import { renderAdminUsersPage } from "./renderAdminUsersPage";
 import { renderAdminMetricsPage } from "./renderAdminMetricsPage";
 import { renderAdminStorylinesPage } from "./renderAdminStorylinesPage";
 import { createDbClient, type DbClient } from './db';
-import { handleWeeklyStats, handleHeatmap, handleWrappedStats } from './stats-handlers';
+import { handleWeeklyStats, handleHeatmap } from './stats-handlers';
+import { handleYearInReview } from './year-in-review-handlers';
 import {
   handlePushSubscribe,
   handlePushUnsubscribe,
@@ -250,6 +252,9 @@ app.get('/friends/add/:friendCode', (c) => c.html(renderFriendAddPage()));
 app.get('/friends/:id', (c) => c.html(renderFriendProfilePage()));
 app.get('/stats', (c) => c.html(renderStatsPage()));
 
+app.get('/year-in-review', (c) => c.html(renderYearInReviewPage()));
+app.get('/year-in-review/summary', (c) => c.html(renderYearInReviewSummaryPage()));
+
 app.get('/events', (c) => c.html(renderEventsPage()));
 
 app.get('/party', (c) => c.html(renderPartyListPage()));
@@ -376,8 +381,8 @@ app.get('/api/stats/weekly', authGuard, (c) =>
   handleWeeklyStats(c.req.raw, c.get('db'), c.env.ALLOW_TEST_AUTH));
 app.get('/api/stats/heatmap', authGuard, (c) =>
   handleHeatmap(c.req.raw, c.get('db'), c.env.ALLOW_TEST_AUTH));
-app.get('/api/stats/wrapped', authGuard, (c) =>
-  handleWrappedStats(c.req.raw, c.get('db'), c.env.ALLOW_TEST_AUTH));
+app.get('/api/year-in-review', authGuard, (c) =>
+  handleYearInReview(c.req.raw, c.get('db'), c.env.ALLOW_TEST_AUTH));
 app.get('/api/total-distance', authGuard, async (c) => {
   try {
     const distance = await calculateUserStorylineDistance(c.get('db'), c.get('userId')!);

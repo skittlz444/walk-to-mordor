@@ -77,6 +77,64 @@
   --shadow-light: rgba(0, 0, 0, 0.1);
   --status-warning-bg: rgba(255, 107, 107, 0.1);
   --status-success-bg: rgba(81, 207, 102, 0.1);
+
+  /* Year in Review — "The Red Book" theme (design D9).
+   * Consumed only by public/css/year-in-review.css; never reference these
+   * outside the .yir subtree. Alpha variants are derived with color-mix()
+   * so the stylesheet needs no raw colour literals. */
+  --yir-bg: #0a0908;
+  --yir-bg-warm: #14100c;
+  --yir-parchment: #efe2c4;
+  --yir-parchment-deep: #e3d0a8;
+  --yir-ink: #2b1d12;
+  --yir-gold: #d4af37;
+  --yir-gold-bright: #f2d675;
+  --yir-red: #8b1e1e;
+  --yir-red-deep: #7a1f1f;
+  --yir-text: #f5efe2;
+  --yir-text-muted: #a89a80;
+  --yir-line: rgba(212, 175, 55, 0.28);
+  --yir-line-soft: rgba(212, 175, 55, 0.14);
+  --yir-shadow: rgba(0, 0, 0, 0.55);
+  --yir-parchment-ink: #5b4024;
+  --yir-parchment-muted: #7a5b38;
+  --yir-parchment-accent: #7a4b1e;
+  --yir-parchment-edge: #d4bb8b;
+  --yir-parchment-line: rgba(139, 90, 43, 0.35);
+  --yir-parchment-line-soft: rgba(139, 90, 43, 0.2);
+  --yir-card-top: #18130d;
+  --yir-card-bottom: #0d0a07;
+  --yir-gold-ink: #1a1208;
+  --yir-brown: #8b5a2b;
+  --yir-brown-bright: #b07a3c;
+  --yir-brown-deep: #4a2e18;
+  --yir-badge-well: #1b150f;
+  --yir-sunrise-mid: #241a0f;
+  --yir-sunrise-low: #6b4c20;
+  --yir-avatar-green: #4a5d3a;
+  --yir-avatar-green-deep: #26301c;
+  --yir-avatar-plum: #5b4a6e;
+  --yir-avatar-plum-deep: #2c2238;
+  --yir-avatar-rust: #7a3a3a;
+  --yir-avatar-rust-deep: #3a1717;
+
+  /* Typography and sizing for the experience, approved at the 390px mockup. */
+  --yir-display: "EB Garamond", Georgia, "Times New Roman", serif;
+  --yir-book: "EB Garamond", Georgia, "Times New Roman", serif;
+  --yir-body: "EB Garamond", Georgia, "Times New Roman", serif;
+  --yir-hero: 56px;
+  --yir-title: 32px;
+  --yir-card-title: 20px;
+  --yir-body-size: 16px;
+  --yir-card-body-size: 14px;
+  --yir-eyebrow-size: 10px;
+  --yir-eyebrow-tracking: 0.2em;
+  --yir-small: 12px;
+  --yir-line-height: 1.55;
+  --yir-card-max: 420px;
+  --yir-card-radius: 24px;
+  --yir-card-pad: 24px;
+  --yir-control: 44px;
 }
 
 /* General application layout */
