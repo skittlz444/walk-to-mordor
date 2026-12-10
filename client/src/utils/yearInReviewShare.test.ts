@@ -46,9 +46,14 @@ describe('canvasToBlob', () => {
 });
 
 describe('posterFileName', () => {
-  it('names the file after the card', () => {
+  it('names the file after the card and its chapter year', () => {
+    expect(posterFileName(descriptor({ year: 2026 }))).toBe('the-red-book-road-2026.png');
+    expect(posterFileName(descriptor({ id: 'summary', year: 2026 })))
+      .toBe('the-red-book-summary-2026.png');
+  });
+
+  it('omits the year when the descriptor does not carry one', () => {
     expect(posterFileName(descriptor())).toBe('the-red-book-road.png');
-    expect(posterFileName(descriptor({ id: 'summary' }))).toBe('the-red-book-summary.png');
   });
 });
 

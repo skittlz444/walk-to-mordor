@@ -8,10 +8,12 @@
  * Because the clone keeps the card's own markup and CSS, the poster and the
  * in-app card cannot drift.
  *
- * The clone is laid out at 390×693.333 (9:16). Both the layout width and the
- * 1080/390 scale are fixed so the poster is deterministic regardless of the
- * viewport that produced it; the Playwright share spec asserts the card has no
- * overflow at that size.
+ * The clone is laid out at 390×693.333 (9:16). The SVG that wraps it is built at
+ * the page's current viewport width (and 16:9 height), because an SVG image's
+ * viewport is the media context its inlined `@media` rules evaluate against: a
+ * fixed 1080px SVG would always resolve `min-width: 768px` and hand phones the
+ * desktop card. The Playwright share spec asserts the card has no overflow at
+ * that size in the page's own media context.
  */
 import { assetUrl } from './assetUrl';
 import { canvasToBlob } from './yearInReviewShare';
@@ -38,7 +40,24 @@ const SVG_IMAGE_TIMEOUT_MS = 15000;
 function escapeXml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;');
+    .replace(/</g, '&lt;')
+    // Also escape `>`: a literal `]]>` in the inline stylesheet would end the
+    // SVG parser's CDATA-like text handling early.
+    .replace(/>/g, '&gt;');
+}
+
+/**
+ * Width of the page viewport that is about to be rasterised.
+ *
+ * The SVG's `width`/`height` attributes (not the 390px card) are the media
+ * context for the inlined CSS, so this is what makes `@media` rules in the
+ * poster match the rules in the card on screen.
+ */
+export function posterViewportWidth(): number {
+  if (typeof document === 'undefined') return CARD_WIDTH;
+  const viewport = typeof window === 'undefined' ? 0 : window.innerWidth;
+  const width = document.documentElement?.clientWidth || viewport;
+  return width > 0 ? width : CARD_WIDTH;
 }
 
 function blobToDataUri(blob: Blob): Promise<string> {
@@ -192,18 +211,34 @@ export async function inlineElementAssets(root: ParentNode): Promise<void> {
   await Promise.all(tasks);
 }
 
-/** Serialize the framed card into a standalone SVG document string. */
-export function serializeCardSvg(frame: HTMLElement, css: string): string {
+/**
+ * Serialize the framed card into a standalone SVG document string.
+ *
+ * The root SVG is the raster's media context, so it is sized to the page
+ * viewport rather than the poster canvas. The card itself stays 390×693.333 and
+ * is scaled up to fill that viewport; the canvas then draws the whole SVG at
+ * 1080×1920.
+ */
+export function serializeCardSvg(
+  frame: HTMLElement,
+  css: string,
+  viewportWidth: number = posterViewportWidth(),
+): string {
   const serialized = new XMLSerializer().serializeToString(frame);
+  const svgWidth = viewportWidth;
+  const svgHeight = (svgWidth * POSTER_HEIGHT) / POSTER_WIDTH;
+  const scale = svgWidth / CARD_WIDTH;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${POSTER_WIDTH}" height="${POSTER_HEIGHT}"`,
-    ` viewBox="0 0 ${CARD_WIDTH} ${CARD_HEIGHT}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${svgWidth}" height="${svgHeight}"`,
+    ` viewBox="0 0 ${svgWidth} ${svgHeight}">`,
+    `<g transform="scale(${scale})">`,
     `<foreignObject x="0" y="0" width="${CARD_WIDTH}" height="${CARD_HEIGHT}">`,
     '<div xmlns="http://www.w3.org/1999/xhtml">',
     `<style type="text/css">${escapeXml(css)}</style>`,
     serialized,
     '</div>',
     '</foreignObject>',
+    '</g>',
     '</svg>',
   ].join('');
 }

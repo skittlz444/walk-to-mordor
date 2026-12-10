@@ -238,11 +238,11 @@ interface CommunitySummary {
 ### D8. Sharing: per-card and summary
 
 - `client/src/utils/cardPoster.ts` rasterises the visible card; `client/src/utils/yearInReviewShare.ts` owns share/download orchestration.
-- **One mechanism:** the poster is the card DOM, not a second layout. `captureCardPoster(cardEl)` deep-clones the active `.yir-card`, removes `.yir-share`, inserts `<span class="yir-poster-url">wtm.haydencarson.com</span>` into `.yir-card-topline`, and rasterises the clone at 390×693.333 (9:16) inside a 1080×1920 canvas.
+- **One mechanism:** the poster is the card DOM, not a second layout. `captureCardPoster(cardEl)` deep-clones the active `.yir-card`, removes `.yir-share`, inserts `<span class="yir-poster-url">wtm.haydencarson.com</span>` into `.yir-card-topline`, and rasterises the clone at 390×693.333 (9:16) inside a 1080×1920 canvas. The wrapping SVG is built at the page viewport width (16:9 height) and scales the card to fill it, so the inlined `@media` rules resolve exactly as they do for the card on screen; a fixed 1080px SVG would always take the `min-width: 768px` desktop branch on phones.
 - **Title, story cards, and The Year, Bound:** all use the same clone-and-raster path. The title card keeps its cover and wax seal; the summary keeps its six metrics, badges, strongest month, and verse because they are already in its DOM.
 - **No canvas approximations:** the old canvas visual renderers (bar chart, treasures, community, fellowship, quote, stats, summary, map) are removed. If a card changes, its poster changes with it.
 - **Assets:** fetch and inline both stylesheets (including `@font-face` WOFF2 and the parchment textures), every `img[src]`, and every SVG `<image href>` route-map tile as data URIs before serializing. `font-display: swap` is disabled in the captured CSS so the raster never uses the fallback face. All card images are same-origin.
-- **Poster fit:** the 390×693.333 card frame must not scroll. The Playwright share test clones each target into that frame, asserts `scrollHeight <= clientHeight`, and then downloads the real 1080×1920 poster.
+- **Poster fit:** the 390×693.333 card frame must not scroll. The Playwright share test clones each target into that frame in the page's own viewport (the same media context the SVG is built in), asserts `scrollHeight <= clientHeight`, and then downloads the real 1080×1920 poster.
 - **Square corners:** the card's square surfaces are preserved by the DOM clone; no canvas clipping or rounded-rect approximation is drawn.
 - **Poster URL:** the small `wtm.haydencarson.com` label uses `--yir-parchment-muted`, 11 px, normal case, and the same trailing top-line slot as the share control. It is the only difference between the card and its poster.
 - **Native share:** if `navigator.canShare?.({ files: [file] })` and `navigator.share` exist, share the file; otherwise download via an object URL. Show an inline `role="status"` result, including a retry on raster failure.
@@ -338,12 +338,12 @@ interface CommunitySummary {
 
 The approved picks are integrated in the mockups and the final WebPs, ornament SVGs, and seal cutout are produced; `artwork-plan.md` records the results. The experience must still render with the CSS fallbacks when an asset is missing.
 
-The title share uses a two-pass 9:16 vertical extension of the same `book-cover` landscape (SDXL Juggernaut XL Inpainting XI; top shelf pass, bottom desk pass; the book region is composited back unchanged after each pass), so the same book appears in the title card and the share poster. It never generates a second book.
+The title share originally used a two-pass 9:16 vertical extension of the same `book-cover` landscape (SDXL Juggernaut XL Inpainting XI; top shelf pass, bottom desk pass; the book region is composited back unchanged after each pass) for a canvas-drawn poster. That poster path is retired — the title poster now rasterises the title card, which uses `book-cover` — and the extension asset `book-cover-share.webp` is deleted. The history stays in `artwork-plan.md` and `inpaint-research.md`; do not reintroduce a second book asset.
 
 | Slot | Suggested output | Used by | Fallback |
 |---|---|---|---|
 | `book-cover` | `public/img/year-in-review/book-cover.webp`, 2048×1152 | Title card | CSS leather gradient + gold border |
-| `book-cover-share` | `public/img/year-in-review/book-cover-share.webp`, 1152×2048 | Title share poster | Two-pass vertical extension of `book-cover` (Juggernaut XI); CSS leather gradient + gold border |
+| ~~`book-cover-share`~~ (retired) | ~~`public/img/year-in-review/book-cover-share.webp`, 1152×2048~~ | No longer used: the title share poster rasterises the title card, which uses `book-cover` | Historical: approved two-pass vertical extension of `book-cover` (Juggernaut XI) for the retired canvas title poster; file deleted, history in `artwork-plan.md` / `inpaint-research.md` |
 | `parchment` | `public/img/year-in-review/parchment.webp` (A), `parchment-b.webp` (B), 1024×1024 seamless to visual tolerance each | Title, Words, Summary, share posters; A/B alternate by surface | CSS parchment gradient + inline SVG noise |
 | `wax-seal` | `public/img/year-in-review/wax-seal.webp`, 512×512 | Title, closing | CSS red disc + ring glyph |
 | `map-fragment` | `public/img/year-in-review/map-fragment.webp`, 1600×900 | Road card, Road share | Cropped from existing map tiles (no generation); dark gradient overlay |
@@ -380,5 +380,5 @@ No database migration. No new dependency. Rollback is a Worker version rollback.
 
 ## Open Questions
 
-- Share extension approved: `two95-s271828`, the two-pass Juggernaut XI extension, is integrated into the title poster; the final 1152×2048 `book-cover-share.webp` and the clean 512×512 RGBA `wax-seal.webp` cutout are complete.
+- Share extension (historical): `two95-s271828`, the two-pass Juggernaut XI extension, was integrated into the canvas title poster; that poster path is retired and `book-cover-share.webp` is deleted. The clean 512×512 RGBA `wax-seal.webp` cutout is still in use.
 - The Year in Art grouping/primary set is approved; the implementation-time readability check remains.

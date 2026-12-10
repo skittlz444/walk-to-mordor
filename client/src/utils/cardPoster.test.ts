@@ -9,6 +9,7 @@ import {
   captureCardPoster,
   inlineCssAssets,
   inlineElementAssets,
+  posterViewportWidth,
   prepareCardClone,
   serializeCardSvg,
 } from './cardPoster';
@@ -167,23 +168,44 @@ describe('inlineElementAssets', () => {
 });
 
 describe('serializeCardSvg', () => {
-  it('wraps the framed card in a 1080 × 1920 foreignObject with the CSS inline', () => {
+  it('builds the SVG at the page viewport so media queries match the card on screen', () => {
     const frame = prepareCardClone(makeCard());
-    const svg = serializeCardSvg(frame, '.yir-card { color: #2b1d12; }');
+    const viewportWidth = 1440;
+    const svg = serializeCardSvg(frame, '.yir-card { color: #2b1d12; }', viewportWidth);
 
-    expect(svg).toContain('width="1080" height="1920"');
-    expect(svg).toContain('viewBox="0 0 390 693.333');
-    expect(svg).toContain('<foreignObject x="0" y="0" width="390"');
+    // 16:9 at the page viewport, not the fixed 1080 × 1920 canvas.
+    const svgHeight = (viewportWidth * POSTER_HEIGHT) / POSTER_WIDTH;
+    expect(svg).toContain(`width="${viewportWidth}" height="${svgHeight}"`);
+    expect(svg).toContain(`viewBox="0 0 ${viewportWidth} ${svgHeight}"`);
+    // The card keeps its own 390-wide layout and is scaled to fill the viewport.
+    expect(svg).toContain(`<g transform="scale(${viewportWidth / CARD_WIDTH})">`);
+    expect(svg).toContain('<foreignObject x="0" y="0" width="390" height="693.333');
     expect(svg).toContain('.yir-card { color: #2b1d12; }');
     expect(svg).toContain(POSTER_URL);
     expect(svg).toContain('xmlns="http://www.w3.org/1999/xhtml"');
+  });
+
+  it('defaults the media context to the current viewport width', () => {
+    const svg = serializeCardSvg(prepareCardClone(makeCard()), '');
+    const viewportWidth = posterViewportWidth();
+    const svgHeight = (viewportWidth * POSTER_HEIGHT) / POSTER_WIDTH;
+
+    expect(viewportWidth).toBeGreaterThan(0);
+    expect(svg).toContain(`width="${viewportWidth}" height="${svgHeight}"`);
+    expect(svg).toContain(`viewBox="0 0 ${viewportWidth} ${svgHeight}"`);
   });
 
   it('escapes XML-significant characters in the stylesheet', () => {
     const frame = prepareCardClone(makeCard());
     const svg = serializeCardSvg(frame, '.a > .b { content: "&"; }');
 
-    expect(svg).toContain('.a > .b { content: "&amp;"; }');
+    expect(svg).toContain('.a &gt; .b { content: "&amp;"; }');
+  });
+
+  it('escapes `]]>` so it cannot close the stylesheet text early', () => {
+    const svg = serializeCardSvg(prepareCardClone(makeCard()), '.a { content: "]]>"; }');
+
+    expect(svg).toContain('.a { content: "]]&gt;"; }');
   });
 });
 
@@ -240,6 +262,8 @@ describe('captureCardPoster', () => {
     // The card SVG is a data URL so Chromium keeps the canvas origin-clean.
     expect(FakeImage.sources[0]).toMatch(/^data:image\/svg\+xml;base64,/);
     const markup = Buffer.from(FakeImage.sources[0].split(',')[1], 'base64').toString('utf8');
+    // The raster is built in the page's media context, not a fixed 1080px one.
+    expect(markup).toContain(`width="${posterViewportWidth()}"`);
     expect(markup).toContain('<foreignObject');
     expect(markup).toContain(POSTER_URL);
     expect(markup).toContain('data:font/woff2');

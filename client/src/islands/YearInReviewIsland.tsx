@@ -201,7 +201,7 @@ function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
 
     setShareStatus({ pageId: page.id, kind: 'busy', message: SHARE_MESSAGES.busy });
     try {
-      const result = await shareYearInReviewPoster(page.share, {
+      const result = await shareYearInReviewPoster({ ...page.share, year }, {
         renderBlob: () => captureCardPoster(cardEl),
       });
       setShareStatus({
@@ -217,7 +217,7 @@ function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
         message: 'The page could not be prepared. Try again.',
       });
     }
-  }, []);
+  }, [year]);
 
   function handleKeyDown(event: KeyboardEvent) {
     switch (event.key) {

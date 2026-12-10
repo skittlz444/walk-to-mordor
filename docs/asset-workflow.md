@@ -139,7 +139,7 @@ The Red Book year-in-review surfaces use a fixed decorative set under `public/im
 | Path | Size | Format / budget | Provenance |
 |---|---|---|---|
 | `year-in-review/book-cover.webp` | 2048×1152 | WebP q90, < 1 MB | Approved FLUX.3 render (seed 141421), 2× Lanczos + light unsharp |
-| `year-in-review/book-cover-share.webp` | 1152×2048 | WebP q90, < 1 MB | Approved two-pass Juggernaut XL Inpainting XI extension (`two95-s271828`) |
+| ~~`year-in-review/book-cover-share.webp`~~ (retired, deleted) | ~~1152×2048~~ | — | Was the canvas title-poster extension (`two95-s271828`); the poster now rasterises the title card, so the file was removed. History: `openspec/changes/red-book-year-in-review/artwork-plan.md` |
 | `year-in-review/parchment.webp` | 1024×1024 | WebP q90, < 400 KB | Approved render seed 161803 (variant A) |
 | `year-in-review/parchment-b.webp` | 1024×1024 | WebP q90, < 400 KB | Approved render seed 314159 (variant B) |
 | `year-in-review/wax-seal.webp` | 512×512 RGBA | WebP q90, < 120 KB | Approved render seed 112358, trimmed, de-fringed alpha |

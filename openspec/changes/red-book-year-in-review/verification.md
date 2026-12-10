@@ -3,6 +3,58 @@
 Captured 2026-12-09 against the implemented tree (stage 9), then re-verified
 2026-12-10 after the owner's second UX review (round 5).
 
+## Round 4b — DOM-capture review (poster media context)
+
+Captured 2026-12-10 on `feat/red-book-year-in-review`.
+
+The review checked whether the DOM-capture poster really is the card the reader
+sees. It was not, on phones: the SVG root was serialized at `width="1080"`, and
+an SVG image's viewport (not the 390px card inside it) is the media context for
+inlined `@media` rules. Every device therefore resolved `min-width: 768px` and
+got the desktop layout.
+
+| Item | Change | Evidence |
+|---|---|---|
+| Posters used the desktop layout on phones | `serializeCardSvg` now builds the SVG at `posterViewportWidth()` (16:9 height), keeps the `foreignObject` at 390×693.333 and scales it by `viewportWidth / 390`; `viewBox` follows the viewport and the canvas still draws 1080×1920. The inlined `@media` rules now resolve exactly as they do for the card on screen. | CARD `builds the SVG at the page viewport…`, `defaults the media context to the current viewport width`; PWS posters differ across the Chromium and Mobile Chrome projects |
+| Fit gate measured a different context | The Playwright fit gate already cloned the card into the page viewport, so it now matches the raster; added the unit assertion that the SVG width equals the viewport width and kept `scrollHeight <= clientHeight`. | CARD unit tests above; PWS `measureCardFit` unchanged |
+| Textless posters could pass | `assertPoster` now counts ink pixels (luminance < 90) and requires > 2000, on top of the size/variance checks; a parchment-only poster fails. | PWS `assertPoster` |
+| Retired 9:16 cover asset | Deleted `public/img/year-in-review/book-cover-share.webp` (nothing referenced it since the title poster became a card raster) and regenerated `public/img/image-versions.json` / `image-manifest.json`. `design.md` and `docs/asset-workflow.md` mark the slot retired/historical. | `npm run check:assets`, `check:assets:versions`, `check:assets:refs`, `check:image-manifest`; no `/img` reference remains |
+| Download name dropped the year | `YearInReviewShareDescriptor` carries an optional `year`, the island passes the resolved chapter year, and the file is `the-red-book-<id>-<year>.png`. | SHARE `posterFileName`; ISL `captures the active card element…`; PWS download suggested name |
+
+Poster observations at the two requested viewports: the 390px Summary poster is
+packed (`justify-content: normal`, verse directly under the badges, empty lower
+parchment); the 1440px poster spreads (`space-between`: hero, metrics, badges and
+strongest month distributed down the height) and matches the respective in-app
+card. Poster hashes at the four Playwright projects are all distinct; Chromium
+and Mobile Chrome are no longer byte-identical. The Summary badge discs stay
+46 px at both widths because `.yir-summary-badges .yir-badge-disc` overrides the
+desktop 96 px rule; the layout difference is the summary flex distribution.
+
+### Browser notes
+
+- **Safari/iOS is untested (risk, no code change).** There is no local Safari
+  project. Safari historically has stricter `<foreignObject>` rasterisation and
+  may fail to paint a `data:image/svg+xml` document containing one, and the async
+  rasterisation can outlive the transient user activation granted by the share
+  tap, so `navigator.share()` may reject. The island surfaces that as the
+  retryable share error and the download fallback still works; verify on a real
+  iOS device before relying on native poster sharing there.
+- **The “Mobile Firefox” Playwright project uses the Desktop Firefox device**, so
+  it exercises the mobile *viewport* (390px) but not a mobile Firefox engine
+  profile. Mobile-Firefox coverage is viewport-only.
+
+### Commands
+
+| Command | Result |
+|---|---|
+| `npm run test:client` | 72 files, 1099 tests passed |
+| `npm test` | 80 suites, 1942 tests passed |
+| `npx playwright test tests/ui/year-in-review.spec.js tests/ui/year-in-review-flow.spec.js` | 40 passed, 12 skipped, 0 failed (all four projects) |
+| `npm run lint` | 0 errors, 12 pre-existing warnings |
+| `npm run check` | `tsc` + `wrangler deploy --dry-run` pass |
+| `npm run check:assets`, `check:assets:versions`, `check:assets:refs`, `check:image-manifest`, `check:service-worker` | pass |
+| `npx openspec validate red-book-year-in-review --strict` | valid |
+
 ## Round 4 — owner UX review (share posters are the card)
 
 Captured 2026-12-10 on `feat/red-book-year-in-review`.

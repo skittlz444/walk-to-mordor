@@ -13,6 +13,8 @@
 export interface YearInReviewShareDescriptor {
   id: string;
   title: string;
+  /** Chapter year; included in the download filename when known. */
+  year?: number;
 }
 
 export interface ShareYearInReviewOptions {
@@ -38,7 +40,8 @@ export function canvasToBlob(canvas: HTMLCanvasElement, type = 'image/png'): Pro
 }
 
 export function posterFileName(descriptor: YearInReviewShareDescriptor): string {
-  return `the-red-book-${descriptor.id}.png`;
+  const year = descriptor.year === undefined ? '' : `-${descriptor.year}`;
+  return `the-red-book-${descriptor.id}${year}.png`;
 }
 
 export type YearInReviewShareOutcome = 'shared' | 'downloaded' | 'cancelled';

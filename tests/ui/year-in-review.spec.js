@@ -55,6 +55,20 @@ async function assertPoster(filePath) {
   const variance = sumSquares / samples - mean * mean;
   expect(max - min).toBeGreaterThan(12);
   expect(variance).toBeGreaterThan(100);
+
+  // A parchment-only poster passes the size/variance checks, so count ink
+  // pixels (luminance below 90) and require a meaningful amount of dark copy.
+  let ink = 0;
+  for (let index = 0; index < data.length; index += info.channels) {
+    const red = data[index];
+    const green = info.channels > 1 ? data[index + 1] : red;
+    const blue = info.channels > 2 ? data[index + 2] : red;
+    if (0.2126 * red + 0.7152 * green + 0.0722 * blue < 90) ink += 1;
+  }
+  expect(
+    ink,
+    `${path.basename(filePath)} has almost no ink pixels (${ink}); the poster looks textless`,
+  ).toBeGreaterThan(2000);
 }
 
 /** The copy currently visible on the active card. */

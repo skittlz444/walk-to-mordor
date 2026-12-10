@@ -260,6 +260,7 @@ describe('summary deep link', () => {
     expect(shareMock.mock.calls[0][0]).toEqual({
       id: 'summary',
       title: 'The Year, Bound',
+      year: 2026,
     });
   });
 
@@ -1071,6 +1072,8 @@ describe('per-page sharing', () => {
     const activeCard = container.querySelector('.yir-slide--active .yir-card');
     expect(activeCard).toBeTruthy();
     expect(captureMock.mock.calls[0][0]).toBe(activeCard);
+    // The chapter year travels with the descriptor so the file name can carry it.
+    expect(shareMock.mock.calls[0][0]).toMatchObject({ id: 'where-began', year: 2026 });
   });
 
   it('gives every story card a share descriptor with its own id and a title', () => {
