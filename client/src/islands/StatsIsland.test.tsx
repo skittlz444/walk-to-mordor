@@ -17,10 +17,6 @@ vi.mock('../components/HeatmapCalendar', () => ({
   HeatmapCalendar: () => <div data-testid="heatmap-calendar">Heatmap</div>,
 }));
 
-vi.mock('./WrappedIsland', () => ({
-  WrappedIsland: () => <div data-testid="wrapped-island">Wrapped</div>,
-}));
-
 describe('StatsIsland', () => {
   beforeEach(() => {
     resetAppStore();
@@ -45,38 +41,30 @@ describe('StatsIsland', () => {
     expect(queryByTestId('heatmap-calendar')).toBeNull();
   });
 
-  it('does not show Year in Review tab for non-admin users', () => {
+  it('shows the Year in Review entry to non-admin users', () => {
     isAdmin.value = false;
-
-    const { queryByTestId } = render(<StatsIsland />);
-    expect(queryByTestId('wrapped-tab')).toBeNull();
-  });
-
-  it('shows Year in Review tab for admin users', () => {
-    isAdmin.value = true;
 
     const { getByTestId } = render(<StatsIsland />);
-    expect(getByTestId('wrapped-tab')).toBeTruthy();
+    const link = getByTestId('year-in-review-link');
+
+    expect(link.textContent).toBe('Year in Review');
+    expect(link.getAttribute('href')).toBe('/year-in-review');
   });
 
-  it('renders wrapped island when admin clicks Year in Review tab', () => {
-    isAdmin.value = true;
+  it('switches to the heatmap tab', () => {
+    const { getByText, getByTestId, queryByTestId } = render(<StatsIsland />);
 
-    const { getByTestId, queryByTestId } = render(<StatsIsland />);
-    fireEvent.click(getByTestId('wrapped-tab'));
+    fireEvent.click(getByText('Heatmap'));
 
-    // After clicking the tab, the wrapped island should render
-    expect(queryByTestId('wrapped-island')).toBeTruthy();
+    expect(getByTestId('heatmap-calendar')).toBeTruthy();
+    expect(queryByTestId('palantir-modal')).toBeNull();
   });
 
-  it('does not render wrapped island for non-admin even if hash is #wrapped', () => {
-    isAdmin.value = false;
+  it('ignores the retired #wrapped hash and keeps the palantir tab', () => {
     window.location.hash = '#wrapped';
 
-    const { getByTestId, queryByTestId } = render(<StatsIsland />);
-    // The wrapped tab shouldn't exist for non-admins
-    expect(queryByTestId('wrapped-tab')).toBeNull();
-    expect(queryByTestId('wrapped-island')).toBeNull();
+    const { getByTestId } = render(<StatsIsland />);
+
     expect(getByTestId('palantir-modal')).toBeTruthy();
   });
 });

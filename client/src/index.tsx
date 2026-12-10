@@ -35,6 +35,8 @@ import { PushPermissionIsland } from './islands/PushPermissionIsland';
 import { PwaInstallBanner } from './islands/PwaInstallBanner';
 import { PalantirIsland } from './islands/PalantirIsland';
 import { StatsIsland } from './islands/StatsIsland';
+import { YearInReviewBannerIsland } from './islands/YearInReviewBannerIsland';
+import { YearInReviewIsland } from './islands/YearInReviewIsland';
 import * as partyStore from './stores/partyStore';
 import { initializeAppStore } from './stores/appStore';
 import { loadAssetVersions } from './utils/assetUrl';
@@ -68,6 +70,8 @@ const autoHydratedIslands = {
   PushNudgeBanner,
   PwaInstallBanner,
   StatsIsland,
+  YearInReviewBannerIsland,
+  YearInReviewIsland,
   PartyDetailIsland,
   PartyListIsland,
   PartyManageIsland,

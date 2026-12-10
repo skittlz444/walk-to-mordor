@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Avatar } from '../components/Avatar';
+import { isYearInReviewSeason, resolveSeasonYear } from '../utils/yearInReview';
 
 interface SessionData {
   isAdmin?: boolean;
@@ -151,6 +152,13 @@ export function DrawerIsland() {
     setIsOpen(false);
   }
 
+  // Seasonal own nav item: December–January only, so a reader who dismissed the
+  // banner can still find the Red Book. Out of season the experience stays under
+  // Stats, which is always linked. The year rule is shared with the banner and
+  // the experience (design D2/D12).
+  const isSeason = isYearInReviewSeason();
+  const seasonYear = resolveSeasonYear();
+
   return (
     <>
       <button
@@ -194,6 +202,16 @@ export function DrawerIsland() {
             Friends
             {pendingFriendsCount > 0 && <span className="drawer-badge">{pendingFriendsCount}</span>}
           </a>
+          {isSeason && (
+            <a
+              className="drawer-link"
+              href={`/year-in-review?year=${seasonYear}`}
+              onClick={closeDrawer}
+              aria-label={`Year in Review ${seasonYear}`}
+            >
+              Year in Review
+            </a>
+          )}
           <a className="drawer-link" href="/stats" onClick={closeDrawer}>Stats</a>
           {isAdmin && <a className="drawer-link" href="/admin" onClick={closeDrawer}>Admin</a>}
           <a className="drawer-link drawer-profile" href="/profile" onClick={closeDrawer}>Profile</a>

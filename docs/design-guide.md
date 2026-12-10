@@ -5,7 +5,7 @@ description: Visual design system, CSS theming, UX patterns, and interaction con
 
 # Design Guide
 
-*Last updated: 2026-11-03*
+*Last updated: 2026-12-10*
 
 ## Design Philosophy
 
@@ -32,7 +32,7 @@ description: Visual design system, CSS theming, UX patterns, and interaction con
 
 | File | Owns |
 |---|---|
-| `public/css/main.css` | Variable definitions, stylesheet imports, base layout |
+| `public/css/main.css` | Variable definitions, base layout, shared tokens |
 | `public/css/calendar.css` | Calendar component |
 | `public/css/progress.css` | Progress tracking and modals |
 | `public/css/goals.css` | Goals display and interactions |
@@ -43,10 +43,12 @@ description: Visual design system, CSS theming, UX patterns, and interaction con
 | `public/css/friends.css` | Friends feature |
 | `public/css/badge-display.css` | Earned badge grid (profile and friend profile) |
 | `public/css/badge-award.css` | Badge award modal (global) |
+| `public/css/year-in-review.css` | Year in Review / The Red Book experience (`.yir` subtree), including the seasonal banner |
 
 - Each domain stylesheet owns its component styles. Do not put calendar styles in `main.css`.
-- `main.css` imports all domain stylesheets and defines variables + base layout only.
-- New features get their own stylesheet added to `main.css` imports.
+- `main.css` defines variables, base layout, and shared tokens only — it has no `@import`.
+- Base domain sheets are linked in cascade order by `BASE_STYLESHEETS` in `src/renderLayout.ts` (`calendar`, `progress`, `goals`, `profile`, `palantir`, then `main`, `drawer`, `badge-award`).
+- New features get their own stylesheet added to the page renderer's `stylesheets` config, not to `main.css`.
 - Page renderers (`src/render*.ts`) explicitly declare which stylesheets load. A class styled in `friends.css` won't apply on a page that only loads `party.css`.
 
 ## Component Patterns
@@ -120,6 +122,20 @@ description: Visual design system, CSS theming, UX patterns, and interaction con
 
 ### Toast
 - Never auto-dismiss error toasts — user must acknowledge errors.
+
+### Year in Review (The Red Book)
+- Routes: `/year-in-review` (story carousel) and `/year-in-review/summary` (deep link into the same carousel at The Year, Bound) render via `src/renderYearInReviewPage.ts` with `renderLayout({ minimal: true })`. There is no separate summary document flow. The minimal shell omits the global header/drawer and badge/PWA/push mounts but still loads base styles, the islands bundle, and `main.js`. Page routes are not server-gated; `main.js`'s session check redirects unauthenticated visitors to `/login`.
+- Tokens: every colour plus the approved 390 px type/control scale is a `--yir-*` variable in `main.css` (layout and spacing literals may stay inline). They are for the `.yir` subtree only — never reference them from other domains.
+- Stylesheet ownership: `public/css/year-in-review.css` owns all `.yir` rules (story stage, cards, art/map, controls, share status, seasonal banner, summary). It is **not** in `BASE_STYLESHEETS`. `renderLayout` adds it to every non-minimal page for the site-wide banner; the minimal experience page adds it explicitly. Every selector is scoped under `.yir`, and colours are `var(--yir-*)` or `color-mix()` over those tokens — no hex/rgb literals.
+- Surfaces: every story card and The Year, Bound use the parchment A/B textures (`parchment.webp`, `parchment-b.webp`) and the parchment ink palette; the dark card branch is retired and the stage behind the cards stays dark. `--yir-card-radius` is `0` and inner rectangular surfaces (art, map, stat tiles, percentile tag, summary metrics, contribution bar, text buttons, banner) are square. Circles stay only for badge discs, progress dots, community rings/dots, the share icon button, and the wax seal.
+- Fonts: self-hosted EB Garamond, `public/fonts/eb-garamond-{normal,italic}.woff2` (~92 KB total, weights 400–700 / italic 400–600, `font-display: swap`). Never load Google Fonts at runtime; the token stacks fall back to Georgia, then `"Times New Roman"`, then generic `serif`.
+- Banner: `YearInReviewBannerIsland` wraps its markup in `.yir.yir--inline` so it can share the stylesheet without the full-viewport background. The inline wrapper is full-width (capped at 960 px) with 16 px side gutters, square corners, parchment/ink, and a CTA that opens the full-screen experience.
+- Entry points: the Stats sub-navigation renders a normal `Year in Review` link to `/year-in-review` for every authenticated user — no admin gate. `renderLayout` mounts the seasonal banner on every non-minimal page immediately after the header; it appears in December–January and its CTA opens `/year-in-review?year=<seasonYear>` (the ending year in December, the completed previous year in January). Dismissal is season-scoped in `localStorage` under `yir-banner-dismissed-<seasonYear>`. Never mount it on minimal pages (`/year-in-review`, `/year-in-review/summary`) or the standalone auth pages, which do not use `renderLayout`.
+- One implementation: the old admin-only Wrapped tab, embedded island, `wrapped.css`, and `/api/stats/wrapped` endpoint are retired. Do not reintroduce a second year-in-review surface.
+- Motion: card transitions 250–300 ms, route draw ≤ 800 ms, hero count-up ≤ 600 ms. All non-essential motion is disabled under `prefers-reduced-motion` (see the CSS off-switch); JS must also read the media query and skip count-up/draw work.
+- Responsive: mobile-first single card stage; `≥768px` centres the 420 px card with side arrows and a `min(760px, calc(100dvh - 6rem))` height. Type lands at the approved 390 px mockup: hero 56 px, page title 32 px, card title 20 px, body 16 px/1.55, card body 14 px/1.55, eyebrow 10 px with 0.2em tracking. Controls stay ≥44×44 px with a visible focus ring.
+- Share images: every poster is 1080×1920 (9:16) — no 4:5 variant. The poster is a raster of the visible card DOM (the share control is replaced by a small `wtm.haydencarson.com` label), so its layout and footer are the card's. The wrapping SVG is sized to the page viewport (16:9 height) so the inlined `@media` rules match the device, while the card itself stays 390×693.333; assert it fits with `scrollHeight <= clientHeight`. No “as of” date, no journal excerpts or other users' names in the summary poster.
+- Class API (stable; later stages render against these): `yir`, `yir--inline`; `yir-stage`, `yir-topline`, `yir-topline-actions`, `yir-progress` + `yir-progress-dot`/`--active`; `yir-slides`, `yir-slide` + `--active`/`--leaving`; `yir-card` + `--parchment`/`--parchment-a`/`--parchment-b` (`--dark` retired), `yir-card-topline`, `yir-eyebrow`, `yir-title`, `yir-page-title`, `yir-hero` + `yir-hero-unit`, `yir-body`, `yir-rule`, `yir-footer`, `yir-card-fill`; `yir-art` + `--parchment`/`--map`/`--map-return`/`--strip`, `yir-art-grid` + `--2x2`, `yir-art-label`, `yir-map`, `yir-route`, `yir-route-line`, `yir-route-path`, `yir-route-labels`, `yir-percent-row`; `yir-controls`, `yir-control` + `--primary`/`--icon`/`--prev`/`--next`, `yir-arrow` + `--prev`/`--next`, `yir-share`, `yir-poster-url`, `yir-share-status` + `--error`; `yir-banner`, `yir-banner-mark`, `yir-banner-copy`, `yir-banner-cta`, `yir-banner-close`; `yir-summary`, `yir-summary-title`, `yir-summary-hero`, `yir-summary-metrics`, `yir-summary-metric`, `yir-summary-note`, `yir-summary-verse`; `yir-state` + `--loading`/empty/error, `yir-state-orb`, `yir-state-cta`; card interiors `yir-stat`, `yir-stat-grid`, `yir-month-bars`, `yir-badge`, `yir-badge-disc`, `yir-quote`, `yir-community`, `yir-sunrise`, `yir-next-goal`, `yir-km-to-go`, `yir-rhythm`, `yir-rhythm-top`, `yir-rhythm-streak`, `yir-rhythm-day` + `--type`, `yir-rhythm-day-km`, `yir-rhythm-day-title`; state `yir-count`.
 
 ## Responsive Breakpoints
 

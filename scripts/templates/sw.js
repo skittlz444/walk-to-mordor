@@ -523,7 +523,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Runtime version maps: network-first with the cached copy as offline fallback.
+  // Runtime version maps: network-first, falling back to the cached copy offline.
   // Carved out before HTML and cache-first static handling so /img/ JSON is
   // never swallowed by the generic asset path.
   if (isRuntimeMapPath(requestUrl.pathname)) {

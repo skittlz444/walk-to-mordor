@@ -28,7 +28,7 @@ import { FriendMiniCard } from '../components/map/FriendMiniCard';
 import { WaypointPopupContainer } from '../components/map/WaypointPopupContainer';
 import { GoalModal } from './GoalModal';
 import { getUserPosition, getPathTotalDistance, MILES_TO_KM, KM_TO_MILES, type Point } from '../utils/map-utils';
-import { assetUrl } from '../utils/assetUrl';
+import { tileUrl } from '../utils/mapTiles';
 import {
   getScreenPosition,
   getOptimalPopupPosition,
@@ -108,15 +108,6 @@ interface TileMetadata {
   levels: TileLevel[];
   /** One version for the whole tile set; absent in metadata cached before task 3.4. */
   version?: string;
-}
-
-/**
- * URL for one map tile. Tiles are excluded from the runtime image map, so the
- * shared tile-set version is passed explicitly; without it the URL stays
- * unversioned and the tile still loads.
- */
-export function tileUrl(z: number, col: number, row: number, version?: string): string {
-  return assetUrl(`/img/map/tiles/${z}/${col}_${row}.webp`, version);
 }
 
 interface StageSize {

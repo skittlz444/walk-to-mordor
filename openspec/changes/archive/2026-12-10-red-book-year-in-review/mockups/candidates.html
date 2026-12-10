@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Red Book — asset candidates in context</title>
+  <link rel="stylesheet" href="mockup.css" />
+  <style>
+    body { margin: 0; padding: 32px 36px 72px; background: #0a0908; color: var(--yir-text); font-family: var(--yir-body); }
+    .compare-head { max-width: 1100px; margin: 0 auto 36px; }
+    .compare-head h1 { margin: 0 0 8px; font-family: var(--yir-display); font-size: 36px; font-weight: 600; color: var(--yir-gold-bright); }
+    .compare-head p { margin: 0; max-width: 780px; color: var(--yir-text-muted); font-size: 15px; line-height: 1.55; }
+    .candidate-section { max-width: 1100px; margin: 0 auto 56px; }
+    .candidate-section h2 { margin: 0 0 4px; font-family: var(--yir-display); font-size: 24px; color: var(--yir-gold); }
+    .candidate-section .why { margin: 0 0 20px; color: var(--yir-text-muted); font-size: 14px; }
+    .candidate-grid { display: flex; gap: 34px; flex-wrap: wrap; align-items: flex-start; }
+    .candidate { display: flex; flex-direction: column; gap: 10px; }
+    .candidate-label { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--yir-gold-bright); }
+    .candidate-label span { color: var(--yir-text-muted); letter-spacing: 0.04em; text-transform: none; }
+    .candidate-note { max-width: 360px; color: var(--yir-text-muted); font-size: 13px; line-height: 1.45; }
+    .cover-slot { position: relative; }
+    .art-with-img img.seal-overlay { position: absolute; inset: auto; right: 12px; bottom: 10px; width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0,0,0,.55)); }
+    .walker-tex { background: #12100d; }
+    .walker-tex::before, .walker-tex::after { display: none; }
+    .walker-tex img { position: absolute; inset: -14%; width: 128%; height: 128%; object-fit: cover; object-position: center 68%; }
+    .walker-tex .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,9,8,.88) 0%, rgba(10,9,8,.15) 28%, rgba(10,9,8,.05) 60%, rgba(10,9,8,.9) 100%); }
+    .parchment-candidate { background-image: linear-gradient(150deg, rgba(255,255,255,.24), transparent 40%), url("assets/candidates/parchment-a.png"); background-size: auto, 420px 420px; background-repeat: no-repeat, repeat; }
+    .parchment-candidate.b { background-image: linear-gradient(150deg, rgba(255,255,255,.24), transparent 40%), url("assets/candidates/parchment-b.png"); }
+    .back-link { color: var(--yir-gold); font-size: 13px; text-decoration: none; }
+  </style>
+</head>
+<body>
+<div style="margin:0 0 18px;padding:10px 14px;border:1px solid rgba(212,175,55,.35);border-radius:8px;color:#d4af37;font:13px/1.4 Georgia,serif;background:rgba(212,175,55,.06);">Historical exploration — the final design is in <a href="index.html" style="color:#f2d675;">index.html</a>.</div>
+  <div class="compare-head">
+    <h1>Asset candidates in context</h1>
+    <p>Top two per asset, shown in the actual layout. These are review frames only; the main mockups remain the approved source of truth. The seals are rough cutouts for preview; the final pick gets a proper RGBA cutout.</p>
+    <p><a class="back-link" href="index.html">← Back to the main mockups</a></p>
+  </div>
+
+  <section class="candidate-section" id="title-covers">
+    <h2>Book cover — landscape</h2>
+    <p class="why">Title card, 230px hero slot. The 16:9 cover is center-cropped by the slot; the book must survive the crop.</p>
+    <div class="candidate-grid">
+      <div class="candidate">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">Opening</span><span class="top-actions"><span class="share-icon" role="button" aria-label="Share this page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment" style="justify-content:center; text-align:center;">
+              <div class="eyebrow">The Red Book of Westmarch</div>
+              <h3 style="font-size:28px; margin-top:10px;">Chapter 2026</h3>
+              <div class="art-slot parchment-slot art-with-img cover-slot" style="height:230px; margin:20px 0;"><img src="assets/candidates/book-cover-a.png" alt="Book cover candidate A"></div>
+              <p class="body" style="font-size:14px;">Being an account of the road walked by <strong>Samwise</strong>.</p>
+              <div class="card-rule"></div>
+              <p class="body" style="font-size:11px; letter-spacing:.16em; text-transform:uppercase;">Tap to open</p>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="nav-btn gold">Next</span></div>
+        </div>
+        <div class="candidate-label">A · seed 112358 <span>atmosphere; note handwriting on sheets</span></div>
+        <div class="candidate-note">Angled book, candle, quill, loose sheets. The ring-and-leaf emblem stays clear after the slot crop.</div>
+      </div>
+      <div class="candidate">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">Opening</span><span class="top-actions"><span class="share-icon" role="button" aria-label="Share this page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment" style="justify-content:center; text-align:center;">
+              <div class="eyebrow">The Red Book of Westmarch</div>
+              <h3 style="font-size:28px; margin-top:10px;">Chapter 2026</h3>
+              <div class="art-slot parchment-slot art-with-img cover-slot" style="height:230px; margin:20px 0;"><img src="assets/candidates/book-cover-b.png" alt="Book cover candidate B"></div>
+              <p class="body" style="font-size:14px;">Being an account of the road walked by <strong>Samwise</strong>.</p>
+              <div class="card-rule"></div>
+              <p class="body" style="font-size:11px; letter-spacing:.16em; text-transform:uppercase;">Tap to open</p>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="nav-btn gold">Next</span></div>
+        </div>
+        <div class="candidate-label">B · seed 271828 <span>cleanest; calm behind type</span></div>
+        <div class="candidate-note">Flatter book, strong border, less visual noise. The emblem and candle survive the crop without competing with the title.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="candidate-section" id="title-posters">
+    <h2>Book cover — portrait</h2>
+    <p class="why">9:16 title poster, full-bleed area. These are not crops of the landscape frame; they are separate portrait compositions.</p>
+    <div class="candidate-grid">
+      <div class="candidate">
+        <div class="poster-shell"><div class="poster parchment poster-title-card">
+          <div class="poster-brand"><span>Walk to Mordor</span><span>2026</span></div>
+          <div class="poster-title">The Red Book</div>
+          <div class="poster-sub">Chapter 2026</div>
+          <div class="art-slot parchment-slot art-with-img" style="flex:1; margin:28px 0;"><img src="assets/candidates/book-cover-portrait-a.png" alt="Portrait cover candidate A"></div>
+          <div class="poster-sub" style="text-align:center;">Being an account of the road walked by Samwise.</div>
+          <div class="poster-footer"><span>Walk to Mordor · 2026</span><span>wtm.haydencarson.com</span></div>
+        </div></div>
+        <div class="candidate-label">A · seed 271828 <span>best all-round 9:16</span></div>
+        <div class="candidate-note">Centered upright book, clasp, candle, papers; clear ring-and-leaf. Reads as the same object as the landscape cover.</div>
+      </div>
+      <div class="candidate">
+        <div class="poster-shell"><div class="poster parchment poster-title-card">
+          <div class="poster-brand"><span>Walk to Mordor</span><span>2026</span></div>
+          <div class="poster-title">The Red Book</div>
+          <div class="poster-sub">Chapter 2026</div>
+          <div class="art-slot parchment-slot art-with-img" style="flex:1; margin:28px 0;"><img src="assets/candidates/book-cover-portrait-b.png" alt="Portrait cover candidate B"></div>
+          <div class="poster-sub" style="text-align:center;">Being an account of the road walked by Samwise.</div>
+          <div class="poster-footer"><span>Walk to Mordor · 2026</span><span>wtm.haydencarson.com</span></div>
+        </div></div>
+        <div class="candidate-label">B · seed 161803 <span>stronger central emblem</span></div>
+        <div class="candidate-note">Larger ring-and-three-leaves emblem, warmer papers, quill. Better if the poster should feel more ornate.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="candidate-section" id="parchment">
+    <h2>Parchment</h2>
+    <p class="why">Words card, full parchment surface. Both are the seamless versions; compare how much texture survives under the type.</p>
+    <div class="candidate-grid">
+      <div class="candidate">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">9 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment parchment-candidate" style="background-image: linear-gradient(150deg, rgba(255,255,255,.20), transparent 40%), url('assets/candidates/parchment-a.png'); background-size: auto, 420px 420px; background-repeat: no-repeat, repeat;">
+              <div class="card-topline"><p class="eyebrow">IX · Words</p><button class="card-share" aria-label="Share this page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>You left 7 entries in the margins.</h3>
+              <div class="card-fill center">
+                <div class="quote">“The snow on Caradhras was not the worst of it — the mountain itself seemed to be listening.”</div>
+                <div class="quote-source">Journal · The Redhorn Pass</div>
+              </div>
+              <div class="card-rule"></div>
+              <p class="body">The Red Book remembers what the road forgets.</p>
+              <div class="card-footer"><span>Words · 7</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="active"></span><span></span><span></span><span></span></div><span class="nav-btn gold">Next</span></div>
+        </div>
+        <div class="candidate-label">A · seed 161803 <span>light and even</span></div>
+        <div class="candidate-note">Best text contrast. The fiber is visible at card size without becoming a pattern.</div>
+      </div>
+      <div class="candidate">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">9 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment parchment-candidate b" style="background-image: linear-gradient(150deg, rgba(255,255,255,.20), transparent 40%), url('assets/candidates/parchment-b.png'); background-size: auto, 420px 420px; background-repeat: no-repeat, repeat;">
+              <div class="card-topline"><p class="eyebrow">IX · Words</p><button class="card-share" aria-label="Share this page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>You left 7 entries in the margins.</h3>
+              <div class="card-fill center">
+                <div class="quote">“The snow on Caradhras was not the worst of it — the mountain itself seemed to be listening.”</div>
+                <div class="quote-source">Journal · The Red Horn Pass</div>
+              </div>
+              <div class="card-rule"></div>
+              <p class="body">The Red Book remembers what the road forgets.</p>
+              <div class="card-footer"><span>Words · 7</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="active"></span><span></span><span></span><span></span></div><span class="nav-btn gold">Next</span></div>
+        </div>
+        <div class="candidate-label">B · seed 314159 <span>more creases and stains</span></div>
+        <div class="candidate-note">More character and warmth, still low contrast. The texture reads as aged paper rather than a flat wash.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="candidate-section" id="seals">
+    <h2>Wax seal</h2>
+    <p class="why">Title card accent, 72px on the cover. Rough alpha cutouts for preview; the final pick gets a proper cutout.</p>
+    <div class="candidate-grid">
+      <div class="candidate">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">Opening</span><span class="top-actions"><span class="share-icon" role="button" aria-label="Share this page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment" style="justify-content:center; text-align:center;">
+              <div class="eyebrow">The Red Book of Westmarch</div>
+              <h3 style="font-size:28px; margin-top:10px;">Chapter 2026</h3>
+              <div class="art-slot parchment-slot art-with-img cover-slot" style="height:230px; margin:20px 0;"><img src="assets/candidates/book-cover-b.png" alt="Book cover with seal A"><img class="seal-overlay" src="assets/candidates/wax-seal-a-cut.png" alt="Wax seal candidate A"></div>
+              <p class="body" style="font-size:14px;">Being an account of the road walked by <strong>Samwise</strong>.</p>
+              <div class="card-rule"></div>
+              <p class="body" style="font-size:11px; letter-spacing:.16em; text-transform:uppercase;">Tap to open</p>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="nav-btn gold">Next</span></div>
+        </div>
+        <div class="candidate-label">A · seed 112358 <span>crisp</span></div>
+        <div class="candidate-note">Clean ring-and-leaf, irregular drips, high contrast. Best at 44–72px.</div>
+      </div>
+      <div class="candidate">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">Opening</span><span class="top-actions"><span class="share-icon" role="button" aria-label="Share this page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment" style="justify-content:center; text-align:center;">
+              <div class="eyebrow">The Red Book of Westmarch</div>
+              <h3 style="font-size:28px; margin-top:10px;">Chapter 2026</h3>
+              <div class="art-slot parchment-slot art-with-img cover-slot" style="height:230px; margin:20px 0;"><img src="assets/candidates/book-cover-b.png" alt="Book cover with seal B"><img class="seal-overlay" src="assets/candidates/wax-seal-b-cut.png" alt="Wax seal candidate B"></div>
+              <p class="body" style="font-size:14px;">Being an account of the road walked by <strong>Samwise</strong>.</p>
+              <div class="card-rule"></div>
+              <p class="body" style="font-size:11px; letter-spacing:.16em; text-transform:uppercase;">Tap to open</p>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><span class="nav-btn gold">Next</span></div>
+        </div>
+        <div class="candidate-label">B · seed 271828 <span>painterly</span></div>
+        <div class="candidate-note">Softer watercolour wax, more irregular edge. Better if A feels too glossy.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="candidate-section" id="walkers">
+    <h2>Lone walker — optional</h2>
+    <p class="why">Road Ahead, lower-third accent. Both carry a watercolour paper border; the frame crops the sides for preview.</p>
+    <div class="candidate-grid">
+      <div class="candidate">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">12 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">XII · The Road Ahead</p><button class="card-share" aria-label="Share this page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>The road goes ever on.</h3>
+              <div class="sunrise walker-tex"><img src="assets/candidates/lone-walker-a.png" alt="Lone walker candidate A"><div class="shade"></div></div>
+              <div class="next-goal">The trees thin out</div>
+              <div class="km-to-go"><span class="value">30</span><span class="label">km to go</span></div>
+              <p class="body">Your next milestone waits just beyond the riverbank.</p>
+              <div class="card-footer"><span>Keep walking</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="active"></span></div><span class="nav-btn gold">Summary</span></div>
+        </div>
+        <div class="candidate-label">A · seed 112358 <span>classic back view</span></div>
+        <div class="candidate-note">Small figure, winding road, broad valley. Gives scale without stealing the closing copy.</div>
+      </div>
+      <div class="candidate">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">12 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">XII · The Road Ahead</p><button class="card-share" aria-label="Share this page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>The road goes ever on.</h3>
+              <div class="sunrise walker-tex"><img src="assets/candidates/lone-walker-b.png" alt="Lone walker candidate B"><div class="shade"></div></div>
+              <div class="next-goal">The trees thin out</div>
+              <div class="km-to-go"><span class="value">30</span><span class="label">km to go</span></div>
+              <p class="body">Your next milestone waits just beyond the riverbank.</p>
+              <div class="card-footer"><span>Keep walking</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="active"></span></div><span class="nav-btn gold">Summary</span></div>
+        </div>
+        <div class="candidate-label">B · seed 141421 <span>stronger figure</span></div>
+        <div class="candidate-note">Larger figure, staff, stronger silhouette. More emotional, but closer to the copy.</div>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

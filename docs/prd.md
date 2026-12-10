@@ -149,7 +149,7 @@ The following phases replace the original Phase 4. Each phase builds on prior ph
 *Compelling data views and offline-first PWA push.*
 - The Palantír — weekly insight orb: distance, pace, projection, fellowship comparison.
 - Walk streak & heatmap calendar (GitHub-style contribution grid).
-- Year-End Appendices / Walk-to-Mordor Wrapped — Tolkien-style year-in-review + shareable stats.
+- Year-End Appendices / Walk-to-Mordor Wrapped — Tolkien-style year-in-review + shareable stats. *Note: the "Wrapped" concept was retired and shipped publicly as Year in Review (The Red Book).*
 - Offline write queue with D1 sync — IndexedDB queue in SW, replay on reconnect.
 
 #### Phase 8: Notifications & Re-engagement

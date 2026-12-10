@@ -5,7 +5,7 @@ description: Complete HTTP API route reference including public, authenticated, 
 
 # API Reference
 
-Last updated: 2026-11-12
+Last updated: 2026-12-09
 
 ## Conventions
 
@@ -25,6 +25,7 @@ Last updated: 2026-11-12
 | Goal Content | `src/goal-content-handlers.ts`, `src/goal-content-helpers.ts` |
 | Goal Journals | `src/journal-handlers.ts` |
 | Storylines | `src/storyline-handlers.ts`, `src/storyline-utils.ts` |
+| Year in Review | `src/year-in-review-handlers.ts`, `src/year-in-review-quotes.ts` |
 | Party (Fellowship) | `src/party-handlers.ts` |
 | Fellowship Invites | `src/fellowship-invite-handlers.ts` |
 | Friends | `src/friends-handlers.ts` |
@@ -100,6 +101,28 @@ Page routes return SSR HTML. They are not auth-guarded: `public/js/main.js` redi
 | PUT | `/api/calendar-progress` | Yes | Body: `{ id, date, distance }` |
 | DELETE | `/api/calendar-progress` | Yes | Body: `{ id }` |
 | GET | `/api/total-distance` | Yes | Returns displayed storyline distance: `{ totalDistance, rawTotalDistance, activeStoryline }` |
+
+## Year in Review Endpoint
+
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/api/year-in-review` | Yes | Storyline-aware, year-scoped data for the Red Book experience. Optional `year=YYYY` (exactly four digits, 2000–2100). Without it the current UTC year is used, except in January when the previous year is used. |
+
+- `400` for a malformed or out-of-range `year`; `401` unauthenticated; `500` only when required journey data (identity, progress, active storyline, goals) fails.
+- Badges, fellowships, words, the song, trials, milestones' badge thresholds, and the community aggregate are optional. Their failures are logged and degrade independently; they never fail the response.
+- `year` is the resolved calendar year. The window is January 1 through today for the current year, and the full calendar year for a completed year. Future-dated and zero-distance walks are excluded from active data.
+- Response (camelCase, grouped by card):
+  - `user: { username, joinedAt: string | null }` — `joinedAt` is ISO 8601 UTC.
+  - `journey`: `totalKm`, `activeDays`, `averageKmPerActiveDay`, `bestStreak`, `bestStreakStart: string | null`, `bestStreakEnd: string | null`, `firstWalkDate: string | null`, `lastWalkDate: string | null`, `monthly[12] = { month, km, activeDays }`, `strongestMonth: { month, km } | null`, `weakestMonth: { month, km } | null`, and `longestWalk: { date, km, endKm, milestones[] } | null`.
+  - `route`: `storyline: { slug, title, pathKey }`, `startKm`, `endKm`, `routeLengthKm` (active storyline's final goal distance), `percent` (full-journey, 0–100, one decimal), `mountDoomKm: number | null`, `mountDoomPercent: number | null`, `homePercent: number | null` (only at or after Mount Doom), `startGoal: GoalSummary | null`, `endGoal: GoalSummary | null`, and `nextGoal: (GoalSummary & { kmToGo }) | null`. A goal-less storyline returns `routeLengthKm: 0`, `percent: 0`, and all goal/phase fields `null`.
+  - `treasures`: `milestones: { total, items: MilestoneSummary[] }` and `badges: { total, items: BadgeSummary[] }`. Milestones cover goals crossed inside the year's cumulative range. `isMajor` is true when a goal is special or within 0.5 km of a journey badge threshold for the active storyline; if the threshold query fails, only special goals are major. Badges count instances earned in the year; `rankLabel` uses the definition's all-time earn count.
+  - `fellowships: FellowshipSummary[]` — active, non-dissolved parties with positive year distance: `{ id, name, yearKm, userKm, contributionPct }`. No member identities.
+  - `words: { count, excerpt: { goalTitle, body } | null } | null` — `null` on query failure. `excerpt` is the longest journal entry created in the year, plain text trimmed to ~280 characters at a word boundary.
+  - `song: { contentId, title, body, authorAttribution, goalTitle } | null` — `null` when no passed goal has a curated verse. `body` is the code-owned excerpt or authored `goal_content` poetry, trimmed to ~600 characters; selection is deterministic per user and year. `contentId` is the `goal_content.id` when an authored poetry body is used, otherwise the code-owned verse id.
+  - `trials: { encountersCompleted, campaignsJoined, campaignsCompleted }` — zeros on query failure.
+  - `community: { totalKm, walkers, percentile: number | null } | null` — `null` when the aggregate is empty/dormant or fails. `percentile` is present only when the year has at least 20 distinct walkers and the percentile query succeeds.
+
+`GoalSummary = { id, title, distance, imageId: string | null }`. `MilestoneSummary = { id, title, distance, special: string | null, imageId: string | null, isMajor }`. `BadgeSummary = { slug, name, imageSlug: string | null, rankLabel: string | null, count }`.
 
 ## Goal Endpoints
 

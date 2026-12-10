@@ -15,6 +15,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -121,5 +122,81 @@ describe('DrawerIsland — Admin link visibility', () => {
     expect(getByText(/Fellowships/)).toBeTruthy();
     expect(getByText(/Friends/)).toBeTruthy();
     expect(getByText('Profile')).toBeTruthy();
+  });
+});
+
+describe('DrawerIsland — seasonal Year in Review link', () => {
+  /**
+   * No session token means the drawer's session effect returns early, so these
+   * tests render synchronously under fake time without pending fetch state.
+   * The drawer and its links are public, so the seasonal entry needs no auth.
+   */
+  function renderDrawer() {
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+    return render(<DrawerIsland />);
+  }
+
+  function seasonLink(container: HTMLElement): HTMLAnchorElement | null {
+    return container.querySelector<HTMLAnchorElement>('a.drawer-link[href^="/year-in-review"]');
+  }
+
+  function statsLink(container: HTMLElement): HTMLAnchorElement | null {
+    return container.querySelector<HTMLAnchorElement>('a.drawer-link[href="/stats"]');
+  }
+
+  it('shows the item with the ending year in December, before Stats', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+
+    const { container } = renderDrawer();
+    const link = seasonLink(container);
+
+    expect(link?.textContent).toBe('Year in Review');
+    expect(link?.getAttribute('href')).toBe('/year-in-review?year=2026');
+    expect(link?.getAttribute('aria-label')).toBe('Year in Review 2026');
+    expect(statsLink(container)).toBeTruthy();
+    expect(link?.nextElementSibling).toBe(statsLink(container));
+  });
+
+  it('shows the completed previous year in January', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-01-05T12:00:00Z'));
+
+    const { container } = renderDrawer();
+
+    expect(seasonLink(container)?.getAttribute('href')).toBe('/year-in-review?year=2026');
+    expect(statsLink(container)).toBeTruthy();
+  });
+
+  it.each([
+    ['February', '2027-02-01T12:00:00Z'],
+    ['June', '2027-06-15T12:00:00Z'],
+    ['November', '2027-11-30T12:00:00Z'],
+  ])('omits the item and keeps Stats in %s', (_label, iso) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(iso));
+
+    const { container } = renderDrawer();
+
+    expect(seasonLink(container)).toBeNull();
+    expect(statsLink(container)).toBeTruthy();
+  });
+
+  it('keeps the item after the banner was dismissed', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn((key: string) => (key === 'yir-banner-dismissed-2026' ? '1' : null)),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    });
+
+    const { container } = render(<DrawerIsland />);
+
+    expect(seasonLink(container)?.getAttribute('href')).toBe('/year-in-review?year=2026');
   });
 });

@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Red Book — Year in Review HTML mockups</title>
+  <link rel="stylesheet" href="mockup.css" />
+</head>
+<body>
+  <div
+    role="note"
+    style="margin: 0; padding: 16px 20px; background: #7a1f1f; color: #f5efe2; font: 600 15px/1.45 system-ui, sans-serif;"
+  >
+    Historical round-1 approval artifact — superseded by the shipped experience. The current layout,
+    copy, and share behaviour are defined in <code style="color:#f2d675">design.md</code> and
+    <code style="color:#f2d675">specs/year-in-review/spec.md</code>; the shipped share poster is a
+    raster of the real card DOM, not the mock posters below.
+  </div>
+  <header class="gallery-header">
+    <p class="gallery-kicker">Walk to Mordor · Planning artifact</p>
+    <h1>The Red Book — Year in Review</h1>
+    <p>
+      Mobile-first HTML mockups using the real theme palette, type scale, spacing, and control sizes.
+      The approved landscape cover, 9:16 share extension, parchment textures, wax seal, and walker are real assets; the remaining placeholder slots are labelled.
+      The desktop shell is shown for representative screens; the story-card shell is identical across the rest.
+    </p>
+  </header>
+
+  <nav class="gallery-nav" aria-label="Mockup sections">
+    <a href="#tokens">Tokens &amp; sizes</a>
+    <a href="#title">Title</a>
+    <a href="#where-began">Where the Road Began</a>
+    <a href="#road">The Road</a>
+    <a href="#shape">The Shape</a>
+    <a href="#rhythm">Rhythm</a>
+    <a href="#big-day">The Big Day</a>
+    <a href="#year-in-art">The Year in Art</a>
+    <a href="#treasures">Treasures</a>
+    <a href="#fellowship">Fellowship</a>
+    <a href="#words">Words</a>
+    <a href="#song">A Song</a>
+    <a href="#community">Community</a>
+    <a href="#road-ahead">Road Ahead</a>
+    <a href="#summary">Summary</a>
+    <a href="#shares">Share posters</a>
+    <a href="#states">States</a>
+  </nav>
+
+  <main class="gallery">
+    <!-- ── Tokens and sizes ─────────────────────────────────────────── -->
+    <section class="screen" id="tokens">
+      <div class="screen-head">
+        <span class="screen-number">00</span>
+        <h2>Tokens, type, and sizes</h2>
+        <p class="screen-note">
+          Values below are the implementation targets. Existing app tokens stay unchanged; these are the
+          year-in-review additions for the parchment, ink, and gold treatment.
+        </p>
+      </div>
+
+      <div class="spec-grid">
+        <div class="spec-card">
+          <h3>Palette</h3>
+          <div class="swatches">
+            <div class="swatch"><div class="chip" style="background:#0a0908"></div><div class="meta"><div class="name">Stage black</div><div class="hex">--yir-bg · #0a0908</div></div></div>
+            <div class="swatch"><div class="chip" style="background:#14100c"></div><div class="meta"><div class="name">Warm card</div><div class="hex">--yir-bg-warm · #14100c</div></div></div>
+            <div class="swatch"><div class="chip" style="background:#efe2c4"></div><div class="meta"><div class="name">Parchment</div><div class="hex">--yir-parchment · #efe2c4</div></div></div>
+            <div class="swatch"><div class="chip" style="background:#e3d0a8"></div><div class="meta"><div class="name">Deep parchment</div><div class="hex">--yir-parchment-deep · #e3d0a8</div></div></div>
+            <div class="swatch"><div class="chip" style="background:#2b1d12"></div><div class="meta"><div class="name">Ink</div><div class="hex">--yir-ink · #2b1d12</div></div></div>
+            <div class="swatch"><div class="chip" style="background:#d4af37"></div><div class="meta"><div class="name">Gold</div><div class="hex">--yir-gold · #d4af37</div></div></div>
+            <div class="swatch"><div class="chip" style="background:#f2d675"></div><div class="meta"><div class="name">Bright gold</div><div class="hex">--yir-gold-bright · #f2d675</div></div></div>
+            <div class="swatch"><div class="chip" style="background:#8b1e1e"></div><div class="meta"><div class="name">Seal red</div><div class="hex">--yir-red · #8b1e1e</div></div></div>
+            <div class="swatch"><div class="chip" style="background:#f5efe2"></div><div class="meta"><div class="name">Text</div><div class="hex">--yir-text · #f5efe2</div></div></div>
+          </div>
+        </div>
+
+        <div class="spec-card">
+          <h3>Type</h3>
+          <div class="type-sample">
+            <div class="t1">The Road</div>
+            <div class="t2">You walked 1,204.6 km</div>
+            <div class="t3">You began at Weathertop and ended on the banks of the Anduin.</div>
+            <div class="body">Body text: 16px / 1.55. Card copy: 14px / 1.55. Eyebrow: 10px, 0.2em tracking.</div>
+          </div>
+        </div>
+
+        <div class="spec-card">
+          <h3>Mobile sizes</h3>
+          <ul>
+            <li>Viewport: 390 × 844</li>
+            <li>Card: 358 × 696 (16px frame padding)</li>
+            <li>Card radius: 24px</li>
+            <li>Card padding: 24px</li>
+            <li>Hero numeral: 56px</li>
+            <li>Card title: 20px</li>
+            <li>Body: 16px / 14px</li>
+            <li>Controls: ≥ 44 × 44</li>
+          </ul>
+        </div>
+
+        <div class="spec-card">
+          <h3>Desktop sizes</h3>
+          <ul>
+            <li>Stage: 1440 × 900</li>
+            <li>Card: 420 × 760</li>
+            <li>Stage padding: 40px</li>
+            <li>Side arrows: 54px</li>
+            <li>Top bar: 74px</li>
+            <li>Bottom bar: 52px</li>
+            <li>Breakpoint: 768px</li>
+          </ul>
+        </div>
+
+        <div class="spec-card">
+          <h3>Share images</h3>
+          <ul>
+            <li>Poster: 1080 × 1920 (9:16)</li>
+            <li>Padding: 72px / 64px</li>
+            <li>Hero numeral: 116px</li>
+            <li>Per-card share control on every story card</li>
+            <li>Summary poster includes the year, not journal text</li>
+          </ul>
+        </div>
+
+        <div class="spec-card">
+          <h3>Motion</h3>
+          <ul>
+            <li>Card swap: 250–300ms</li>
+            <li>Route draw: ≤ 800ms</li>
+            <li>Count-up: ≤ 600ms</li>
+            <li>Reduced motion: instant swaps, no draw, no count-up</li>
+            <li>No autoplay audio</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Title ────────────────────────────────────────────────────── -->
+    <section class="screen" id="title">
+      <div class="screen-head">
+        <span class="screen-number">01</span>
+        <h2>Title — The Red Book</h2>
+        <p class="screen-note">
+          The opening page uses the approved landscape cover and the large seal advance button. The layout
+          must still read with the parchment, gold rule, and typography if the art is missing.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">Opening</span><span class="top-actions"><span class="share-icon" role="button" aria-label="Share the title page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment tex-a" style="justify-content:center; text-align:center;">
+              <div class="eyebrow">The Red Book of Westmarch</div>
+              <h3 style="font-size:28px; margin-top:10px;">Chapter 2026</h3>
+              <div class="art-slot parchment-slot art-with-img" style="height:230px; margin:18px 0;"><img src="assets/book-cover-c.png" alt="The Red Book cover"></div>
+              <p class="body" style="font-size:14px;">Being an account of the road walked by <strong>Samwise</strong>.</p>
+              <div class="card-rule"></div>
+              <p class="body" style="font-size:11px; letter-spacing:.16em; text-transform:uppercase; margin-bottom:0;">Tap to open</p>
+              <img class="seal-button" src="assets/wax-seal-a-cut.png" alt="Tap to open">
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+
+        <div class="desktop-shell">
+          <div class="desktop-stage">
+            <div class="desktop-top"><span class="brand">The Red Book</span><span class="actions"><span>Summary</span><span>Exit</span></span></div>
+            <div class="desktop-main">
+              <div class="stage-arrow">‹</div>
+              <div class="desktop-card">
+                <div class="card parchment tex-a" style="justify-content:center; text-align:center;">
+                  <div class="eyebrow">The Red Book of Westmarch</div>
+                  <h3 style="font-size:32px; margin-top:12px;">Chapter 2026</h3>
+                  <div class="art-slot parchment-slot art-with-img" style="height:280px; margin:22px 0;"><img src="assets/book-cover-c.png" alt="The Red Book cover"></div>
+                  <p class="body" style="font-size:15px;">Being an account of the road walked by <strong>Samwise</strong>.</p>
+                  <div class="card-rule"></div>
+                  <p class="body" style="font-size:11px; letter-spacing:.16em; text-transform:uppercase; margin-bottom:0;">Tap to open</p>
+                  <img class="seal-button" src="assets/wax-seal-a-cut.png" alt="Tap to open">
+                </div>
+              </div>
+              <div class="stage-arrow">›</div>
+            </div>
+            <div class="desktop-bottom"><span>Use ← → to turn the page</span><span class="share-pill" role="button" aria-label="Share the title page"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Esc to exit</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Where the Road Began ─────────────────────────────────────── -->
+    <section class="screen" id="where-began">
+      <div class="screen-head">
+        <span class="screen-number">02</span>
+        <h2>Where the Road Began</h2>
+        <p class="screen-note">
+          The opening position. It uses the last milestone at or before the year-start position and the
+          storyline-adjusted distance. A first-year variant uses the first walk date instead.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">1 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">I · Where the Road Began</p><button class="card-share" aria-label="Share Where the Road Began"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>You began at Weathertop.</h3>
+              <div class="hero">388<span class="unit"> km</span></div>
+              <p class="body">You already had 388 km on your feet. The road to Rivendell still lay ahead.</p>
+              <div class="art-slot art-with-img" style="flex:1; min-height:190px; margin:14px 0;"><img src="../../../../public/img/highres/weathertop-camp.webp" alt="Weathertop"></div>
+              <div class="card-rule"></div>
+              <p class="body">Your first step of the year: 3 January.</p>
+              <div class="card-footer"><span>Where the Road Began</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span class="active"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── The Road ─────────────────────────────────────────────────── -->
+    <section class="screen" id="road">
+      <div class="screen-head">
+        <span class="screen-number">03</span>
+        <h2>The Road</h2>
+        <p class="screen-note">
+          The hero card. Raw year distance, storyline-adjusted position, and both route framings:
+          the full active road and the secondary Mount Doom line.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">2 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">II · The Road</p><button class="card-share" aria-label="Share The Road"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>The year you walked</h3>
+              <div class="hero">1,204.6<span class="unit"> km</span></div>
+              <p class="body">You began at Weathertop and ended on the banks of the Anduin.</p>
+              <div class="art-slot map-slot map-fragment"></div>
+              <div class="route-line">
+                <svg viewBox="0 0 320 46" role="img" aria-label="Decorative route line from Weathertop to the Anduin">
+                  <path d="M6,32 C46,32 64,12 104,18 S174,40 214,28 S276,8 314,14" fill="none" stroke="var(--yir-gold)" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 7" opacity="0.85"/>
+                  <circle cx="6" cy="32" r="4" fill="var(--yir-gold-bright)"/>
+                  <circle cx="314" cy="14" r="4" fill="var(--yir-gold-bright)"/>
+                </svg>
+              </div>
+              <div class="route-labels">
+                <div><strong>Weathertop</strong>1 January</div>
+                <div style="text-align:right"><strong>The Anduin</strong>31 December</div>
+              </div>
+              <div class="percent-row">
+                <div class="big">24.8%</div>
+                <div class="small">of the full journey<br><span class="gold">55.6%</span> of the way to Mount Doom</div>
+              </div>
+              <div class="card-footer"><span>Walk to Mordor</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span class="active"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+
+        <div class="desktop-shell">
+          <div class="desktop-stage">
+            <div class="desktop-top"><span class="brand">The Red Book — 2026</span><span class="actions"><span>Summary</span><span>Exit</span></span></div>
+            <div class="desktop-main">
+              <div class="stage-arrow">‹</div>
+              <div class="desktop-card">
+                <div class="card dark">
+                  <div class="card-topline"><p class="eyebrow">II · The Road</p><button class="card-share" aria-label="Share The Road"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+                  <h3>The year you walked</h3>
+                  <div class="hero">1,204.6<span class="unit"> km</span></div>
+                  <p class="body">You began at Weathertop and ended on the banks of the Anduin.</p>
+                  <div class="art-slot map-slot map-fragment" style="height:230px;"></div>
+                  <div class="route-line">
+                    <svg viewBox="0 0 320 46" role="img" aria-label="Decorative route line from Weathertop to the Anduin">
+                      <path d="M6,32 C46,32 64,12 104,18 S174,40 214,28 S276,8 314,14" fill="none" stroke="var(--yir-gold)" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 7" opacity="0.85"/>
+                      <circle cx="6" cy="32" r="4" fill="var(--yir-gold-bright)"/>
+                      <circle cx="314" cy="14" r="4" fill="var(--yir-gold-bright)"/>
+                    </svg>
+                  </div>
+                  <div class="route-labels">
+                    <div><strong>Weathertop</strong>1 January</div>
+                    <div style="text-align:right"><strong>The Anduin</strong>31 December</div>
+                  </div>
+                  <div class="percent-row">
+                    <div class="big">24.8%</div>
+                    <div class="small">of the full journey<br><span class="gold">55.6%</span> of the way to Mount Doom</div>
+                  </div>
+                  <div class="card-footer"><span>Walk to Mordor</span><span>2026</span></div>
+                </div>
+              </div>
+              <div class="stage-arrow">›</div>
+            </div>
+            <div class="desktop-bottom"><span>Use ← → to turn the page</span><span class="share-pill" role="button" aria-label="Share The Road"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Esc to exit</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── The Shape ────────────────────────────────────────────────── -->
+    <section class="screen" id="shape">
+      <div class="screen-head">
+        <span class="screen-number">04</span>
+        <h2>The Shape</h2>
+        <p class="screen-note">
+          Monthly rhythm as twelve standing stones. The strongest month is gold; quiet months stay
+          in the parchment ink so the year reads at a glance.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">3 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment tex-a">
+              <div class="card-topline"><p class="eyebrow">III · The Shape</p><button class="card-share" aria-label="Share The Shape"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>May was your longest march</h3>
+              <div class="big-stat">214.3 <span style="font-size:18px; color:var(--yir-parchment-muted);">km</span></div>
+              <div class="stat-caption">Your strongest month of 2026</div>
+              <div class="month-bars">
+                <div class="bar" style="height:38%"></div>
+                <div class="bar" style="height:25%"></div>
+                <div class="bar" style="height:45%"></div>
+                <div class="bar" style="height:51%"></div>
+                <div class="bar peak" style="height:100%"></div>
+                <div class="bar" style="height:69%"></div>
+                <div class="bar" style="height:62%"></div>
+                <div class="bar" style="height:55%"></div>
+                <div class="bar" style="height:56%"></div>
+                <div class="bar" style="height:36%"></div>
+                <div class="bar" style="height:15%"></div>
+                <div class="bar" style="height:9%"></div>
+              </div>
+              <div class="month-labels"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+              <div class="card-rule"></div>
+              <p class="body">December was a quiet close to a loud year.</p>
+              <div class="card-footer"><span>Strongest · May</span><span>Quietest · December</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span class="active"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+
+        <div class="desktop-shell">
+          <div class="desktop-stage">
+            <div class="desktop-top"><span class="brand">The Red Book — 2026</span><span class="actions"><span>Summary</span><span>Exit</span></span></div>
+            <div class="desktop-main">
+              <div class="stage-arrow">‹</div>
+              <div class="desktop-card">
+                <div class="card parchment tex-a">
+                  <div class="card-topline"><p class="eyebrow">III · The Shape</p><button class="card-share" aria-label="Share The Shape"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+                  <h3>May was your longest march</h3>
+                  <div class="big-stat">214.3 <span style="font-size:20px; color:var(--yir-parchment-muted);">km</span></div>
+                  <div class="stat-caption">Your strongest month of 2026</div>
+                  <div class="month-bars" style="height:230px;">
+                    <div class="bar" style="height:38%"></div>
+                    <div class="bar" style="height:25%"></div>
+                    <div class="bar" style="height:45%"></div>
+                    <div class="bar" style="height:51%"></div>
+                    <div class="bar peak" style="height:100%"></div>
+                    <div class="bar" style="height:69%"></div>
+                    <div class="bar" style="height:62%"></div>
+                    <div class="bar" style="height:55%"></div>
+                    <div class="bar" style="height:56%"></div>
+                    <div class="bar" style="height:36%"></div>
+                    <div class="bar" style="height:15%"></div>
+                    <div class="bar" style="height:9%"></div>
+                  </div>
+                  <div class="month-labels"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+                  <div class="card-rule"></div>
+                  <p class="body">December was a quiet close to a loud year.</p>
+                  <div class="card-footer"><span>Strongest · May</span><span>Quietest · December</span></div>
+                </div>
+              </div>
+              <div class="stage-arrow">›</div>
+            </div>
+            <div class="desktop-bottom"><span>Use ← → to turn the page</span><span class="share-pill" role="button" aria-label="Share The Shape"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Esc to exit</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Rhythm ───────────────────────────────────────────────────── -->
+    <section class="screen" id="rhythm">
+      <div class="screen-head">
+        <span class="screen-number">05</span>
+        <h2>Rhythm</h2>
+        <p class="screen-note">
+          The consistency story. “Days on the road” is deliberate: the progress table is one row per
+          day, so this page never claims more walks than the data can support.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">4 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">IV · Rhythm</p><button class="card-share" aria-label="Share Rhythm"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>A year of steady steps</h3>
+              <div class="hero">142<span class="unit"> days</span></div>
+              <p class="body">You averaged 8.5 km on every active day.</p>
+              <div class="stat-grid">
+                <div class="stat-box"><div class="value gold">23</div><div class="label">Best streak</div></div>
+                <div class="stat-box"><div class="value gold">8.5</div><div class="label">Average day · km</div></div>
+                <div class="stat-box"><div class="value">3 Jan</div><div class="label">First step</div></div>
+                <div class="stat-box"><div class="value">29 Dec</div><div class="label">Last step</div></div>
+              </div>
+              <div class="card-rule"></div>
+              <p class="body">Your longest streak began on 18 April and carried you into May without missing a sunrise.</p>
+              <div class="card-footer"><span>Every step counts</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span></span><span class="active"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── The Big Day ──────────────────────────────────────────────── -->
+    <section class="screen" id="big-day">
+      <div class="screen-head">
+        <span class="screen-number">06</span>
+        <h2>The Big Day</h2>
+        <p class="screen-note">
+          One date, one number. The milestone art slot can show the nearest special milestone, or stay
+          empty when no art exists.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">5 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment tex-a">
+              <div class="card-topline"><p class="eyebrow">V · The Big Day</p><button class="card-share" aria-label="Share The Big Day"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <div class="date-line">14 September 2026</div>
+              <div class="hero" style="color:var(--yir-red-deep);">32.4<span class="unit"> km</span></div>
+              <p class="body" style="margin-top:8px;">Your longest day of the year. It carried you past Cerin Amroth and into the golden wood of Lórien.</p>
+              <div class="art-slot parchment-slot day-art art-with-img"><img src="../../../../public/img/highres/hill-of-cerin-amroth.webp" alt="Cerin Amroth"></div>
+              <div class="card-rule"></div>
+              <p class="body">Not every day is a chapter. Some are a whole page.</p>
+              <div class="card-footer"><span>One for the Red Book</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span></span><span></span><span class="active"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── The Year in Art ──────────────────────────────────────────── -->
+    <section class="screen" id="year-in-art">
+      <div class="screen-head">
+        <span class="screen-number">07</span>
+        <h2>The Year in Art</h2>
+        <p class="screen-note">
+          A separate visual chapter, never folded into Treasures. Six curated milestone paintings in a
+          2×3 grid (2×2 when only four or five qualify). The selection avoids samey compositions and
+          keeps one image per scene category; the art quality/variety pass is recorded separately.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">6 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">VI · The Year in Art</p><button class="card-share" aria-label="Share The Year in Art"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>Places you passed.</h3>
+              <p class="body">Six paintings from the road this year.</p>
+              <div class="art-grid-2x3">
+                <div class="art-slot art-with-img"><img src="../../../../public/img/highres/41.webp" alt="The Snowy Pass"><span>The Snowy Pass</span></div>
+                <div class="art-slot art-with-img"><img src="../../../../public/img/highres/camp-atop-hollin-ridge.webp" alt="Hollin Ridge"><span>Hollin Ridge</span></div>
+                <div class="art-slot art-with-img"><img src="../../../../public/img/highres/53.webp" alt="Wargs in Hollin"><span>Wargs in Hollin</span></div>
+                <div class="art-slot art-with-img"><img src="../../../../public/img/highres/56.webp" alt="Light in Moria"><span>Light in Moria</span></div>
+                <div class="art-slot art-with-img"><img src="../../../../public/img/highres/61.webp" alt="Galadriel in Lórien"><span>Galadriel in Lórien</span></div>
+                <div class="art-slot art-with-img"><img src="../../../../public/img/highres/hill-of-cerin-amroth.webp" alt="Cerin Amroth"><span>Cerin Amroth</span></div>
+              </div>
+              <div class="card-footer"><span>The Year in Art</span><span>6 of 14</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span class="active"></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Treasures ────────────────────────────────────────────────── -->
+    <section class="screen" id="treasures">
+      <div class="screen-head">
+        <span class="screen-number">08</span>
+        <h2>Treasures</h2>
+        <p class="screen-note">
+          Badges, a milestone count, and a compact trials line. Badge art uses the existing asset
+          pipeline; the paintings live in the separate The Year in Art card.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">7 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">VII · Treasures</p><button class="card-share" aria-label="Share Treasures"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>A year of small victories.</h3>
+              <p class="body">Badges, milestones, and the trials you survived.</p>
+              <div class="badge-row">
+                <div class="badge"><div class="disc">K</div>Through Khazad-dûm</div>
+                <div class="badge"><div class="disc silver">F</div>Faithful Walker</div>
+                <div class="badge"><div class="disc gold">N</div>Nazgûl Outrun</div>
+              </div>
+              <div class="stat-grid three" style="margin-top:18px;">
+                <div class="stat-box"><div class="value gold">12</div><div class="label">Badges</div></div>
+                <div class="stat-box"><div class="value gold">14</div><div class="label">Milestones</div></div>
+                <div class="stat-box"><div class="value gold">2</div><div class="label">Trials</div></div>
+              </div>
+              <div class="trials-line"><strong>2</strong> encounters completed</div>
+              <div class="card-fill center"><p class="body" style="font-style:italic;">Every badge a memory. Every milestone a step.</p></div>
+              <div class="card-footer"><span>Treasures of 2026</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span class="active"></span><span></span><span></span><span></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+
+        <div class="desktop-shell">
+          <div class="desktop-stage">
+            <div class="desktop-top"><span class="brand">The Red Book — 2026</span><span class="actions"><span>Summary</span><span>Exit</span></span></div>
+            <div class="desktop-main">
+              <div class="stage-arrow">‹</div>
+              <div class="desktop-card">
+                <div class="card dark">
+                  <div class="card-topline"><p class="eyebrow">VII · Treasures</p><button class="card-share" aria-label="Share Treasures"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+                  <h3>A year of small victories.</h3>
+                  <p class="body">Badges, milestones, and the trials you survived.</p>
+                  <div class="badge-row" style="margin-top:20px;">
+                    <div class="badge"><div class="disc">K</div>Through Khazad-dûm</div>
+                    <div class="badge"><div class="disc silver">F</div>Faithful Walker</div>
+                    <div class="badge"><div class="disc gold">N</div>Nazgûl Outrun</div>
+                    <div class="badge"><div class="disc">L</div>Lothlórien</div>
+                  </div>
+                  <div class="stat-grid three" style="margin-top:20px;">
+                    <div class="stat-box"><div class="value gold">12</div><div class="label">Badges</div></div>
+                    <div class="stat-box"><div class="value gold">14</div><div class="label">Milestones</div></div>
+                    <div class="stat-box"><div class="value gold">2</div><div class="label">Trials</div></div>
+                  </div>
+                  <div class="trials-line"><strong>2</strong> encounters completed</div>
+                  <div class="card-fill center"><p class="body" style="font-style:italic;">Every badge a memory. Every milestone a step.</p></div>
+                  <div class="card-footer"><span>Treasures of 2026</span><span>2026</span></div>
+                </div>
+              </div>
+              <div class="stage-arrow">›</div>
+            </div>
+            <div class="desktop-bottom"><span>Use ← → to turn the page</span><span class="share-pill" role="button" aria-label="Share Treasures"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Esc to exit</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Fellowship ───────────────────────────────────────────────── -->
+    <section class="screen" id="fellowship">
+      <div class="screen-head">
+        <span class="screen-number">09</span>
+        <h2>Fellowship</h2>
+        <p class="screen-note">
+          Conditional: shown only when the user has an active fellowship with year distance. The share
+          image uses the fellowship name and aggregate km, never individual member names.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">8 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment tex-b">
+              <div class="card-topline"><p class="eyebrow">VIII · Fellowship</p><button class="card-share" aria-label="Share Fellowship"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>The road is easier shared.</h3>
+              <div class="party-name">The Fellowship of the Ring</div>
+              <div class="avatar-row"><div class="avatar"></div><div class="avatar"></div><div class="avatar"></div><div class="avatar"></div></div>
+              <div class="contribution"><span class="value">640 <span style="font-size:16px;">km</span></span><span class="label">walked together</span></div>
+              <div class="contribution-bar"><span style="width:38%"></span></div>
+              <div class="contribution-caption">38% of the company's distance</div>
+              <p class="body" style="margin-top:10px;">You carried 38% of the company's distance this year. The road remembers the ones who shared it.</p>
+              <div class="card-rule"></div>
+              <div class="card-fill"><p class="body" style="font-style:italic;">One company, one road, one year.</p></div>
+              <div class="card-footer"><span>1 fellowship</span><span>38% of the company</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="active"></span><span></span><span></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Words ────────────────────────────────────────────────────── -->
+    <section class="screen" id="words">
+      <div class="screen-head">
+        <span class="screen-number">10</span>
+        <h2>Words</h2>
+        <p class="screen-note">
+          Conditional: shown only when the user wrote a journal entry this year. The per-card share
+          includes the excerpt because the user chose to share that card; the summary poster never does.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">9 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment tex-b">
+              <div class="card-topline"><p class="eyebrow">IX · Words</p><button class="card-share" aria-label="Share Words"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>You left 7 entries in the margins.</h3>
+              <div class="card-fill center">
+                <div class="quote">“The snow on Caradhras was not the worst of it — the mountain itself seemed to be listening.”</div>
+                <div class="quote-source">Journal · The Redhorn Pass</div>
+              </div>
+              <div class="card-rule"></div>
+              <p class="body">The Red Book remembers what the road forgets.</p>
+              <div class="card-footer"><span>Words · 7</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="active"></span><span></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── A Song for the Road ─────────────────────────────────────── -->
+    <section class="screen" id="song">
+      <div class="screen-head">
+        <span class="screen-number">11</span>
+        <h2>A Song for the Road</h2>
+        <p class="screen-note">
+          Conditional: shown only when the user passed a goal this year that carries a curated positive
+          verse. One verse is picked deterministically per user and year, so it does not reshuffle on refresh.
+          The quote is individually shareable.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">10 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment tex-a">
+              <div class="card-topline"><p class="eyebrow">X · A Song for the Road</p><button class="card-share" aria-label="Share A Song for the Road"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>Sing Hey! for the Bath at Close of Day</h3>
+              <div class="card-fill center">
+                <div class="quote" style="font-size:18px; margin:10px 0;">“Sing hey! for the bath at close of day,<br>that washes the weary mud away!<br>A loon is he that will not sing:<br>O! Water Hot is a noble thing!”</div>
+                <div class="quote-source">Bilbo's bath song · Rivendell</div>
+              </div>
+              <div class="card-rule"></div>
+              <p class="body">A verse from a road you walked this year.</p>
+              <div class="card-footer"><span>A Song for the Road</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="active"></span><span></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Community ────────────────────────────────────────────────── -->
+    <section class="screen" id="community">
+      <div class="screen-head">
+        <span class="screen-number">12</span>
+        <h2>Community</h2>
+        <p class="screen-note">
+          Aggregate only: total community kilometres, distinct walkers, and an optional percentile.
+          The percentile disappears when the cohort is small or the query fails; the totals stay.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">11 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">XI · Community</p><button class="card-share" aria-label="Share Community"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>Together, we covered 1.2 million km.</h3>
+              <div class="community-orbit">
+                <div class="ring one"></div><div class="ring two"></div><div class="ring three"></div>
+                <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                <div class="center">1.2M<small>kilometres</small></div>
+              </div>
+              <p class="body">1,284 walkers. 419 roads to Mordor.</p>
+              <div class="percentile">You walked farther than 78% of them</div>
+              <p class="body" style="margin-top:10px;">Every one of those steps was yours too.</p>
+              <div class="card-rule"></div>
+              <p class="body" style="font-style:italic;">The road is long, but no one walks it alone.</p>
+              <div class="card-footer"><span>The Fellowship of Walkers</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="active"></span><span></span></div>
+            <span class="nav-btn gold">Next</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Road Ahead ───────────────────────────────────────────────── -->
+    <section class="screen" id="road-ahead">
+      <div class="screen-head">
+        <span class="screen-number">13</span>
+        <h2>Road Ahead</h2>
+        <p class="screen-note">
+          The closing card. It always has a next step: the next goal and kilometres to go. If the user
+          has finished the route, the copy switches to “the road goes ever on.”
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">12 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">XII · The Road Ahead</p><button class="card-share" aria-label="Share The Road Ahead"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>The road goes ever on.</h3>
+              <div class="sunrise walker-tex"><img src="assets/lone-walker-a.png" alt="A lone walker on the road"><div class="shade"></div></div>
+              <div class="next-goal">The trees thin out</div>
+              <div class="km-to-go"><span class="value">30</span><span class="label">km to go</span></div>
+              <p class="body">Your next milestone waits just beyond the riverbank.</p>
+              <div class="card-footer"><span>Keep walking</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Prev</span>
+            <div class="nav-dots"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="active"></span></div>
+            <span class="nav-btn gold">Summary</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Summary ──────────────────────────────────────────────────── -->
+    <section class="screen" id="summary">
+      <div class="screen-head">
+        <span class="screen-number">14</span>
+        <h2>Summary — The Year, Bound</h2>
+        <p class="screen-note">
+          Key metrics only: six large numbers, three badges (the round-1 design; the shipped card
+          shows up to six), the strongest month, and the verse.
+          No art grid — the paintings live in The Year in Art card.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">Summary</span><span class="top-actions"><span>Story</span><span>Exit</span></span></div>
+          <div class="phone-card scrollable">
+            <div class="summary-page tex-a">
+              <div class="summary-head">
+                <div class="kicker">The Red Book of Westmarch</div>
+                <h3>The Year, Bound</h3>
+                <div class="sub">Samwise · Chapter 2026</div>
+              </div>
+              <div class="summary-hero">
+                <div class="value">1,204.6 km</div>
+                <div class="label">24.8% of the full journey · 55.6% to Mount Doom</div>
+              </div>
+              <div class="summary-metrics">
+                <div class="summary-metric"><strong>142</strong><span>Days</span></div>
+                <div class="summary-metric"><strong>23</strong><span>Best streak</span></div>
+                <div class="summary-metric"><strong>32.4</strong><span>Longest day</span></div>
+                <div class="summary-metric"><strong>12</strong><span>Badges</span></div>
+                <div class="summary-metric"><strong>14</strong><span>Milestones</span></div>
+                <div class="summary-metric"><strong>1</strong><span>Fellowship</span></div>
+              </div>
+              <div class="summary-badges" style="justify-content:center; margin:10px 0;">
+                <div class="badge"><div class="disc">K</div>Khazad-dûm</div>
+                <div class="badge"><div class="disc silver">F</div>Faithful</div>
+                <div class="badge"><div class="disc gold">N</div>Nazgûl</div>
+              </div>
+              <div class="summary-note" style="text-align:center;">Strongest month · May · 214.3 km</div>
+              <div class="summary-verse">“Sing hey! for the bath at close of day, that washes the weary mud away!”<span>Bilbo's bath song · Rivendell</span></div>
+              <div class="summary-footer">The road goes ever on. Here's to the next chapter.</div>
+            </div>
+          </div>
+          <div class="phone-nav">
+            <span class="nav-btn">Story</span>
+            <span style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--yir-text-muted);">The year in full</span>
+            <span class="nav-btn gold share-icon-btn" role="button" aria-label="Share the year"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+          </div>
+        </div>
+
+        <div class="desktop-shell">
+          <div class="desktop-stage">
+            <div class="desktop-top"><span class="brand">The Red Book — 2026</span><span class="actions"><span>Story</span><span>Exit</span></span></div>
+            <div class="desktop-main" style="align-items:flex-start; padding-top:36px;">
+              <div style="width:760px; height:740px; overflow-y:auto; border-radius:18px; box-shadow:0 18px 40px rgba(0,0,0,.45);">
+                <div class="summary-page tex-a" style="min-height:740px;">
+                  <div class="summary-head">
+                    <div class="kicker">The Red Book of Westmarch</div>
+                    <h3 style="font-size:40px;">The Year, Bound</h3>
+                    <div class="sub">Samwise · Chapter 2026</div>
+                  </div>
+                  <div class="summary-hero"><div class="value" style="font-size:74px;">1,204.6 km</div><div class="label">24.8% of the full journey · 55.6% to Mount Doom</div></div>
+                  <div class="summary-metrics">
+                <div class="summary-metric"><strong>142</strong><span>Days</span></div>
+                <div class="summary-metric"><strong>23</strong><span>Best streak</span></div>
+                <div class="summary-metric"><strong>32.4</strong><span>Longest day</span></div>
+                <div class="summary-metric"><strong>12</strong><span>Badges</span></div>
+                <div class="summary-metric"><strong>14</strong><span>Milestones</span></div>
+                <div class="summary-metric"><strong>1</strong><span>Fellowship</span></div>
+              </div>
+                  <div class="summary-badges" style="justify-content:center; margin:10px 0;">
+                    <div class="badge"><div class="disc">K</div>Khazad-dûm</div>
+                    <div class="badge"><div class="disc silver">F</div>Faithful</div>
+                    <div class="badge"><div class="disc gold">N</div>Nazgûl</div>
+                  </div>
+                  <div class="summary-note" style="text-align:center;">Strongest month · May · 214.3 km</div>
+                  <div class="summary-verse">“Sing hey! for the bath at close of day, that washes the weary mud away!”<span>Bilbo's bath song · Rivendell</span></div>
+                  <div class="summary-footer">The road goes ever on. Here's to the next chapter.</div>
+                </div>
+              </div>
+            </div>
+            <div class="desktop-bottom"><span>Key metrics only</span><span class="share-pill" role="button" aria-label="Share the year"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Esc to exit</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Share posters ────────────────────────────────────────────── -->
+    <section class="screen" id="shares">
+      <div class="screen-head">
+        <span class="screen-number">15</span>
+        <h2>Share posters — per card and all-in-one</h2>
+        <p class="screen-note">
+          Every page has its own 1080 × 1920 share image, including the title and The Year, Bound summary.
+          Shown here at 28% scale. The title cover is the approved landscape extended vertically into the share frame; the parchment textures are real; the map is a real crop from the existing tiles.
+          The Summary poster excludes journal excerpts and other users' names; the Words card includes
+          the quote only because the user chose to share that card.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="poster-shell">
+          <div class="poster parchment poster-title-card tex-a">
+            <div class="poster-brand"><span>Walk to Mordor</span><span>2026</span></div>
+            <div class="poster-title">The Red Book</div>
+            <div class="poster-sub">Chapter 2026</div>
+            <div class="art-slot parchment-slot art-with-img" style="flex:1; margin:28px 0;"><img src="assets/book-cover-extend-xi-r2-b.png" alt="The Red Book — Chapter 2026"></div>
+            <div class="poster-sub" style="text-align:center;">Being an account of the road walked by Samwise.</div>
+            <div class="poster-footer"><span>Walk to Mordor · 2026</span><span>wtm.haydencarson.com</span></div>
+          </div>
+        </div>
+
+        <div class="poster-shell">
+          <div class="poster">
+            <div class="poster-brand"><span>Walk to Mordor</span><span>2026</span></div>
+            <div class="poster-title">The Road</div>
+            <div class="poster-hero">1,204.6<span class="unit"> km</span></div>
+            <div class="poster-sub">You began at Weathertop and ended on the banks of the Anduin.</div>
+            <div class="art-slot map-slot poster-map map-fragment"></div>
+            <div class="poster-stats">
+              <div class="item"><strong>24.8%</strong><span>Full journey</span></div>
+              <div class="item"><strong>55.6%</strong><span>To Mount Doom</span></div>
+              <div class="item"><strong>142</strong><span>Days</span></div>
+            </div>
+            <div class="poster-footer"><span>Walk to Mordor · 2026</span><span>wtm.haydencarson.com</span></div>
+          </div>
+        </div>
+
+        <div class="poster-shell">
+          <div class="poster parchment poster-art">
+            <div class="poster-brand"><span>Walk to Mordor</span><span>2026</span></div>
+            <div class="poster-title">The Year in Art</div>
+            <div class="poster-sub">Six paintings from the road this year.</div>
+            <div class="summary-art-grid" style="margin-top:28px; flex:1;">
+              <div class="art-slot parchment-slot art-with-img"><img src="../../../../public/img/highres/41.webp" alt="The Snowy Pass"><span>The Snowy Pass</span></div>
+              <div class="art-slot parchment-slot art-with-img"><img src="../../../../public/img/highres/camp-atop-hollin-ridge.webp" alt="Hollin Ridge"><span>Hollin Ridge</span></div>
+              <div class="art-slot parchment-slot art-with-img"><img src="../../../../public/img/highres/53.webp" alt="Wargs in Hollin"><span>Wargs in Hollin</span></div>
+              <div class="art-slot parchment-slot art-with-img"><img src="../../../../public/img/highres/56.webp" alt="Light in Moria"><span>Light in Moria</span></div>
+              <div class="art-slot parchment-slot art-with-img"><img src="../../../../public/img/highres/61.webp" alt="Galadriel in Lórien"><span>Galadriel in Lórien</span></div>
+              <div class="art-slot parchment-slot art-with-img"><img src="../../../../public/img/highres/hill-of-cerin-amroth.webp" alt="Cerin Amroth"><span>Cerin Amroth</span></div>
+            </div>
+            <div class="poster-footer"><span>Walk to Mordor · 2026</span><span>wtm.haydencarson.com</span></div>
+          </div>
+        </div>
+
+        <div class="poster-shell">
+          <div class="poster parchment tex-b">
+            <div class="poster-brand"><span>Walk to Mordor</span><span>2026</span></div>
+            <div class="poster-title">Words</div>
+            <div class="poster-sub">Seven entries in the margins · 2026</div>
+            <div class="poster-quote">“The snow on Caradhras was not the worst of it — the mountain itself seemed to be listening.”<footer>Journal · The Redhorn Pass · 7 entries</footer></div>
+            <div class="poster-sub" style="text-align:center;">The Red Book remembers what the road forgets.</div>
+            <div class="poster-footer"><span>Walk to Mordor · 2026</span><span>wtm.haydencarson.com</span></div>
+          </div>
+        </div>
+
+        <div class="poster-shell">
+          <div class="poster parchment poster-summary tex-b">
+            <div class="poster-brand"><span>Walk to Mordor</span><span>2026</span></div>
+            <div class="poster-title">The Year, Bound</div>
+            <div class="poster-hero">1,204.6<span class="unit"> km</span></div>
+            <div class="poster-sub">24.8% of the full journey · 55.6% to Mount Doom</div>
+            <div class="summary-metrics">
+              <div class="summary-metric"><strong>142</strong><span>Days</span></div>
+              <div class="summary-metric"><strong>23</strong><span>Best streak</span></div>
+              <div class="summary-metric"><strong>32.4</strong><span>Longest day</span></div>
+              <div class="summary-metric"><strong>12</strong><span>Badges</span></div>
+              <div class="summary-metric"><strong>14</strong><span>Milestones</span></div>
+              <div class="summary-metric"><strong>1</strong><span>Fellowship</span></div>
+            </div>
+            <div class="summary-badges" style="justify-content:center; margin:10px 0;">
+              <div class="badge"><div class="disc">K</div>Khazad-dûm</div>
+              <div class="badge"><div class="disc silver">F</div>Faithful</div>
+              <div class="badge"><div class="disc gold">N</div>Nazgûl</div>
+            </div>
+            <div class="summary-note" style="text-align:center;">Strongest month · May · 214.3 km</div>
+            <div class="summary-verse">“Sing hey! for the bath at close of day, that washes the weary mud away!”<span>Bilbo's bath song · Rivendell</span></div>
+            <div class="summary-footer">The road goes ever on. Here's to the next chapter.</div>
+            <div class="poster-footer"><span>Walk to Mordor · 2026</span><span>wtm.haydencarson.com</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── States ───────────────────────────────────────────────────── -->
+    <section class="screen" id="states">
+      <div class="screen-head">
+        <span class="screen-number">16</span>
+        <h2>States and card-count variants</h2>
+        <p class="screen-note">
+          Loading, empty, and error states, plus the conditional story lengths. The progress indicator
+          always reflects the cards actually rendered.
+        </p>
+      </div>
+
+      <div class="screen-body">
+        <div class="phone">
+          <div class="phone-top"><span class="progress">Loading</span><span class="top-actions"><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="state-card">
+                <div class="orb"></div>
+                <h3>Opening the Red Book…</h3>
+                <p>Gathering the year's roads, milestones, and companions.</p>
+              </div>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Exit</span></div>
+        </div>
+
+        <div class="phone">
+          <div class="phone-top"><span class="progress">Empty</span><span class="top-actions"><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card parchment">
+              <div class="state-card" style="color:var(--yir-ink);">
+                <div class="orb" style="border-color:var(--yir-red-deep); box-shadow:none;"></div>
+                <h3 style="font-family:var(--yir-display);">The Red Book has no chapter for 2026 yet.</h3>
+                <p style="color:var(--yir-parchment-muted);">Your first step writes the first line.</p>
+                <span class="cta" style="border-color:var(--yir-red-deep); color:var(--yir-red-deep);">Log your first walk</span>
+              </div>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Exit</span></div>
+        </div>
+
+        <div class="phone">
+          <div class="phone-top"><span class="progress">Error</span><span class="top-actions"><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="state-card">
+                <div class="orb" style="border-color:var(--yir-red);"></div>
+                <h3>The pages are blank.</h3>
+                <p>The Red Book could not be opened. Try again in a moment.</p>
+                <span class="cta">Try again</span>
+              </div>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Exit</span></div>
+        </div>
+
+        <div class="phone">
+          <div class="phone-top"><span class="progress">2 / 7</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">II · The Road</p><button class="card-share" aria-label="Share The Road (state)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>The road is not charted yet.</h3>
+              <div class="hero">0<span class="unit"> km</span></div>
+              <p class="body">This storyline has no milestones yet. The Red Book is still blank on this road.</p>
+              <div class="card-rule"></div>
+              <p class="body">When the road is charted, your steps will appear here.</p>
+              <div class="art-slot map-slot" style="flex:1;"></div>
+              <div class="card-footer"><span>Walk to Mordor</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><span></span><span class="nav-btn gold">Next</span></div>
+        </div>
+
+        <div class="phone">
+          <div class="phone-top"><span class="progress">7 / 7</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">VII · The Road Ahead</p><button class="card-share" aria-label="Share The Road Ahead (goal-less)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>The road ahead is unwritten.</h3>
+              <div class="sunrise"></div>
+              <p class="body">This storyline has no next milestone yet. The page is yours to fill.</p>
+              <div class="card-rule"></div>
+              <p class="body">Return to the journey and keep walking.</p>
+              <div class="card-footer"><span>Keep walking</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><span></span><span class="nav-btn gold">Return</span></div>
+        </div>
+
+        <div class="phone">
+          <div class="phone-top"><span class="progress">2 / 12</span><span class="top-actions"><span>Summary</span><span>Exit</span></span></div>
+          <div class="phone-card">
+            <div class="card dark">
+              <div class="card-topline"><p class="eyebrow">II · The Road</p><button class="card-share" aria-label="Share The Road (state)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="18" cy="5" r="3" fill="currentColor"/><circle cx="6" cy="12" r="3" fill="currentColor"/><circle cx="18" cy="19" r="3" fill="currentColor"/><path d="M8.6 10.6l6.8-4.1M8.6 13.4l6.8 4.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+              <h3>You reached Mount Doom.</h3>
+              <div class="hero">701.7<span class="unit"> km</span></div>
+              <p class="body">You began at the Black Gate and ended at the Gates of Minas Tirith.</p>
+              <div class="percentile" style="margin-top:12px;">The Ring was destroyed this year</div>
+              <div class="art-slot map-slot map-fragment-return" style="flex:1; min-height:150px; margin-top:12px;"></div>
+              <div class="route-labels">
+                <div><strong>The Black Gate</strong>start</div>
+                <div style="text-align:right"><strong>Minas Tirith</strong>end</div>
+              </div>
+              <div class="percent-row">
+                <div class="big">47.6%</div>
+                <div class="small">of the full journey<br><span class="gold">5.4%</span> of the way home</div>
+              </div>
+              <div class="card-footer"><span>193 km since Mount Doom</span><span>2026</span></div>
+            </div>
+          </div>
+          <div class="phone-nav"><span class="nav-btn">Prev</span><span></span><span class="nav-btn gold">Next</span></div>
+        </div>
+
+        <div class="banner-stack">
+          <h3 class="mockup-label">Journey banner · in season</h3>
+          <div class="banner-mock">
+            <span class="banner-mark">R</span>
+            <div class="banner-copy"><strong>The Red Book is open.</strong><span>Your 2026 chapter is ready.</span></div>
+            <span class="banner-cta">Read</span>
+            <span class="banner-close">×</span>
+          </div>
+          <p class="mockup-caption">Shown above the journey content. Dismissal is season-scoped.</p>
+        </div>
+
+        <div class="variant-stack">
+          <h3 class="mockup-label">Conditional lengths</h3>
+          <div class="variant-grid">
+            <div class="variant-card">
+              <strong>12 story cards</strong>
+              <div class="nav-dots"><span class="active"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <p>All optional + The Year in Art</p>
+            </div>
+            <div class="variant-card">
+              <strong>11 story cards</strong>
+              <div class="nav-dots"><span class="active"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <p>Community dormant (2026)</p>
+            </div>
+            <div class="variant-card">
+              <strong>7 story cards</strong>
+              <div class="nav-dots"><span class="active"></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+              <p>No Art, Fellowship, Words, Song, or Community</p>
+            </div>
+          </div>
+          <p class="mockup-caption">Title card and Summary are not counted. Community is omitted when no aggregate data exists; this year it is dormant.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
