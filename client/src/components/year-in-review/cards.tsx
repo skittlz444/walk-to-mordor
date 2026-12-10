@@ -35,7 +35,6 @@ export type YearInReviewCardId =
   | 'road'
   | 'shape'
   | 'rhythm'
-  | 'big-day'
   | 'year-in-art'
   | 'treasures'
   | 'fellowship'
@@ -596,13 +595,23 @@ function buildShape(data: YearInReviewResponse): CardWithoutEyebrow {
 function buildRhythm(data: YearInReviewResponse): CardWithoutEyebrow {
   const { journey, year } = data;
   const hasData = journey.activeDays > 0;
-  const longestDay = journey.longestWalk ? formatKm(journey.longestWalk.km) : '—';
+  const longest = journey.longestWalk;
+  const longestMilestone = longest && longest.milestones.length > 0
+    ? longest.milestones[longest.milestones.length - 1]
+    : null;
+  const longestArt = longestMilestone ? milestoneArt(longestMilestone.imageId) : null;
+  const longestDay = longest ? formatKm(longest.km) : '—';
   const activeMonths = journey.monthly.filter((month) => month.activeDays > 0).length;
+  const averageLine = `You averaged ${formatKm(journey.averageKmPerActiveDay)} km on every active day.`;
+  // Condensed to one line so the longest-day block has room in the lower half.
   const streakLine = journey.bestStreakStart && journey.bestStreakEnd
     ? journey.bestStreakStart === journey.bestStreakEnd
-      ? `Your longest streak was a single day on ${formatDate(journey.bestStreakStart)}.`
-      : `Your longest streak began on ${formatDate(journey.bestStreakStart)} and ended on ${formatDate(journey.bestStreakEnd)}.`
+      ? `Longest streak · one day, ${formatDate(journey.bestStreakStart)}.`
+      : `Longest streak · ${formatDate(journey.bestStreakStart)} – ${formatDate(journey.bestStreakEnd)}.`
     : 'Your longest streak is still ahead of you.';
+  const longestLine = longest
+    ? `${formatDate(longest.date, true)} was your longest day of the year.${longestMilestone ? ` It carried you past ${longestMilestone.title}.` : ''}`
+    : 'No single day stands out yet.';
 
   return {
     id: 'rhythm',
@@ -615,10 +624,7 @@ function buildRhythm(data: YearInReviewResponse): CardWithoutEyebrow {
       year,
       hero: String(journey.activeDays),
       heroUnit: 'days on the road',
-      supporting: [
-        `You averaged ${formatKm(journey.averageKmPerActiveDay)} km on every active day.`,
-        streakLine,
-      ],
+      supporting: [averageLine, streakLine, longestLine],
       visual: {
         kind: 'stats',
         items: [
@@ -630,117 +636,66 @@ function buildRhythm(data: YearInReviewResponse): CardWithoutEyebrow {
       },
     }),
     render: () => (
-      <>
-        <h3 class="yir-title">{hasData ? `${journey.activeDays} days on the road` : 'No days on the road yet.'}</h3>
-        <div class="yir-hero yir-count">
-          {journey.activeDays}
-          <span class="yir-hero-unit"> days</span>
+      <div class="yir-rhythm">
+        <div class="yir-rhythm-top">
+          <h3 class="yir-title">{hasData ? `${journey.activeDays} days on the road` : 'No days on the road yet.'}</h3>
+          <div class="yir-hero yir-count">
+            {journey.activeDays}
+            <span class="yir-hero-unit"> days</span>
+          </div>
+          <div class="yir-stat-grid">
+            <div class="yir-stat">
+              <div class="yir-stat-value yir-gold-text">{journey.bestStreak}</div>
+              <div class="yir-stat-label">Best streak</div>
+            </div>
+            <div class="yir-stat">
+              <div class="yir-stat-value yir-gold-text">{formatKm(journey.averageKmPerActiveDay)}</div>
+              <div class="yir-stat-label">Average day · km</div>
+            </div>
+            <div class="yir-stat">
+              <div class="yir-stat-value yir-gold-text">{longestDay}</div>
+              <div class="yir-stat-label">Longest day · km</div>
+            </div>
+            <div class="yir-stat">
+              <div class="yir-stat-value yir-gold-text">{activeMonths}</div>
+              <div class="yir-stat-label">Active months</div>
+            </div>
+          </div>
+          <p class="yir-rhythm-streak">
+            {hasData ? streakLine : 'Your first step will set the rhythm.'}
+          </p>
         </div>
-        <p class="yir-body">
-          {hasData
-            ? `You averaged ${formatKm(journey.averageKmPerActiveDay)} km on every active day.`
-            : 'Your first step will set the rhythm.'}
-        </p>
-        <div class="yir-stat-grid">
-          <div class="yir-stat">
-            <div class="yir-stat-value yir-gold-text">{journey.bestStreak}</div>
-            <div class="yir-stat-label">Best streak</div>
-          </div>
-          <div class="yir-stat">
-            <div class="yir-stat-value yir-gold-text">{formatKm(journey.averageKmPerActiveDay)}</div>
-            <div class="yir-stat-label">Average day · km</div>
-          </div>
-          <div class="yir-stat">
-            <div class="yir-stat-value yir-gold-text">{longestDay}</div>
-            <div class="yir-stat-label">Longest day · km</div>
-          </div>
-          <div class="yir-stat">
-            <div class="yir-stat-value yir-gold-text">{activeMonths}</div>
-            <div class="yir-stat-label">Active months</div>
-          </div>
+
+        <div class={`yir-rhythm-day${longestArt ? '' : ' yir-rhythm-day--type'}`}>
+          {longest ? (
+            <>
+              <div class="yir-date-line">{formatDate(longest.date, true)} · Longest day</div>
+              <span class="yir-rhythm-day-km yir-count">
+                {formatKm(longest.km)}
+                <span class="yir-hero-unit"> km</span>
+              </span>
+              {longestMilestone && (
+                <div class="yir-rhythm-day-title">{longestMilestone.title}</div>
+              )}
+              {longestArt && longestMilestone && (
+                <CardArt
+                  src={longestArt}
+                  alt={longestMilestone.title}
+                  variant="parchment"
+                  className="yir-art--strip"
+                />
+              )}
+            </>
+          ) : (
+            <p class="yir-body">No single day stands out yet. The next one could be yours.</p>
+          )}
         </div>
-        <div class="yir-rule" />
-        <p class="yir-body">{streakLine}</p>
+
         <div class="yir-footer">
           <span>Every step counts</span>
           <span>{year}</span>
         </div>
-      </>
-    ),
-  };
-}
-
-function buildBigDay(data: YearInReviewResponse): CardWithoutEyebrow {
-  const { journey, year } = data;
-  const longest = journey.longestWalk;
-  const lastMilestone = longest && longest.milestones.length > 0
-    ? longest.milestones[longest.milestones.length - 1]
-    : null;
-  const art = lastMilestone ? milestoneArt(lastMilestone.imageId) : null;
-
-  return {
-    id: 'big-day',
-    title: 'The Big Day',
-    theme: 'parchment',
-    share: shareDescriptor({
-      id: 'big-day',
-      title: 'The Big Day',
-      theme: 'parchment',
-      year,
-      hero: longest ? formatKm(longest.km) : '—',
-      heroUnit: longest ? 'km' : undefined,
-      supporting: longest
-        ? [
-            `${formatDate(longest.date, true)} was your longest day of the year.`,
-            ...(lastMilestone ? [`It carried you past ${lastMilestone.title}.`] : []),
-          ]
-        : ['No single day stands out yet.'],
-      visual: art && lastMilestone
-        ? { kind: 'image', src: art, label: lastMilestone.title }
-        : longest
-          ? {
-              kind: 'stats',
-              items: [
-                { value: formatKm(longest.km), label: 'Longest day · km' },
-                { value: formatDate(longest.date), label: 'Date' },
-              ],
-            }
-          : undefined,
-    }),
-    render: () => (
-      <>
-        {longest ? (
-          <div class={`yir-big-day${art ? '' : ' yir-big-day--type'}`}>
-            <div class="yir-date-line">{formatDate(longest.date, true)}</div>
-            <div class="yir-hero yir-red-text yir-count">
-              {formatKm(longest.km)}
-              <span class="yir-hero-unit"> km</span>
-            </div>
-            <p class="yir-body">
-              Your longest day of the year.
-              {lastMilestone ? ` It carried you past ${lastMilestone.title}.` : ''}
-            </p>
-            {art && lastMilestone && (
-              <CardArt
-                src={art}
-                label={lastMilestone.title}
-                alt={lastMilestone.title}
-                variant="parchment"
-                className="yir-art--feature"
-              />
-            )}
-          </div>
-        ) : (
-          <div class="yir-card-fill">
-            <h3 class="yir-title">The year has no big day yet.</h3>
-            <p class="yir-body">No single day stands out yet. The next one could be yours.</p>
-          </div>
-        )}
-        <div class="yir-footer">
-          <span>One for the Red Book</span>
-          <span>{year}</span>
-        </div>
-      </>
+      </div>
     ),
   };
 }
@@ -1259,7 +1214,6 @@ export function buildYearInReviewCards(data: YearInReviewResponse): YearInReview
     buildRoad(data),
     buildShape(data),
     buildRhythm(data),
-    buildBigDay(data),
   ];
 
   if (artImages.length >= 4) {

@@ -207,7 +207,7 @@ async function advance(page) {
 }
 
 async function goToStoryPage(page, title) {
-  // The all-optional story has thirteen cards; leave room for slow mobile
+  // The all-optional story has twelve cards; leave room for slow mobile
   // projects to settle one transition per advance.
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const label = await activeLabel(page);

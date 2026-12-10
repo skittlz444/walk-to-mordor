@@ -28,11 +28,12 @@ function readDismissed(seasonYear: number): boolean {
 }
 
 /**
- * YearInReviewBannerIsland — seasonal entry point mounted on /journey.
+ * YearInReviewBannerIsland — seasonal entry point mounted site-wide by
+ * `renderLayout` on every non-minimal page.
  *
  * Renders only in December–January for authenticated users. Dismissing stores
  * a season-scoped key so the banner stays closed until the next season, and
- * the CTA opens the completed seasonal year.
+ * the CTA opens the full-screen experience for the completed seasonal year.
  */
 export function YearInReviewBannerIsland() {
   const now = new Date();
@@ -61,9 +62,6 @@ export function YearInReviewBannerIsland() {
           <strong>The Red Book is open.</strong>
           <span>Your {seasonYear} chapter is ready.</span>
         </div>
-        <a class="yir-banner-cta" href={`/year-in-review?year=${seasonYear}`}>
-          Read
-        </a>
         <button
           type="button"
           class="yir-banner-close"
@@ -72,6 +70,13 @@ export function YearInReviewBannerIsland() {
         >
           ×
         </button>
+        <a
+          class="yir-banner-cta"
+          href={`/year-in-review?year=${seasonYear}`}
+          aria-label={`Open full screen: your ${seasonYear} Red Book`}
+        >
+          Open full screen
+        </a>
       </div>
     </div>
   );

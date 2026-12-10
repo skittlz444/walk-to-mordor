@@ -12,7 +12,7 @@ The historical comparison pages listed above (`candidates.html`, `candidates-2.h
 - Mobile frames are 390×844. Story cards are 358×696 inside the frame.
 - Desktop stages are 1440×900 shown at 65% scale. Story cards are 420×760.
 - Share posters are 1080×1920 (9:16) shown at 28% scale.
-- The thirteen story cards (eight always-on, twelve with community dormant, thirteen with every optional card), including Where the Road Began and The Year in Art (2×3), conditional Fellowship/Words/Song/Community behavior, progress indicator, per-page share control, The Year, Bound summary view, share posters, seasonal banner, loading, empty, and error states, and the 8/12/13 card-count variants.
+- The twelve story cards (seven always-on, eleven with community dormant, twelve with every optional card), including Where the Road Began and The Year in Art (2×3), conditional Fellowship/Words/Song/Community behavior, progress indicator, per-page share control, The Year, Bound summary view, share posters, the site-wide seasonal banner, loading, empty, and error states, and the 7/11/12 card-count variants.
 
 ## What is real vs placeholder
 
@@ -46,7 +46,7 @@ These are specified but not captured as their own frames; review them during imp
 - The Year in Art is its own 2×3 card (2×2 for four/five), with varied, non-samey paintings curated in `year-in-art-candidates.md`; Treasures does not repeat the art.
 - The Shape card shows all twelve months and makes the strongest month obvious at a glance.
 - Rhythm uses "days on the road" and "average per active day", never "walks logged".
-- The Big Day is one date, one number, and at most one milestone.
+- Rhythm's lower half is the longest day: one date, one distance, and at most one milestone with its art strip.
 - Treasures fits three badges, three stat blocks, and the compact trials line without the art grid.
 - Fellowship disappears cleanly when absent; the progress indicator changes to the rendered count.
 - A Song for the Road disappears cleanly when no eligible verse exists.

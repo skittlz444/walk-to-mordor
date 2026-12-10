@@ -101,7 +101,7 @@ test.describe('year-in-review full flow', () => {
       const banner = page.locator('.yir-banner');
       await expect(banner).toBeVisible({ timeout: 15000 });
       await expect(banner).toContainText(`Your ${YEAR} chapter is ready.`);
-      await banner.getByRole('link', { name: 'Read' }).click();
+      await banner.getByRole('link', { name: `Open full screen: your ${YEAR} Red Book` }).click();
       await expect(page).toHaveURL(new RegExp(`${STORY_URL.replace('?', '\\?')}$`));
     } else {
       await page.goto(STORY_URL);
@@ -112,14 +112,14 @@ test.describe('year-in-review full flow', () => {
     await expectNoAsOf(page);
     await expect(page.locator('.yir-stage .yir-topline .yir-progress')).toHaveText('Opening');
     await expect(page.locator('.yir-progress-dot--active')).toHaveCount(0);
-    await expectStoryCount(page, 13);
+    await expectStoryCount(page, 12);
     await expect(page.locator('.yir-stage')).toBeFocused({ timeout: 5000 });
 
     // ── Keyboard navigation ──
     await focusStage(page);
     await page.keyboard.press('ArrowRight');
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', `1 of 13: Where the Road Began`);
-    await expect(page.locator('.yir-stage .yir-topline .yir-progress')).toHaveText('1 of 13');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', `1 of 12: Where the Road Began`);
+    await expect(page.locator('.yir-stage .yir-topline .yir-progress')).toHaveText('1 of 12');
     await expect(page.locator('.yir-progress-dot--active')).toHaveCount(1);
 
     await page.keyboard.press('ArrowLeft');
@@ -133,28 +133,28 @@ test.describe('year-in-review full flow', () => {
     } else {
       await activeCard.click({ position: { x: 24, y: 220 } });
     }
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', '1 of 13: Where the Road Began');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '1 of 12: Where the Road Began');
     if (hasTouchInput()) {
       await activeCard.tap({ position: { x: 24, y: 220 } });
     } else {
       await activeCard.click({ position: { x: 24, y: 220 } });
     }
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', '2 of 13: The Road');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '2 of 12: The Road');
 
     // ── Home/End bounds and wrap-free edges ──
     await focusStage(page);
     await page.keyboard.press('End');
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', '13 of 13: The Road Ahead');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '12 of 12: The Road Ahead');
     await page.keyboard.press('ArrowRight');
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', '13 of 13: The Road Ahead');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '12 of 12: The Road Ahead');
     await page.keyboard.press('ArrowLeft');
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', '12 of 13: The Year, Bound');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '11 of 12: The Year, Bound');
     await page.keyboard.press('Home');
     await expect(activeSlide(page)).toHaveAttribute('aria-label', 'Opening: The Red Book');
 
     // ── The Year, Bound is the last card before Road Ahead ──
     await goToStoryPage(page, 'The Year, Bound');
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', '12 of 13: The Year, Bound');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '11 of 12: The Year, Bound');
     await expect(page.locator('.yir-slide--active .yir-summary-title')).toHaveText('The Year, Bound');
     await expect(page.locator('.yir-slide--active .yir-summary-metric')).toHaveCount(6);
     await expectNoAsOf(page);
@@ -177,8 +177,8 @@ test.describe('year-in-review full flow', () => {
     // ── The summary deep link opens the same story at the same card ──
     await navigateAuthenticated(page, authToken, SUMMARY_URL);
     await page.locator('.yir-slide--active .yir-summary-title').waitFor({ state: 'visible', timeout: 15000 });
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', '12 of 13: The Year, Bound');
-    await expect(page.locator('.yir-stage .yir-topline .yir-progress')).toHaveText('12 of 13');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '11 of 12: The Year, Bound');
+    await expect(page.locator('.yir-stage .yir-topline .yir-progress')).toHaveText('11 of 12');
     await expect(page.locator('.yir-stage')).toBeFocused({ timeout: 5000 });
   });
 
@@ -237,7 +237,7 @@ test.describe('year-in-review full flow', () => {
     }
 
     await swipe(-140, 6);
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', '1 of 13: Where the Road Began');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '1 of 12: Where the Road Began');
     await swipe(140, 6);
     await expect(activeSlide(page)).toHaveAttribute('aria-label', 'Opening: The Red Book');
 
@@ -313,13 +313,13 @@ test.describe('year-in-review content structure', () => {
 
     await page.locator('.yir-stage').focus();
     await page.keyboard.press('ArrowRight');
-    await expect(page.locator('.yir-stage .yir-topline .yir-progress')).toHaveText('1 of 13');
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', '1 of 13: Where the Road Began');
+    await expect(page.locator('.yir-stage .yir-topline .yir-progress')).toHaveText('1 of 12');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '1 of 12: Where the Road Began');
     await expect(page.locator('.yir-stage .yir-visually-hidden[aria-live="polite"]'))
-      .toContainText('Current page 1 of 13: Where the Road Began');
+      .toContainText('Current page 1 of 12: Where the Road Began');
 
     // The title card is not a story card: twelve dots, none active on the cover.
-    await expectStoryCount(page, 13);
+    await expectStoryCount(page, 12);
   });
 
   test('progress count follows the rendered conditional cards', async ({ page, authToken }) => {
@@ -339,13 +339,13 @@ test.describe('year-in-review content structure', () => {
       {
         name: 'all optional cards',
         fixture: makeFixture(),
-        count: 13,
+        count: 12,
         last: 'The Road Ahead',
       },
       {
         name: 'community dormant',
         fixture: makeFixture((data) => { data.community = null; }),
-        count: 12,
+        count: 11,
         last: 'The Road Ahead',
       },
       {
@@ -357,7 +357,7 @@ test.describe('year-in-review content structure', () => {
           data.words = null;
           data.song = null;
         }),
-        count: 9,
+        count: 8,
         last: 'The Road Ahead',
       },
       {
@@ -370,7 +370,7 @@ test.describe('year-in-review content structure', () => {
           data.song = null;
           data.community = null;
         }),
-        count: 8,
+        count: 7,
         last: 'The Road Ahead',
       },
     ];
@@ -415,7 +415,6 @@ test.describe('year-in-review visual parity screenshots', () => {
         { name: 'road', title: 'The Road' },
         { name: 'shape', title: 'The Shape' },
         { name: 'rhythm', title: 'Rhythm' },
-        { name: 'big-day', title: 'The Big Day' },
         { name: 'year-in-art', title: 'The Year in Art' },
         { name: 'treasures', title: 'Treasures' },
         { name: 'fellowship', title: 'Fellowship' },
@@ -457,10 +456,17 @@ test.describe('year-in-review visual parity screenshots', () => {
           expect(labels).toEqual(['Best streak', 'Average day · km', 'Longest day · km', 'Active months']);
           await expect(page.locator('.yir-slide--active .yir-card')).not.toContainText('First step');
           await expect(page.locator('.yir-slide--active .yir-card')).not.toContainText('Last step');
-        }
-
-        if (shot.name === 'big-day') {
-          await expect(page.locator('.yir-slide--active .yir-art--feature')).toBeVisible();
+          // The merged longest-day block fills the lower half of the card.
+          await expect(page.locator('.yir-slide--active .yir-rhythm-day')).toBeVisible();
+          await expect(page.locator('.yir-slide--active .yir-rhythm-day-km')).toContainText('32.4');
+          await expect(page.locator('.yir-slide--active .yir-rhythm-day-title'))
+            .toHaveText('Cerin Amroth, Lórien');
+          await expect(page.locator('.yir-slide--active .yir-art--strip')).toBeVisible();
+          const artHeight = await page.locator('.yir-slide--active .yir-art--strip')
+            .evaluate((element) => element.getBoundingClientRect().height);
+          expect(artHeight, `${viewport.label}px rhythm art strip collapsed`).toBeGreaterThanOrEqual(120);
+          expect(layout.scrollHeight, `${viewport.label}px rhythm card overflows`)
+            .toBeLessThanOrEqual(layout.clientHeight + 1);
         }
 
         if (shot.name === 'road-ahead') {
@@ -474,6 +480,79 @@ test.describe('year-in-review visual parity screenshots', () => {
             .toBeLessThanOrEqual(layout.clientHeight + 1);
         }
       }
+    }
+  });
+
+  test('captures the merged Rhythm card and the site-wide banner at 390 and 1440', async ({ page, authToken }) => {
+    test.skip(test.info().project.name !== 'chromium', 'round-7 screenshots are captured once on desktop Chromium');
+    test.setTimeout(180000);
+    fs.mkdirSync(POSTER_DIR, { recursive: true });
+
+    const inSeason = [11, 0].includes(new Date().getUTCMonth());
+    const viewports = [
+      { label: '390', width: 390, height: 844 },
+      { label: '1440', width: 1440, height: 900 },
+    ];
+
+    for (const viewport of viewports) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+      // ── Rhythm fills both halves with the longest-day block ──
+      await openStory(page, authToken);
+      await page.evaluate(() => document.fonts.ready);
+      await goToStoryPage(page, 'Rhythm');
+      await page.waitForTimeout(350);
+      const rhythmFile = path.join(POSTER_DIR, `round7-rhythm-${viewport.label}.png`);
+      await page.screenshot({ path: rhythmFile });
+      const rhythmMeta = await sharp(rhythmFile).metadata();
+      expect(rhythmMeta.width).toBe(viewport.width);
+      expect(rhythmMeta.height).toBe(viewport.height);
+
+      const rhythm = await page.locator('.yir-slide--active .yir-card').evaluate((card) => {
+        const art = card.querySelector('.yir-art--strip');
+        const day = card.querySelector('.yir-rhythm-day');
+        return {
+          scrollHeight: card.scrollHeight,
+          clientHeight: card.clientHeight,
+          artHeight: art?.getBoundingClientRect().height ?? 0,
+          dayHeight: day?.getBoundingClientRect().height ?? 0,
+        };
+      });
+      expect(rhythm.scrollHeight, `${viewport.label}px Rhythm card overflows`)
+        .toBeLessThanOrEqual(rhythm.clientHeight + 1);
+      expect(rhythm.artHeight, `${viewport.label}px Rhythm art strip is too small`).toBeGreaterThanOrEqual(120);
+      expect(rhythm.dayHeight, `${viewport.label}px Rhythm lower half is empty`).toBeGreaterThan(150);
+
+      // ── The banner is site-wide on a non-journey renderLayout page ──
+      await navigateAuthenticated(page, authToken, '/stats');
+      await expect(page.getByTestId('year-in-review-link')).toBeVisible({ timeout: 15000 });
+      if (inSeason) {
+        await expect(page.locator('.yir-banner')).toBeVisible({ timeout: 15000 });
+        await expect(page.locator('.yir-banner-cta')).toHaveText('Open full screen');
+        const bannerFile = path.join(POSTER_DIR, `round7-banner-stats-${viewport.label}.png`);
+        await page.screenshot({ path: bannerFile });
+        const bannerMeta = await sharp(bannerFile).metadata();
+        expect(bannerMeta.width).toBe(viewport.width);
+        expect(bannerMeta.height).toBe(viewport.height);
+      } else {
+        await expect(page.locator('.yir-banner')).toHaveCount(0);
+      }
+
+      // ── Never mounted on the minimal experience pages ──
+      await navigateAuthenticated(page, authToken, STORY_URL);
+      await page.locator('.yir-title-card').waitFor({ state: 'visible', timeout: 15000 });
+      await expect(page.locator('[data-island="YearInReviewBannerIsland"]')).toHaveCount(0);
+      await expect(page.locator('.yir-banner')).toHaveCount(0);
+
+      await navigateAuthenticated(page, authToken, SUMMARY_URL);
+      await page.locator('.yir-slide--active .yir-summary-title').waitFor({ state: 'visible', timeout: 15000 });
+      await expect(page.locator('[data-island="YearInReviewBannerIsland"]')).toHaveCount(0);
+      await expect(page.locator('.yir-banner')).toHaveCount(0);
+
+      // ── Exactly one mount on /journey, not one per renderer ──
+      await navigateAuthenticated(page, authToken, '/journey');
+      await expect(page.locator('[data-island="YearInReviewBannerIsland"]')).toHaveCount(1);
+      await expect(page.locator('.yir-banner')).toHaveCount(inSeason ? 1 : 0);
     }
   });
 });

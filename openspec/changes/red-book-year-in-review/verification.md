@@ -3,6 +3,48 @@
 Captured 2026-12-09 against the implemented tree (stage 9), then re-verified
 2026-12-10 after the owner's second UX review (round 5).
 
+## Round 3 — owner UX review (Big Day merge + site-wide banner)
+
+Captured 2026-12-10 on `feat/red-book-year-in-review`.
+
+### Owner items
+
+| Item | Change | Evidence |
+|---|---|---|
+| The Big Day is a big empty card | Deleted the separate card; Rhythm now fills its lower half with the longest day (date, distance, crossed milestone, art strip) and keeps cadence metrics on top. The story is 12 cards, 7 always-on, 11 with Community dormant. | ISL `Rhythm` suite (4 tests); PW visual parity + `progress count follows…` (12/11/8/7); `round7-rhythm-{390,1440}.png` |
+| No site-wide Red Book banner | `renderLayout` mounts `YearInReviewBannerIsland` after the header and loads `year-in-review.css` for every non-minimal page; duplicate `/journey` mount and stylesheet removed. CTA is “Open full screen”. | LAYOUT `mounts the seasonal banner…`, `omits the global header…`; HTML `mounts the seasonal banner exactly once…`; PW `captures the merged Rhythm card and the site-wide banner…`; BAN suite |
+| Banner layout/copy | Full-width (960 px cap) parchment banner, square corners, two-row mobile layout with a full-width CTA, one-row desktop layout; season-scoped dismissal unchanged. | `round7-banner-stats-{390,1440}.png`; PW axe scan of `.yir--inline` |
+
+### Counts
+
+- All optional cards: **12** story cards.
+- Community dormant: **11**.
+- One optional card (Community only): **8**.
+- No optional cards: **7**.
+- Title + 12 = 13 carousel pages; Summary is card 11, Road Ahead card 12.
+
+### Review fixes
+
+| Fix | Change | Evidence |
+|---|---|---|
+| Axe `label-content-name-mismatch` on the CTA | Accessible name now contains the visible text: `Open full screen: your <year> Red Book` | PW axe test, all four projects |
+| Minimal pages must not mount the banner | `renderLayout` gates both the mount and the global stylesheet on `!config.minimal`; the experience renderer still adds the stylesheet itself | LAYOUT minimal test; PW `/year-in-review` and `/year-in-review/summary` absence checks |
+| Auth pages must not mount the banner | Standalone `renderAuthPage` / `renderPasswordResetPage` do not use `renderLayout`, so no mount exists there | code path check in `src/renderAuthPage.ts`, `src/renderPasswordResetPage.ts` |
+
+### Commands
+
+| Command | Result |
+|---|---|
+| `npm run test:client` | 71 files, 1129 tests passed |
+| `npm test` | 80 suites, 1942 tests passed |
+| `npx playwright test tests/ui/year-in-review.spec.js tests/ui/year-in-review-flow.spec.js` | 40 passed, 12 skipped, 0 failed (all four projects) |
+| `npm run lint` | 0 errors, 12 pre-existing warnings |
+| `npm run check` | `tsc` + `wrangler deploy --dry-run` pass |
+| `npx openspec validate red-book-year-in-review --strict` | valid |
+
+Artifacts: `test-results/year-in-review/round7-rhythm-{390,1440}.png` and
+`round7-banner-stats-{390,1440}.png`.
+
 ## Round 2 — owner UX review (share parity + sparse cards)
 
 Captured 2026-12-10 on `feat/red-book-year-in-review`.
@@ -83,6 +125,8 @@ Abbreviations:
 `UTIL` = `client/src/utils/yearInReview.test.ts`;
 `SHARE` = `client/src/utils/yearInReviewShare.test.ts`;
 `BAN` = `client/src/islands/YearInReviewBannerIsland.test.tsx`;
+`LAYOUT` = `tests/api/render-layout.test.ts`;
+`HTML` = `tests/api/renderHtml.test.ts`;
 `STATS` = `client/src/islands/StatsIsland.test.tsx`;
 `PW` = `tests/ui/year-in-review-flow.spec.js`;
 `PWS` = `tests/ui/year-in-review.spec.js`.
@@ -108,12 +152,15 @@ Abbreviations:
 | Stats — leap year | API `handles 29 February in a leap year without breaking the streak` |
 | Stats — zero distance | API `excludes future-dated and zero-distance rows…` |
 | Stats — strongest/quietest month | API `builds twelve zero-filled monthly buckets and strongest/weakest months`; API `reports the same…when only one month is active`; API `leaves strongest and weakest null…` |
-| Sequence — all optional cards | ISL `builds all thirteen story cards with renumbered Roman eyebrows`; PW `progress count follows…` (13) |
+| Sequence — all optional cards | ISL `builds all twelve story cards with renumbered Roman eyebrows`; PW `progress count follows…` (12) |
 | Sequence — no optional cards | ISL `omits optional cards and renumbers without gaps`; PW `progress count follows…` (7) |
 | Sequence — community dormant | API `omits community when the aggregate is dormant or empty`; PW `progress count follows…` (11) |
-| Sequence — one optional card | PW `progress count follows…` (community-only = 9) |
+| Sequence — one optional card | PW `progress count follows…` (community-only = 8) |
 | Where the Road Began — mid-journey | ISL `names the start-of-year milestone and position` |
 | Where the Road Began — first year | ISL `uses the first-step variant when the reader joined this year`; ISL `does not treat a clamped start offset as a first year…` |
+| Rhythm — longest day crossed a milestone | ISL `fills the lower half with the longest day date, distance, milestone and art`; ISL `reports the streak, average, longest day and active months`; PW visual parity |
+| Rhythm — no milestone crossed | ISL `falls back to a typographic lower half when no milestone was crossed` |
+| Rhythm — no walks | ISL `renders the no-data cadence and longest-day copy`; PW 7-card fixture |
 | Year in Art — six curated | ISL `renders a 2×3 grid for six images and a 2×2 grid for five or four`; ISL `selects one curated image per group, major first` |
 | Year in Art — non-major fill | ISL `orders candidates by the approved primary pool before major status`; ISL `balances selection across thirds…` |
 | Year in Art — four/five | ISL `renders a 2×3 grid for six images and a 2×2 grid for five or four` |
@@ -137,6 +184,7 @@ Abbreviations:
 | Sharing — title | PWS `saves five 1080×1920 posters…` (title copy) |
 | Sharing — Road | PWS `saves five 1080×1920 posters…` (Road copy) |
 | Sharing — Words | PWS `saves five 1080×1920 posters…` (Words copy) |
+| Sharing — Rhythm longest day | ISL `carries the cadence and longest-day content into the share descriptor` |
 | Sharing — native unavailable | SHARE `downloads when native sharing is unavailable`; ISL `announces a successful download and a native share`; PW `journey banner…` (real download event) |
 | Summary — open | PW `journey banner…` (Summary link); ISL `loads the year, renders the summary…`; SUM `renders the year distance…` |
 | Summary — share | PWS summary poster + no-excerpt assertions; PW summary download; SUM `builds a summary poster descriptor…` |
@@ -145,7 +193,8 @@ Abbreviations:
 | Empty/error — no walks | ISL `shows an intentional empty state with no share actions` |
 | Empty/error — required fails | ISL `shows a retryable error without fabricated statistics`; ISL `retries a failed request…`; API `returns 500 when required journey data fails` |
 | Empty/error — partial data | ISL `renders partial data without an error banner`; API `degrades every optional section independently…` |
-| Entry — seasonal banner | PW `journey banner…`; BAN `renders in December and links to the ending year`; BAN `stays dismissed for the rest of the season` |
+| Entry — seasonal banner | PW `journey banner…` and `captures the merged Rhythm card and the site-wide banner…`; BAN `renders in December…`; LAYOUT site-wide mount; HTML single `/journey` mount |
+| Entry — banner scope | LAYOUT minimal omission; PW `/year-in-review` + `/year-in-review/summary` absence and `/stats` visibility |
 | Entry — out of season | BAN `does not render out of season` |
 | Entry — non-admin | STATS `shows the Year in Review entry to non-admin users`; PW `non-admin Stats area links to the experience and opens it` |
 | Accessible — keyboard | PW `story, summary, and journey banner have no serious or critical axe violations` (focus order) + PW `journey banner…` (Arrow/Home/End); ISL `supports Arrow keys, Home, End and Escape` |

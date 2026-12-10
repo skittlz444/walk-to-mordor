@@ -133,7 +133,7 @@ test.describe('year-in-review share posters', () => {
 
     // 05 — The Year, Bound is the last story card before Road Ahead.
     await goToStoryPage(page, 'The Year, Bound');
-    await expect(activeSlide(page)).toHaveAttribute('aria-label', '12 of 13: The Year, Bound');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '11 of 12: The Year, Bound');
     await page.locator('.yir-slide--active .yir-summary-title').waitFor({ state: 'visible', timeout: 15000 });
 
     const overflow = await page.evaluate(() => {
@@ -213,8 +213,8 @@ test.describe('year-in-review share posters', () => {
       };
     });
 
-    expect(layout.label).toBe('12 of 13: The Year, Bound');
-    expect(layout.progress).toBe('12 of 13');
+    expect(layout.label).toBe('11 of 12: The Year, Bound');
+    expect(layout.progress).toBe('11 of 12');
     expect(layout.parchment).toBe(true);
     expect(layout.radius).toBe('0px');
     expect(layout.metrics).toBe(6);

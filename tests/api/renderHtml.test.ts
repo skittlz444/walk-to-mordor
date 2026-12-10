@@ -46,6 +46,15 @@ describe('renderHtml', () => {
     expect(result).toContain('/css/main.css');
   });
 
+  it('should mount the seasonal banner exactly once and load its stylesheet once', () => {
+    const result = renderHtml();
+
+    // The mount lives in renderLayout so every non-minimal page gets it;
+    // /journey must not add a second copy of either the island or its CSS.
+    expect(result.split('data-island="YearInReviewBannerIsland"')).toHaveLength(2);
+    expect(result.split('/css/year-in-review.css').length - 1).toBe(1);
+  });
+
   it('should include service worker registration script', () => {
     const result = renderHtml();
     

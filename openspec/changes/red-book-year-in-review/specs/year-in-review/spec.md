@@ -109,22 +109,22 @@ The system SHALL calculate year-scoped totals for distance, active days, longest
 
 ### Requirement: Story card sequence
 
-The system SHALL present these cards in order: Where the Road Began, The Road, The Shape, Rhythm, The Big Day, The Year in Art, Treasures, Fellowship, Words, A Song for the Road, Community, The Year, Bound, and Road Ahead. The eight always-on cards are Where the Road Began, Road, Shape, Rhythm, Big Day, Treasures, The Year, Bound, and Road Ahead. The Year in Art, Fellowship, Words, Song, and Community are conditional. The progress indicator SHALL reflect the rendered cards.
+The system SHALL present these cards in order: Where the Road Began, The Road, The Shape, Rhythm, The Year in Art, Treasures, Fellowship, Words, A Song for the Road, Community, The Year, Bound, and Road Ahead. The seven always-on cards are Where the Road Began, Road, Shape, Rhythm, Treasures, The Year, Bound, and Road Ahead. The Year in Art, Fellowship, Words, Song, and Community are conditional. The progress indicator SHALL reflect the rendered cards.
 
 #### Scenario: All optional cards have content
 - **WHEN** the user has milestone art, a fellowship, a journal entry, an eligible verse, and community data
-- **THEN** all thirteen story cards render in order
+- **THEN** all twelve story cards render in order
 - **AND** The Year, Bound renders immediately before Road Ahead
 
 #### Scenario: No optional cards have content
 - **WHEN** the user has no milestone art, fellowship, journal entry, eligible verse, or community data
-- **THEN** the eight always-on cards render in order
-- **AND** the progress indicator reflects eight story cards
+- **THEN** the seven always-on cards render in order
+- **AND** the progress indicator reflects seven story cards
 
 #### Scenario: Community is dormant
 - **WHEN** community data is unavailable but the other optional cards have content
 - **THEN** the Community card is omitted
-- **AND** the remaining twelve story cards renumber and the progress indicator reflects twelve
+- **AND** the remaining eleven story cards renumber and the progress indicator reflects eleven
 
 #### Scenario: One optional card has content
 - **WHEN** exactly one optional card has content
@@ -143,6 +143,24 @@ The system SHALL show the user's start-of-year milestone and storyline-adjusted 
 #### Scenario: First year
 - **WHEN** the user had no walks before the review year
 - **THEN** the card uses the first-step variant with the first walk date
+
+### Requirement: Rhythm and the longest day
+
+The Rhythm card SHALL carry the year's cadence in its upper half and the year's longest single-day walk in its lower half. The lower half SHALL show the longest day's date, distance, last crossed milestone, and that milestone's painting as a compact art strip, or a typographic block when no milestone was crossed. The card SHALL fill both halves and be individually shareable with the longest-day content.
+
+#### Scenario: Longest day crossed a milestone
+- **WHEN** the year's longest walk crossed at least one milestone
+- **THEN** the lower half shows the date, distance, the last crossed milestone title, and its painting
+- **AND** the upper half still shows active days, best streak, average day, longest day, and active months
+
+#### Scenario: Longest day crossed no milestone
+- **WHEN** the year's longest walk crossed no milestone or has no painting
+- **THEN** the lower half shows the date and distance in the typographic layout
+- **AND** the card still fills its height without blank space
+
+#### Scenario: No walks in the year
+- **WHEN** the year has no active days
+- **THEN** the card shows its no-data cadence and longest-day copy
 
 ### Requirement: The Year in Art
 
@@ -275,11 +293,10 @@ Every page, including the title card and The Year, Bound, SHALL expose a share a
 - **WHEN** the user shares the Words card
 - **THEN** the generated image contains the excerpt shown on the card
 
-#### Scenario: Rhythm and Big Day posters mirror their cards
+#### Scenario: Rhythm poster mirrors its card
 - **WHEN** the user shares the Rhythm card
 - **THEN** the poster shows the same Longest day and Active months figures as the card
-- **WHEN** the user shares The Big Day card
-- **THEN** the poster gives the milestone painting the visual area, or falls back to the date and distance when no painting exists
+- **AND** it includes the longest-day date, distance, and crossed milestone
 
 #### Scenario: Native share is unavailable
 - **WHEN** native share is unavailable
@@ -368,16 +385,21 @@ When the user has no walks in the year, the experience SHALL show an intentional
 
 ### Requirement: Entry points and access
 
-The system SHALL expose the experience through the Stats area and a dismissible seasonal banner on `/journey`. The banner SHALL appear only during the configured seasonal window and SHALL remain dismissed for the season after the user closes it. The experience SHALL be available to all authenticated users and SHALL NOT be admin-only.
+The system SHALL expose the experience through the Stats area and a dismissible seasonal banner mounted site-wide on every non-minimal app page rendered by the shared layout. The banner SHALL link explicitly to the full-screen experience, SHALL remain dismissed for the season, and SHALL NOT be mounted on the full-screen experience or the auth pages. The experience SHALL be available to all authenticated users, not only admins.
 
 #### Scenario: Seasonal banner
-- **WHEN** the feature is in season and a regular user visits `/journey`
+- **WHEN** the feature is in season and an authenticated user opens any non-minimal app page, such as the journey or stats page
 - **THEN** the seasonal banner is shown
+- **AND** its call to action opens the full-screen experience
 - **AND** dismissing it prevents it from reappearing that season
 
 #### Scenario: Out of season
 - **WHEN** the feature is out of season
 - **THEN** the banner is not shown
+
+#### Scenario: Full-screen experience
+- **WHEN** the user opens `/year-in-review` or `/year-in-review/summary`
+- **THEN** the banner is not mounted on that page
 
 #### Scenario: Non-admin user
 - **WHEN** a non-admin user opens the Stats area

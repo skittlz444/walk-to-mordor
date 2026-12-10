@@ -54,10 +54,15 @@
   text-rendering: optimizeLegibility;
 }
 
-/* Inline variant used by the /journey seasonal banner so it can share this
- * stylesheet without taking over the viewport. */
+/* Inline variant used by the site-wide seasonal banner so it can share this
+ * stylesheet without taking over the viewport. Only rendered while the banner
+ * itself is visible, so no empty gap is left out of season. */
 .yir--inline {
+  width: 100%;
+  max-width: 960px;
   min-height: 0;
+  margin: 0 auto;
+  padding: 12px 16px 0;
   background: none;
 }
 
@@ -785,34 +790,95 @@
   text-transform: uppercase;
 }
 
-/* The Big Day is content-dominant: the milestone painting takes every pixel
- * left below the date, distance and one line of copy. */
-.yir-big-day {
+/* Rhythm fills both halves of the card: cadence metrics on top, then the
+ * year's longest day with its painting so the lower half is never blank. */
+.yir-rhythm {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
 }
 
-.yir-big-day .yir-hero {
-  margin-bottom: 2px;
+.yir-rhythm-top {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
-.yir-big-day .yir-art--feature {
-  flex: 1 1 0;
-  min-height: 210px;
-  margin-bottom: 0;
+.yir-rhythm-top .yir-stat-grid {
+  margin-top: 14px;
 }
 
-/* Without a painting the typographic fallback centres the date, distance and
- * one line instead of leaving the lower half blank. */
-.yir-big-day--type {
+.yir-rhythm .yir-stat {
+  padding: 11px 14px;
+}
+
+.yir-rhythm .yir-stat .yir-stat-value {
+  font-size: 30px;
+}
+
+.yir-rhythm-streak {
+  margin: 12px 0 0;
+  color: var(--yir-parchment-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.yir-rhythm-day {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--yir-parchment-line);
+}
+
+/* Without a painting the longest-day block centres its date, distance and
+ * milestone instead of leaving the lower half blank. */
+.yir-rhythm-day--type {
   justify-content: center;
   gap: 8px;
 }
 
-.yir-big-day--type .yir-body {
+.yir-rhythm-day--type .yir-body {
   max-width: 26ch;
+}
+
+.yir-rhythm-day .yir-date-line {
+  font-size: 11px;
+}
+
+.yir-rhythm-day-km {
+  display: block;
+  margin-top: 2px;
+  color: var(--yir-red-deep);
+  font-family: var(--yir-display);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.yir-rhythm-day-km .yir-hero-unit {
+  color: var(--yir-parchment-muted);
+  font-family: var(--yir-body);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+
+.yir-rhythm-day-title {
+  margin-top: 4px;
+  color: var(--yir-ink);
+  font-family: var(--yir-book);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.yir-rhythm-day .yir-art--strip {
+  flex: 1 1 0;
+  min-height: 120px;
+  margin: 10px 0 0;
 }
 
 /* ── Treasures, fellowship, quotes, community ─────────────────────────── */
@@ -1388,13 +1454,15 @@
   color: var(--yir-gold-bright);
 }
 
-/* ── Seasonal banner (render inside `.yir.yir--inline`) ───────────────── */
+/* ── Seasonal banner (site-wide, render inside `.yir.yir--inline`) ─────── */
 
 .yir-banner {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 12px;
-  max-width: var(--yir-card-max);
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
   padding: 14px 16px;
   border: 1px solid var(--yir-parchment-line);
@@ -1422,9 +1490,10 @@
 
 .yir-banner-copy {
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .yir-banner-copy strong {
@@ -1440,6 +1509,8 @@
 .yir-banner-cta {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex: 1 0 100%;
   min-height: var(--yir-control);
   padding: 0 16px;
   border-radius: 0;
@@ -1450,6 +1521,7 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .yir-banner-close {
@@ -1463,6 +1535,12 @@
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
+}
+
+@media (min-width: 560px) {
+  .yir-banner-cta {
+    flex: 0 0 auto;
+  }
 }
 
 /* ── The Year, Bound (summary card body) ──────────────────────────────── */

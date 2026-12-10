@@ -30,7 +30,9 @@ describe('YearInReviewBannerIsland', () => {
     const { getByText, getByRole } = render(<YearInReviewBannerIsland />);
 
     expect(getByText('Your 2026 chapter is ready.')).toBeTruthy();
-    expect(getByRole('link').getAttribute('href')).toBe('/year-in-review?year=2026');
+    const cta = getByRole('link', { name: 'Open full screen: your 2026 Red Book' });
+    expect(cta.textContent?.trim()).toBe('Open full screen');
+    expect(cta.getAttribute('href')).toBe('/year-in-review?year=2026');
   });
 
   it('links to the completed previous year in January', () => {

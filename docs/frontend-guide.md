@@ -121,9 +121,10 @@ The `GoalModal` component now includes a milestone journal section for goal refl
 
 ### Year in Review Card Model and Sharing
 
-- `client/src/islands/YearInReviewIsland.tsx` selects story vs summary from `window.location.pathname`, owns fetching and the loading/empty/error state, and implements card navigation (keyboard, swipe, tap, reduced motion) plus the per-page share handler. `client/src/islands/YearInReviewBannerIsland.tsx` is the seasonal `/journey` entry.
+- `client/src/islands/YearInReviewIsland.tsx` selects story vs summary from `window.location.pathname`, owns fetching and the loading/empty/error state, and implements card navigation (keyboard, swipe, tap, reduced motion) plus the per-page share handler. `client/src/islands/YearInReviewBannerIsland.tsx` is the site-wide seasonal entry rendered by `renderLayout`.
 - `client/src/components/year-in-review/cards.tsx` owns the card sequence. `buildYearInReviewCards(data)` returns ordered story descriptors; `buildYearInReviewTitle(data)` builds the cover. Each descriptor carries `id`, `title`, `eyebrow` (renumbered Roman numerals), `theme`, `render(onAdvance, { reducedMotion })`, and `share`.
 - Conditional cards are filtered in the builder, not the renderer: Year in Art needs ≥4 curated images, Fellowship a non-empty list, Words `count > 0`, Song non-null, Community non-null. Progress is derived from the built array, never a fixed count.
+- Rhythm owns both halves of its card: cadence metrics on top and the year's longest walk (date, distance, crossed milestone, art strip) below. There is no separate Big Day card.
 - `share` is a `YearInReviewShareDescriptor` (title, hero, supporting lines, visual). The visible card and the poster read the same descriptor, so copy cannot drift. Add a new visual by extending `YearInReviewShareVisual` and handling it in `renderYearInReviewPoster`.
 - `client/src/utils/yearInReviewShare.ts` renders any descriptor to a 1080×1920 canvas. It loads images with a timeout and skips missing art; `navigator.share` with files is used when `canShare` accepts the PNG, otherwise `downloadBlob`. Canvas cannot read CSS variables, so `YEAR_IN_REVIEW_COLORS` mirrors the `--yir-*` tokens in `main.css` (a test asserts the pair).
 - Sharing is per page, including the title and the summary. Share status is announced through `role="status"`; the island's share handler catches canvas failures and exposes a retry.
@@ -164,7 +165,7 @@ The `GoalModal` component now includes a milestone journal section for goal refl
 
 Each `src/render*.ts` file produces an SSR shell mounting one or more islands. Key patterns:
 
-- `/journey` (`src/renderHtml.ts`) — mixes vanilla JS modules with programmatic islands; also mounts the seasonal `YearInReviewBannerIsland` and loads `year-in-review.css` for it
+- `/journey` (`src/renderHtml.ts`) — mixes vanilla JS modules with programmatic islands; the seasonal `YearInReviewBannerIsland` and its stylesheet come from `renderLayout` for every non-minimal page, not from this renderer
 - `/stats` (`src/renderStatsPage.ts`) — auto-hydrates `StatsIsland`, whose sub-navigation exposes the Year in Review entry to every authenticated user
 - `/year-in-review` and `/year-in-review/summary` (`src/renderYearInReviewPage.ts`) — minimal shell, one story carousel; the summary path deep-links to The Year, Bound card, auto-hydrates `YearInReviewIsland`
 - `/map` (`src/map-handlers.ts`) — auto-hydrates `MapIsland`

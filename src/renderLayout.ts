@@ -38,9 +38,10 @@ export interface PageConfig {
     /** If true, skip main.js (for public pages that don't require auth) */
     publicPage?: boolean;
     /**
-     * If true, omit the global header/drawer and the global banner/modals
-     * (badge award, PWA install, push nudge) for a full-screen page. The
-     * stylesheets, islands bundle, and main.js are still loaded.
+     * If true, omit the global header/drawer, the seasonal Red Book banner, and
+     * the global banner/modals (badge award, PWA install, push nudge) for a
+     * full-screen page. The stylesheets, islands bundle, and main.js are still
+     * loaded.
      */
     minimal?: boolean;
 }
@@ -48,6 +49,9 @@ export interface PageConfig {
 export function renderLayout(config: PageConfig): string {
     const stylesheets = [
         ...BASE_STYLESHEETS,
+        // The site-wide seasonal banner needs its stylesheet on every non-minimal
+        // page; minimal pages (the experience) add it themselves.
+        ...(config.minimal ? [] : [assetUrl('/css/year-in-review.css')]),
         ...(config.stylesheets ?? []).map(assetUrl),
     ];
     const stylesheetLinks = stylesheets
@@ -80,6 +84,12 @@ ${config.inlineStyles}
         </div>
         ${config.headerContent ?? ''}
       </header>`;
+
+    const seasonalBannerBlock = config.minimal
+        ? ''
+        : `
+      <!-- Seasonal Red Book banner (every non-minimal page, handled by Preact island) -->
+      <div data-island="YearInReviewBannerIsland"></div>`;
 
     const globalMountsBlock = config.minimal
         ? ''
@@ -133,7 +143,7 @@ ${stylesheetLinks}
           }
         </script>
       </head>
-      <body${bodyClass}>${headerBlock}
+      <body${bodyClass}>${headerBlock}${seasonalBannerBlock}
       <main${mainClass}>
         ${config.mainContent}
       </main>

@@ -10,7 +10,6 @@ export function renderHtml() {
         <div id="last-goal"></div>`,
     mainContent: `
         <div data-island="PalantirIsland"></div>
-        <div data-island="YearInReviewBannerIsland"></div>
         <div id="party-selector-mount"></div>
         <section id="goals-section">
           <div id="goals-list"></div>
@@ -18,7 +17,7 @@ export function renderHtml() {
         <div id="eventcalendar-container">
           <div id="eventcalendar"></div>
         </div>`,
-    stylesheets: ['/css/encounter-popup.css', '/css/year-in-review.css'],
+    stylesheets: ['/css/encounter-popup.css'],
     scripts: [
       '/js/validators.js',
       '/js/calendar.js',

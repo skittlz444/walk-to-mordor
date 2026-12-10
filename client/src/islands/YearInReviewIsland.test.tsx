@@ -197,8 +197,8 @@ describe('summary deep link', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/year-in-review?year=2026', expect.anything());
     expect(getByText('The Year, Bound')).toBeTruthy();
     expect(getByLabelText('Share The Year, Bound')).toBeTruthy();
-    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('12 of 13: The Year, Bound');
-    expect(container.querySelector('.yir-stage .yir-topline .yir-progress')?.textContent).toBe('12 of 13');
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('11 of 12: The Year, Bound');
+    expect(container.querySelector('.yir-stage .yir-topline .yir-progress')?.textContent).toBe('11 of 12');
     expect(container.querySelectorAll('.yir-card--dark')).toHaveLength(0);
     expect(activeSlide(container)?.querySelector('.yir-card--parchment')).toBeTruthy();
   });
@@ -209,9 +209,9 @@ describe('summary deep link', () => {
     await waitFor(() => expect(container.querySelector('.yir-slide--active .yir-summary-title')).toBeTruthy());
     fireEvent.click(getByText('Next'));
 
-    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('13 of 13: The Road Ahead');
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('12 of 12: The Road Ahead');
     fireEvent.click(getByText('Prev'));
-    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('12 of 13: The Year, Bound');
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('11 of 12: The Year, Bound');
   });
 
   it('exits to the journey when Escape is pressed', async () => {
@@ -298,7 +298,7 @@ describe('title card', () => {
 
     fireEvent.click(getByLabelText('Open Chapter 2026'));
 
-    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 13: Where the Road Began');
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
   });
 
   it('gives the title page a book-cover share descriptor', () => {
@@ -311,15 +311,15 @@ describe('title card', () => {
 });
 
 describe('card sequence and progress', () => {
-  it('builds all thirteen story cards with renumbered Roman eyebrows', () => {
+  it('builds all twelve story cards with renumbered Roman eyebrows', () => {
     const cards = buildYearInReviewCards(makeYearInReviewData());
 
     expect(cards.map((card) => card.id)).toEqual([
-      'where-began', 'road', 'shape', 'rhythm', 'big-day', 'year-in-art',
+      'where-began', 'road', 'shape', 'rhythm', 'year-in-art',
       'treasures', 'fellowship', 'words', 'song', 'community', 'summary', 'road-ahead',
     ]);
     expect(cards[0].eyebrow).toBe('I · Where the Road Began');
-    expect(cards[12].eyebrow).toBe('XIII · The Road Ahead');
+    expect(cards[11].eyebrow).toBe('XII · The Road Ahead');
   });
 
   it('keeps The Year, Bound immediately before The Road Ahead', () => {
@@ -342,18 +342,18 @@ describe('card sequence and progress', () => {
     }));
 
     expect(cards.map((card) => card.id)).toEqual([
-      'where-began', 'road', 'shape', 'rhythm', 'big-day', 'treasures', 'summary', 'road-ahead',
+      'where-began', 'road', 'shape', 'rhythm', 'treasures', 'summary', 'road-ahead',
     ]);
-    expect(cards[7].eyebrow).toBe('VIII · The Road Ahead');
+    expect(cards[6].eyebrow).toBe('VII · The Road Ahead');
   });
 
   it('renders every card on a parchment texture and alternates A/B', async () => {
     const { container } = await renderLoaded(makeYearInReviewData());
 
-    expect(container.querySelectorAll('.yir-card')).toHaveLength(14);
-    expect(container.querySelectorAll('.yir-card--parchment')).toHaveLength(14);
+    expect(container.querySelectorAll('.yir-card')).toHaveLength(13);
+    expect(container.querySelectorAll('.yir-card--parchment')).toHaveLength(13);
     expect(container.querySelectorAll('.yir-card--parchment-a')).toHaveLength(7);
-    expect(container.querySelectorAll('.yir-card--parchment-b')).toHaveLength(7);
+    expect(container.querySelectorAll('.yir-card--parchment-b')).toHaveLength(6);
     expect(container.querySelectorAll('.yir-card--dark')).toHaveLength(0);
     expect(container.querySelector('.yir-title-card')?.classList.contains('yir-card--parchment-a')).toBe(true);
   });
@@ -364,8 +364,8 @@ describe('card sequence and progress', () => {
     expect(getByText('Opening')).toBeTruthy();
     fireEvent.click(getByText('Next'));
 
-    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 13: Where the Road Began');
-    expect(getByText('1 of 13')).toBeTruthy();
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
+    expect(getByText('1 of 12')).toBeTruthy();
   });
 
   it('renders partial data without an error banner', async () => {
@@ -381,7 +381,7 @@ describe('card sequence and progress', () => {
     fireEvent.click(getByText('Next'));
     expect(container.querySelectorAll('.yir-slide--active')).toHaveLength(1);
     expect(queryByText('The pages are blank.')).toBeNull();
-    expect(container.textContent).toContain('1 of 8');
+    expect(container.textContent).toContain('1 of 7');
   });
 });
 
@@ -575,7 +575,7 @@ describe('The Shape', () => {
   });
 });
 
-describe('Rhythm and The Big Day', () => {
+describe('Rhythm', () => {
   it('reports the streak, average, longest day and active months', () => {
     const { container, getByText } = renderCard(makeYearInReviewData(), 'rhythm');
 
@@ -596,7 +596,7 @@ describe('Rhythm and The Big Day', () => {
     expect(container.textContent).not.toMatch(/walks logged/i);
   });
 
-  it('carries the new Rhythm tiles into the share stats', () => {
+  it('carries the cadence and longest-day content into the share descriptor', () => {
     const card = buildYearInReviewCards(makeYearInReviewData()).find((entry) => entry.id === 'rhythm');
     const visual = card?.share.visual;
 
@@ -606,37 +606,56 @@ describe('Rhythm and The Big Day', () => {
       'Best streak', 'Average day · km', 'Longest day · km', 'Active months',
     ]);
     expect(visual.items.some((item) => item.label === 'First step')).toBe(false);
+
+    const supporting = card?.share.supporting.join(' ') ?? '';
+    expect(supporting).toContain('14 September 2026 was your longest day of the year.');
+    expect(supporting).toContain('It carried you past Cerin Amroth, Lórien.');
   });
 
-  it('shows the longest day with the last milestone crossed and no filler', () => {
-    const { card, container, getByText, queryByText } = renderCard(makeYearInReviewData(), 'big-day');
+  it('fills the lower half with the longest day date, distance, milestone and art', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData(), 'rhythm');
 
-    expect(getByText('14 September 2026')).toBeTruthy();
-    expect(container.textContent).toContain('32.4');
-    expect(getByText(/It carried you past Cerin Amroth, Lórien\./)).toBeTruthy();
-    expect(container.querySelector('.yir-art--feature')).toBeTruthy();
-    expect(card.share.visual).toMatchObject({
-      kind: 'image',
-      label: 'Cerin Amroth, Lórien',
-    });
-    expect(queryByText('Not every day is a chapter. Some are a whole page.')).toBeNull();
+    expect(getByText('14 September 2026 · Longest day')).toBeTruthy();
+    expect(container.querySelector('.yir-rhythm-day-km')?.textContent).toContain('32.4');
+    expect(container.querySelector('.yir-rhythm-day-title')?.textContent).toBe('Cerin Amroth, Lórien');
+    expect(container.querySelector('.yir-art--strip')).toBeTruthy();
+    expect(container.querySelector('.yir-art--feature')).toBeNull();
   });
 
-  it('falls back to a typographic card and stats poster when no milestone was crossed', () => {
+  it('falls back to a typographic lower half when no milestone was crossed', () => {
     const base = makeYearInReviewData();
-    const { card, container, queryByText } = renderCard(makeYearInReviewData({
+    const { container, queryByText } = renderCard(makeYearInReviewData({
       journey: {
         ...base.journey,
         longestWalk: { ...base.journey.longestWalk!, milestones: [] },
       },
-    }), 'big-day');
+    }), 'rhythm');
 
     expect(container.textContent).toContain('14 September 2026');
     expect(container.textContent).toContain('32.4');
-    expect(container.querySelector('.yir-big-day--type')).toBeTruthy();
-    expect(container.querySelector('.yir-art--feature')).toBeNull();
-    expect(card.share.visual).toMatchObject({ kind: 'stats' });
+    expect(container.querySelector('.yir-rhythm-day--type')).toBeTruthy();
+    expect(container.querySelector('.yir-art--strip')).toBeNull();
     expect(queryByText(/carried you past/i)).toBeNull();
+  });
+
+  it('renders the no-data cadence and longest-day copy', () => {
+    const base = makeYearInReviewData();
+    const { container } = renderCard(makeYearInReviewData({
+      journey: {
+        ...base.journey,
+        activeDays: 0,
+        bestStreak: 0,
+        bestStreakStart: null,
+        bestStreakEnd: null,
+        longestWalk: null,
+      },
+    }), 'rhythm');
+
+    expect(container.textContent).toContain('No days on the road yet.');
+    expect(container.textContent).toContain('Your first step will set the rhythm.');
+    expect(container.textContent).toContain('No single day stands out yet. The next one could be yours.');
+    expect(container.querySelector('.yir-rhythm-day--type')).toBeTruthy();
+    expect(container.querySelector('.yir-art--strip')).toBeNull();
   });
 });
 
@@ -987,7 +1006,7 @@ describe('navigation and accessibility', () => {
     const { container } = await renderLoaded(makeYearInReviewData());
     const slides = container.querySelectorAll('.yir-slide');
 
-    expect(slides).toHaveLength(14);
+    expect(slides).toHaveLength(13);
     expect(slides[0].getAttribute('aria-roledescription')).toBe('slide');
     expect(slides[0].getAttribute('aria-label')).toBe('Opening: The Red Book');
     expect(slides[0].hasAttribute('inert')).toBe(false);
@@ -1018,13 +1037,13 @@ describe('navigation and accessibility', () => {
       const region = container.querySelector('[role="region"]') as HTMLElement;
 
       fireEvent.keyDown(region, { key: 'ArrowRight' });
-      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 13: Where the Road Began');
+      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
       fireEvent.keyDown(region, { key: 'ArrowRight' });
-      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('2 of 13: The Road');
+      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('2 of 12: The Road');
       fireEvent.keyDown(region, { key: 'ArrowLeft' });
-      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 13: Where the Road Began');
+      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
       fireEvent.keyDown(region, { key: 'End' });
-      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('13 of 13: The Road Ahead');
+      expect(activeSlide(container)?.getAttribute('aria-label')).toBe('12 of 12: The Road Ahead');
       fireEvent.keyDown(region, { key: 'Home' });
       expect(activeSlide(container)?.getAttribute('aria-label')).toBe('Opening: The Red Book');
       fireEvent.keyDown(region, { key: 'Escape' });
@@ -1043,11 +1062,11 @@ describe('navigation and accessibility', () => {
 
     fireEvent.touchStart(region, { touches: [{ clientX: 220, clientY: 120 }] });
     fireEvent.touchEnd(region, { changedTouches: [{ clientX: 100, clientY: 140 }] });
-    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 13: Where the Road Began');
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
 
     fireEvent.touchStart(region, { touches: [{ clientX: 220, clientY: 120 }] });
     fireEvent.touchEnd(region, { changedTouches: [{ clientX: 210, clientY: 420 }] });
-    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 13: Where the Road Began');
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
   });
 
   it('advances when the card is tapped outside interactive controls', async () => {
@@ -1055,10 +1074,10 @@ describe('navigation and accessibility', () => {
     const card = activeSlide(container)?.querySelector('.yir-card') as HTMLElement;
 
     fireEvent.click(card);
-    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 13: Where the Road Began');
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
 
     fireEvent.click(getByLabelText('Share Where the Road Began'));
-    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 13: Where the Road Began');
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
   });
 
   it('disables navigation at the first and last pages', async () => {
@@ -1081,7 +1100,7 @@ describe('navigation and accessibility', () => {
     expect(next.disabled).toBe(false);
 
     fireEvent.click(next);
-    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 13: Where the Road Began');
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('1 of 12: Where the Road Began');
 
     fireEvent.click(prev);
     expect(activeSlide(container)?.getAttribute('aria-label')).toBe('Opening: The Red Book');
@@ -1123,7 +1142,7 @@ describe('per-page sharing', () => {
     const { container } = await renderLoaded(makeYearInReviewData());
     const buttons = Array.from(container.querySelectorAll('button.yir-share'));
 
-    expect(buttons).toHaveLength(14);
+    expect(buttons).toHaveLength(13);
     expect(buttons[0].getAttribute('aria-label')).toBe('Share The Red Book');
     expect(buttons.some((button) => button.getAttribute('aria-label') === 'Share The Road Ahead')).toBe(true);
     buttons.forEach((button) => {

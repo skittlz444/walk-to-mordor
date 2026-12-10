@@ -3,7 +3,7 @@
 ## 1. Design mockups (first work, planning gate)
 
 - [x] 1.1 Build `openspec/changes/red-book-year-in-review/mockups/index.html` and `mockup.css` using the real palette, type scale, spacing, radii, and control sizes from `design.md`; include a 390×844 mobile frame for every screen and desktop stage views for the representative screens in design D10. Verify every screen is present and the gallery opens without external assets.
-- [x] 1.2 Add the per-card share control, summary link, progress indicator, seasonal banner, 8/12/13 card-count variants, Where the Road Began, The Year in Art 2×3 grid, goal-less Road/Road Ahead frames, the return-phase Road variant, Community-dormant state, A Song for the Road card, and conditional Fellowship/Words/Song/Community states to the mockups. Verify no "as of" text exists (`rg -i "as of" openspec/changes/red-book-year-in-review/mockups/` returns nothing) and the share/control placements match the design.
+- [x] 1.2 Add the per-card share control, summary link, progress indicator, seasonal banner, 7/11/12 card-count variants, Where the Road Began, The Year in Art 2×3 grid, goal-less Road/Road Ahead frames, the return-phase Road variant, Community-dormant state, A Song for the Road card, and conditional Fellowship/Words/Song/Community states to the mockups. Verify no "as of" text exists (`rg -i "as of" openspec/changes/red-book-year-in-review/mockups/` returns nothing) and the share/control placements match the design.
 - [x] 1.3 Review the mockups with the owner and capture requested copy/layout changes. Approved so far; final review happens during implementation.
 - [x] 1.4 If review changes behavior, update `specs/year-in-review/spec.md` and `design.md`. Verify `openspec validate red-book-year-in-review --strict` passes.
 - [x] 1.5 Build a font-comparison mockup (Georgia vs Cinzel vs EB Garamond) at the actual title/hero/body sizes; capture it for owner selection. No generated imagery. See `mockups/fonts.html` and `mockups/screens/24-fonts.png`.
@@ -42,7 +42,7 @@
 
 - [x] 5.1 Add `client/src/utils/yearInReview.ts` and the island's loading/loaded/error/empty state machine. Verify client tests cover fetch success, 401, network failure, retry, and the empty-year state.
 - [x] 5.2 Build the title card, Where the Road Began, and The Road card, including the title share action, the starting milestone/art, the storyline route line, start/end labels, the outbound/return map fragment, the full-journey label, the outbound/return secondary line, and the Mount Doom crossing callout. Verify component tests cover the title share, start-of-year/first-year variants, distance, percentage, outbound/return phases, crossing this year, and missing-route data.
-- [x] 5.3 Build The Shape, Rhythm, and The Big Day cards. Verify tests cover 12 zero-filled months, strongest/quietest month, the single-active-month copy rule, streak count plus start/end dates, longest day with its crossed milestone (and date-only fallback when none was crossed), and no-data variants.
+- [x] 5.3 Build The Shape and Rhythm cards, with the longest day (date, distance, crossed milestone, and art strip) merged into Rhythm's lower half. Verify tests cover 12 zero-filled months, strongest/quietest month, the single-active-month copy rule, streak count plus start/end dates, the longest day with its crossed milestone (and date-only fallback when none was crossed), the filled lower half, and no-data variants.
 - [x] 5.4 Build the Year in Art, Treasures, Fellowship, Words, and A Song for the Road cards with conditional rendering and major-first art selection. Verify tests cover the 2×3/2×2 art grid, scene-category de-duplication, the four-image threshold, badges/trials combinations, the quiet-year message, fellowship omission, word-count omission, excerpt rendering, song omission and stable selection, excerpt sanitization, the exact card order, and Roman-numeral renumbering when an optional card is omitted.
 - [x] 5.5 Build the Community and Road Ahead cards. Verify tests cover community totals with/without percentile, omission when the aggregate is null/dormant, the derived roads-to-Mordor line, next-goal copy, and the goal-less/end-of-route states.
 - [x] 5.6 Add navigation, keyboard controls, swipe handling, tap-to-advance, progress announcement, focus management, and reduced-motion behavior. Verify client tests cover ArrowLeft/Right, Home/End, Escape, horizontal swipe vs vertical scroll, tap outside controls, and `prefers-reduced-motion`.
@@ -65,7 +65,7 @@
 ## 8. Entry points and retirement
 
 - [x] 8.1 Replace the admin-gated Wrapped tab in `StatsIsland` with a `Year in Review` link to `/year-in-review`; update `StatsIsland.test.tsx`. Verify non-admin users see the entry and the old `#wrapped` behavior is gone.
-- [x] 8.2 Add `YearInReviewBannerIsland` to `/journey` with the December–January window and a season-scoped dismissal key. Verify tests cover in-season, out-of-season, dismissal persistence, and the seasonal year link in January.
+- [x] 8.2 Add `YearInReviewBannerIsland` site-wide through `renderLayout` (every non-minimal page), with the December–January window, a season-scoped dismissal key, and a CTA that opens the full-screen experience. Verify tests cover the default mount and stylesheet, the minimal-page omission, a single `/journey` mount, in-season, out-of-season, dismissal persistence, and the seasonal year link in January.
 - [x] 8.3 Remove `handleWrappedStats`, its interfaces, threshold, narrative builder, route, and API tests from `src/stats-handlers.ts`, `src/index.ts`, and `tests/api/stats-handlers.test.ts`. Verify `rg -n "handleWrappedStats|/api/stats/wrapped" src tests` returns no references and the remaining stats tests pass.
 - [x] 8.4 Delete `WrappedIsland.tsx`, `utils/wrapped.ts`, `wrapped.css`, and their tests; remove `wrapped.css` from `BASE_STYLESHEETS`. Verify `rg -n "WrappedIsland|utils/wrapped|wrapped.css" src client public` returns no references and the client build succeeds.
 - [x] 8.5 Update `docs/architecture.md`, `docs/frontend-guide.md`, and `docs/design-guide.md` for the new route, entry points, and removed prototype; verify the docs no longer describe the admin-only wrapped tab.
@@ -85,9 +85,16 @@
 - [x] Replace Rhythm's First step / Last step tiles with Longest day and Active months, in the card and the share stats visual.
 - [x] Re-format The Big Day as a content-dominant art card with a typographic fallback; mirror both in the share poster.
 - [x] Change Road Ahead copy to “km until the next rest” in the card, hero unit, and share supporting line.
-- [x] Move The Year, Bound into the story immediately before Road Ahead (13 cards all-optional, 8 always-on); remove the separate summary document flow and top-bar Summary link; `/year-in-review/summary` deep-links to the active summary card.
+- [x] Move The Year, Bound into the story immediately before Road Ahead (13 cards all-optional, 8 always-on at that time; round 3 merged Big Day into Rhythm and reduced this to 12/7); remove the separate summary document flow and top-bar Summary link; `/year-in-review/summary` deep-links to the active summary card.
 - [x] Update specs, design decisions D1/D7/D8/D9/D10/D13, tests, and Playwright flow counts; add regressions for no dark cards, square radius, Summary before Road Ahead, and the next-rest copy.
 - [ ] Share parity for Shape/Treasures/Community/Fellowship/Words/Song remains for the next leg.
+
+## Owner review round 3 — Big Day merge and site-wide banner
+
+- [x] Merge The Big Day into the lower half of Rhythm: longest-day date, distance, crossed milestone, and a compact art strip; delete the separate card and renumber the Roman eyebrows. The story is now 12 cards all-optional, 7 always-on, 11 with Community dormant.
+- [x] Mount `YearInReviewBannerIsland` site-wide from `renderLayout` for every non-minimal page, immediately after the header; load `year-in-review.css` globally there and remove the duplicate `/journey` mount and stylesheet. Update the CTA to “Open full screen”.
+- [x] Add the longest-day content to the Rhythm share descriptor so the current canvas poster shows it (the DOM-capture renderer replacement remains the next leg).
+- [x] Update specs, design D7/D8/D9/D10/D12, tests, docs, and Playwright counts for 12/7/11; add regressions for the site-wide mount, the single `/journey` mount, and the filled Rhythm lower half.
 
 ## Workflow follow-up
 
