@@ -32,6 +32,13 @@
 }
 
 .yir {
+  --yir-parchment-texture-a: url("/img/year-in-review/parchment.webp");
+  --yir-parchment-texture-b: url("/img/year-in-review/parchment-b.webp");
+  --yir-parchment-scrim: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--yir-parchment) 58%, transparent),
+    color-mix(in srgb, var(--yir-parchment) 44%, transparent)
+  );
   min-height: 100dvh;
   width: 100%;
   margin: 0;
@@ -74,9 +81,10 @@
   flex-direction: column;
   width: 100%;
   max-width: 480px;
-  min-height: 100dvh;
+  height: 100dvh;
   margin: 0 auto;
   padding: 0 16px max(16px, env(safe-area-inset-bottom));
+  overflow: hidden;
 }
 
 .yir-topline {
@@ -127,6 +135,7 @@
   flex: 1;
   min-height: 0;
   padding: 16px 0;
+  overflow: hidden;
 }
 
 .yir-slide {
@@ -158,14 +167,20 @@
 .yir-card {
   position: relative;
   display: flex;
-  flex: 1;
+  flex: 1 1 auto;
   flex-direction: column;
   width: 100%;
   max-width: var(--yir-card-max);
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: 100%;
   margin: 0 auto;
   padding: var(--yir-card-pad);
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   border: 1px solid var(--yir-line);
   border-radius: var(--yir-card-radius);
   background: linear-gradient(
@@ -180,20 +195,12 @@
   color: var(--yir-text);
 }
 
+.yir-card::-webkit-scrollbar {
+  display: none;
+}
+
 .yir-card--parchment {
-  background:
-    linear-gradient(150deg, color-mix(in srgb, var(--yir-text) 32%, transparent) 0%, transparent 38%),
-    repeating-linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--yir-ink) 3%, transparent) 0 2px,
-      transparent 2px 5px
-    ),
-    linear-gradient(
-      160deg,
-      var(--yir-parchment) 0%,
-      var(--yir-parchment-deep) 62%,
-      var(--yir-parchment-edge) 100%
-    );
+  background-color: var(--yir-parchment);
   border-color: color-mix(in srgb, var(--yir-brown) 45%, transparent);
   color: var(--yir-ink);
   box-shadow:
@@ -201,16 +208,20 @@
     0 18px 40px color-mix(in srgb, var(--yir-bg) 45%, transparent);
 }
 
-/* Printed-paper grain for CSS-only parchment (no raster texture required). */
-.yir-card--parchment::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  opacity: 0.18;
-  mix-blend-mode: multiply;
-  pointer-events: none;
+/* Approved parchment textures. A light parchment scrim keeps ink at AA
+ * contrast over the fibre and stain detail in the raster. */
+.yir-card--parchment-a {
+  background-image: var(--yir-parchment-scrim), var(--yir-parchment-texture-a);
+}
+
+.yir-card--parchment-b {
+  background-image: var(--yir-parchment-scrim), var(--yir-parchment-texture-b);
+}
+
+.yir-card--parchment-a,
+.yir-card--parchment-b {
+  background-position: center;
+  background-size: cover;
 }
 
 .yir-card--parchment::after {
@@ -341,6 +352,27 @@
   flex: 1;
   flex-direction: column;
   justify-content: center;
+}
+
+/* Closing note and footer stay together at the foot of a card, so a short
+ * card has one deliberate breathing space instead of a dead zone. */
+.yir-card-tail {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+
+.yir-card-tail .yir-footer {
+  margin-top: 0;
+}
+
+.yir-treasure-note {
+  margin: 0;
+  padding-top: 16px;
+  color: var(--yir-text-muted);
+  font-family: var(--yir-book);
+  font-size: 14px;
+  font-style: italic;
 }
 
 /* ── Art slots and map ────────────────────────────────────────────────── */
@@ -505,51 +537,45 @@
 }
 
 .yir-cover {
-  height: 200px;
+  flex: 1 1 200px;
+  min-height: 180px;
   margin: 18px 0;
 }
 
-.yir-route {
-  margin: 6px 0 4px;
-}
-
-.yir-route-line {
-  position: relative;
-  height: 46px;
-}
-
-.yir-route-line svg {
-  display: block;
-  width: 100%;
-  height: 46px;
-  overflow: visible;
-}
-
-.yir-route-path {
-  fill: none;
-  stroke: var(--yir-gold);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-dasharray: 420;
-  stroke-dashoffset: 0;
-}
-
-.yir-route--animate .yir-route-path {
-  animation: yir-route-draw 800ms ease forwards;
+.yir-art--feature {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 180px;
+  margin: 12px 0;
 }
 
 .yir-route-labels {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
+  gap: 24px;
   color: var(--yir-text-muted);
   font-size: 11px;
+}
+
+.yir-route-labels > div {
+  flex: 0 1 33%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.yir-route-labels > .yir-route-goal--end {
+  text-align: right;
 }
 
 .yir-route-labels strong {
   display: block;
   color: var(--yir-text);
   font-weight: 600;
+}
+
+.yir-route-labels .yir-route-km {
+  display: block;
+  margin-top: 2px;
 }
 
 .yir-card--parchment .yir-route-labels {
@@ -608,18 +634,17 @@
 
 .yir-stat-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  flex: 1;
-  align-content: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin-top: 18px;
 }
 
 .yir-stat-grid--three {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .yir-stat {
+  min-width: 0;
   padding: 16px;
   border: 1px solid var(--yir-line);
   border-radius: 14px;
@@ -630,6 +655,12 @@
   font-family: var(--yir-display);
   font-size: 38px;
   line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.yir-stat .yir-stat-value--date {
+  font-size: 26px;
+  letter-spacing: -0.01em;
 }
 
 .yir-stat .yir-stat-label {
@@ -638,6 +669,16 @@
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.yir-stat-grid--three .yir-stat {
+  padding: 14px 10px;
+}
+
+.yir-stat-grid--three .yir-stat-label {
+  font-size: 10px;
+  letter-spacing: 0.04em;
 }
 
 .yir-month-bars {
@@ -645,7 +686,7 @@
   grid-template-columns: repeat(12, 1fr);
   align-items: end;
   gap: 5px;
-  height: 300px;
+  height: clamp(150px, 30vh, 300px);
   margin: 18px 0 8px;
 }
 
@@ -687,10 +728,10 @@
 /* ── Treasures, fellowship, quotes, community ─────────────────────────── */
 
 .yir-badge-row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin: 12px 0 18px;
+  margin: 12px 0 16px;
 }
 
 .yir-badge {
@@ -698,10 +739,16 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  width: 78px;
+  min-width: 0;
   color: var(--yir-text-muted);
   font-size: 9px;
   text-align: center;
+}
+
+.yir-badge > span {
+  max-width: 100%;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .yir-badge-disc {
@@ -944,7 +991,7 @@
 .yir-sunrise {
   position: relative;
   flex: 1;
-  min-height: 210px;
+  min-height: 200px;
   margin: 16px 0;
   overflow: hidden;
   border-radius: 16px;
@@ -958,37 +1005,14 @@
     linear-gradient(180deg, var(--yir-bg-warm) 0%, var(--yir-sunrise-mid) 55%, var(--yir-sunrise-low) 100%);
 }
 
-.yir-sunrise::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 18%;
-  width: 34px;
-  height: 34px;
-  border-radius: 999px;
-  background: var(--yir-gold-bright);
-  box-shadow: 0 0 36px 12px color-mix(in srgb, var(--yir-gold-bright) 45%, transparent);
-  transform: translateX(-50%);
-}
-
 .yir-sunrise > img {
   position: absolute;
   inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.7;
-}
-
-.yir-sunrise::after {
-  content: "";
-  position: absolute;
-  left: -10%;
-  right: -10%;
-  bottom: 0;
-  height: 42%;
-  border-radius: 50% 50% 0 0;
-  background: var(--yir-bg);
+  opacity: 1;
 }
 
 .yir-next-goal {
@@ -1205,19 +1229,10 @@
   padding: 22px 24px 16px;
   border-radius: 18px;
   color: var(--yir-ink);
-  background:
-    linear-gradient(150deg, color-mix(in srgb, var(--yir-text) 35%, transparent), transparent 40%),
-    repeating-linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--yir-ink) 2%, transparent) 0 2px,
-      transparent 2px 6px
-    ),
-    linear-gradient(
-      160deg,
-      var(--yir-parchment) 0%,
-      var(--yir-parchment-deep) 65%,
-      var(--yir-parchment-edge) 100%
-    );
+  background-color: var(--yir-parchment);
+  background-image: var(--yir-parchment-scrim), var(--yir-parchment-texture-b);
+  background-position: center;
+  background-size: cover;
 }
 
 .yir-summary-head {
@@ -1302,7 +1317,8 @@
 }
 
 .yir-summary-badges .yir-badge-row {
-  justify-content: center;
+  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  justify-items: center;
   margin: 12px 0;
 }
 
@@ -1565,15 +1581,6 @@
   }
 }
 
-@keyframes yir-route-draw {
-  from {
-    stroke-dashoffset: 420;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 @keyframes yir-orb {
   0%,
   100% {
@@ -1593,9 +1600,5 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-
-  .yir .yir-route-path {
-    stroke-dashoffset: 0 !important;
   }
 }

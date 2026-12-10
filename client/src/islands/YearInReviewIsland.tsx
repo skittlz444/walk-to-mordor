@@ -87,6 +87,16 @@ function slideLabel(page: YearInReviewPage, index: number, storyCount: number): 
   return `${index} of ${storyCount}: ${page.title}`;
 }
 
+/** Alternate the two approved parchment textures across parchment pages. */
+function parchmentTexture(page: YearInReviewPage, pages: YearInReviewPage[]): string {
+  if (page.theme !== 'parchment') return '';
+  const index = pages.indexOf(page);
+  const ordinal = pages
+    .slice(0, Math.max(0, index))
+    .filter((entry) => entry.theme === 'parchment').length;
+  return ordinal % 2 === 0 ? ' yir-card--parchment-a' : ' yir-card--parchment-b';
+}
+
 function navigateToJourney(): void {
   if (typeof window !== 'undefined') {
     window.location.assign('/journey');
@@ -424,8 +434,11 @@ function StoryExperience() {
   }
 
   function renderCard(page: YearInReviewPage): ComponentChildren {
+    const themeClass = page.theme === 'parchment'
+      ? ` yir-card--parchment${parchmentTexture(page, pages)}`
+      : ' yir-card--dark';
     return (
-      <div class={`yir-card${page.theme === 'parchment' ? ' yir-card--parchment' : ' yir-card--dark'}${page.id === 'title' ? ' yir-title-card' : ''}`}>
+      <div class={`yir-card${themeClass}${page.id === 'title' ? ' yir-title-card' : ''}`}>
         <div class="yir-card-topline">
           <p class="yir-eyebrow">{page.eyebrow}</p>
           {renderShareButton(page)}
@@ -601,7 +614,7 @@ function StoryExperience() {
 
     if (state.status === 'empty') {
       return (
-        <div class="yir-card yir-card--parchment">
+        <div class="yir-card yir-card--parchment yir-card--parchment-a">
           <div class="yir-state">
             <div class="yir-state-title">The Red Book has no chapter for {year} yet.</div>
             <p>Your first step writes the first line.</p>

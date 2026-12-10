@@ -326,6 +326,15 @@ describe('card sequence and progress', () => {
     expect(cards[6].eyebrow).toBe('VII · The Road Ahead');
   });
 
+  it('alternates the two approved parchment textures on parchment cards', async () => {
+    const { container } = await renderLoaded(makeYearInReviewData());
+
+    expect(container.querySelectorAll('.yir-card--parchment')).toHaveLength(6);
+    expect(container.querySelectorAll('.yir-card--parchment-a')).toHaveLength(3);
+    expect(container.querySelectorAll('.yir-card--parchment-b')).toHaveLength(3);
+    expect(container.querySelector('.yir-title-card')?.classList.contains('yir-card--parchment-a')).toBe(true);
+  });
+
   it('shows story progress as 1 of N, not the title cover', async () => {
     const { container, getByText } = await renderLoaded(makeYearInReviewData());
 
@@ -396,6 +405,19 @@ describe('The Road', () => {
     expect(getByText('55.6% of the way to Mount Doom')).toBeTruthy();
     expect(container.querySelector('.yir-art--map')).toBeTruthy();
     expect(container.querySelector('.yir-art--map-return')).toBeNull();
+  });
+
+  it('labels each end of the road with its year position in km, not dates', () => {
+    const { container, getByText, queryByText } = renderCard(makeYearInReviewData(), 'road');
+
+    expect(getByText('Weathertop')).toBeTruthy();
+    expect(getByText('The Anduin')).toBeTruthy();
+    expect(getByText('Start · 388 km')).toBeTruthy();
+    expect(getByText('End · 1,592.6 km')).toBeTruthy();
+    expect(container.textContent).not.toContain('3 January');
+    expect(container.textContent).not.toContain('29 December');
+    expect(queryByText(/January|December/)).toBeNull();
+    expect(container.querySelector('.yir-route')).toBeNull();
   });
 
   it('carries the full-journey framing into the share descriptor', () => {
@@ -536,8 +558,11 @@ describe('Rhythm and The Big Day', () => {
     expect(container.textContent).toContain('8.5');
     expect(container.textContent).toContain('18 April');
     expect(container.textContent).toContain('10 May');
-    expect(container.textContent).toContain('3 January');
-    expect(container.textContent).toContain('29 December');
+    expect(container.textContent).toContain('3 Jan');
+    expect(container.textContent).toContain('29 Dec');
+    expect(container.textContent).not.toContain('3 January');
+    expect(container.textContent).not.toContain('29 December');
+    expect(container.querySelectorAll('.yir-stat-value--date')).toHaveLength(2);
     expect(container.textContent).not.toMatch(/walks logged/i);
   });
 
@@ -656,7 +681,8 @@ describe('Treasures, Fellowship, Words, Song and Community', () => {
     }), 'treasures');
 
     const line = container.querySelector('.yir-trials-line')?.textContent ?? '';
-    expect(line).toContain('2 · 1 encounter completed · 1 campaign completed');
+    expect(line.trim()).toBe('1 encounter completed · 1 campaign completed');
+    expect(line).not.toContain('2 ·');
     expect(line).not.toContain('encounters completed');
     expect(line).not.toContain('campaigns completed');
   });
@@ -897,7 +923,7 @@ describe('navigation and accessibility', () => {
     await waitFor(() => expect(slides[0].classList.contains('yir-slide--leaving')).toBe(false));
   });
 
-  it('does not animate the route draw under reduced motion', async () => {
+  it('renders the static map without the decorative route line', async () => {
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
       matches: true,
       addEventListener: vi.fn(),
@@ -909,23 +935,8 @@ describe('navigation and accessibility', () => {
     fireEvent.keyDown(region, { key: 'ArrowRight' });
     fireEvent.keyDown(region, { key: 'ArrowRight' });
 
-    expect(activeSlide(container)?.querySelector('.yir-route')).toBeTruthy();
-    expect(activeSlide(container)?.querySelector('.yir-route--animate')).toBeNull();
-  });
-
-  it('animates the route draw when motion is allowed', async () => {
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
-      matches: false,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    }));
-    const { container } = await renderLoaded(makeYearInReviewData());
-    const region = container.querySelector('[role="region"]') as HTMLElement;
-
-    fireEvent.keyDown(region, { key: 'ArrowRight' });
-    fireEvent.keyDown(region, { key: 'ArrowRight' });
-
-    expect(activeSlide(container)?.querySelector('.yir-route--animate')).toBeTruthy();
+    expect(activeSlide(container)?.querySelector('.yir-art--map')).toBeTruthy();
+    expect(activeSlide(container)?.querySelector('.yir-route')).toBeNull();
   });
 });
 

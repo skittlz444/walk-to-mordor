@@ -299,11 +299,8 @@ test.describe('year-in-review accessibility', () => {
 
     await goToStoryPage(page, 'The Road');
     expect(await activeLabel(page)).toContain('The Road');
-    await expect(page.locator('.yir-route--animate')).toHaveCount(0);
-    const dashOffset = await page.locator('.yir-route-path').evaluate((element) => {
-      return getComputedStyle(element).strokeDashoffset;
-    });
-    expect(parseFloat(dashOffset)).toBe(0);
+    await expect(page.locator('.yir-art--map')).toBeVisible();
+    await expect(page.locator('.yir-route')).toHaveCount(0);
   });
 });
 
@@ -398,9 +395,9 @@ test.describe('year-in-review content structure', () => {
 });
 
 test.describe('year-in-review visual parity screenshots', () => {
-  test('captures Title, Road, Shape, Treasures and Summary at 390 and 1440', async ({ page, authToken }) => {
+  test('captures every card and the summary at 390 and 1440', async ({ page, authToken }) => {
     test.skip(test.info().project.name !== 'chromium', 'screenshots are captured once on desktop Chromium');
-    test.setTimeout(180000);
+    test.setTimeout(240000);
     fs.mkdirSync(POSTER_DIR, { recursive: true });
 
     const viewports = [
@@ -415,26 +412,42 @@ test.describe('year-in-review visual parity screenshots', () => {
 
       const shots = [
         { name: 'title', title: 'Opening' },
+        { name: 'where-began', title: 'Where the Road Began' },
         { name: 'road', title: 'The Road' },
         { name: 'shape', title: 'The Shape' },
+        { name: 'rhythm', title: 'Rhythm' },
+        { name: 'big-day', title: 'The Big Day' },
+        { name: 'year-in-art', title: 'The Year in Art' },
         { name: 'treasures', title: 'Treasures' },
+        { name: 'fellowship', title: 'Fellowship' },
+        { name: 'words', title: 'Words' },
+        { name: 'song', title: 'A Song for the Road' },
+        { name: 'community', title: 'Community' },
+        { name: 'road-ahead', title: 'The Road Ahead' },
       ];
 
       for (const shot of shots) {
         if (shot.title !== 'Opening') await goToStoryPage(page, shot.title);
         // Let the 240 ms card transition and 280 ms page-in animation settle.
         await page.waitForTimeout(350);
-        const file = path.join(POSTER_DIR, `impl-${shot.name}-${viewport.label}.png`);
+        const file = path.join(POSTER_DIR, `round2-${shot.name}-${viewport.label}.png`);
         await page.screenshot({ path: file });
         const metadata = await sharp(file).metadata();
         expect(metadata.width).toBe(viewport.width);
         expect(metadata.height).toBe(viewport.height);
+
+        const layout = await page.locator('.yir-slide--active .yir-card').evaluate((element) => ({
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth,
+        }));
+        expect(layout.scrollWidth, `${viewport.label}px ${shot.name} overflows horizontally`)
+          .toBeLessThanOrEqual(layout.clientWidth + 1);
       }
 
       await navigateAuthenticated(page, authToken, SUMMARY_URL);
       await page.locator('.yir-summary-title').waitFor({ state: 'visible', timeout: 15000 });
       await page.evaluate(() => document.fonts.ready);
-      const summaryFile = path.join(POSTER_DIR, `impl-summary-${viewport.label}.png`);
+      const summaryFile = path.join(POSTER_DIR, `round2-summary-${viewport.label}.png`);
       await page.screenshot({ path: summaryFile });
       const summaryMeta = await sharp(summaryFile).metadata();
       expect(summaryMeta.width).toBe(viewport.width);

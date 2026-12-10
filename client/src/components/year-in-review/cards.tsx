@@ -150,6 +150,15 @@ export function formatDate(value: string | null, includeYear = false): string {
   return includeYear ? `${base} ${year}` : base;
 }
 
+/** Compact date for stat tiles where "29 December" would overflow the column. */
+function formatShortDate(value: string | null): string {
+  if (!value) return '';
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return value;
+  const month = Number(match[2]);
+  return `${Number(match[3])} ${monthName(month).slice(0, 3)}`;
+}
+
 function compactDistance(value: number): string {
   if (value >= 1_000_000) {
     return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
@@ -437,7 +446,12 @@ function buildWhereBegan(data: YearInReviewResponse): CardWithoutEyebrow {
         </div>
         {!firstYear && <p class="yir-body">{preYearLine} {aheadLine}</p>}
         {firstYear && <p class="yir-body">{firstChapterLine}</p>}
-        <CardArt src={art} label={startTitle ?? undefined} alt={startTitle ?? 'Where the road began'} />
+        <CardArt
+          src={art}
+          label={startTitle ?? undefined}
+          alt={startTitle ?? 'Where the road began'}
+          className="yir-art--feature"
+        />
         {firstStepLine && (
           <>
             <div class="yir-rule" />
@@ -493,7 +507,7 @@ function buildRoad(data: YearInReviewResponse): CardWithoutEyebrow {
         ? undefined
         : { kind: 'map', phase: returnPhase ? 'return' : 'outbound' },
     }),
-    render: (_onAdvance, options) => (
+    render: () => (
       <>
         <h3 class="yir-title">{goalLess ? 'The road is not charted yet.' : 'The year you walked'}</h3>
         <div class="yir-hero yir-count">
@@ -510,28 +524,14 @@ function buildRoad(data: YearInReviewResponse): CardWithoutEyebrow {
               variant={returnPhase ? 'map-return' : 'map'}
               className="yir-map"
             />
-            <div class={`yir-route${options?.reducedMotion ? '' : ' yir-route--animate'}`} aria-hidden="true">
-              <div class="yir-route-line">
-                <svg viewBox="0 0 320 46" role="presentation" focusable="false">
-                  <path
-                    class="yir-route-path"
-                    d="M6,32 C46,32 64,12 104,18 S174,40 214,28 S276,8 314,14"
-                    stroke-linecap="round"
-                    stroke-dasharray="5 7"
-                  />
-                  <circle cx="6" cy="32" r="4" fill="var(--yir-gold-bright)" />
-                  <circle cx="314" cy="14" r="4" fill="var(--yir-gold-bright)" />
-                </svg>
-              </div>
-            </div>
             <div class="yir-route-labels">
               <div>
                 <strong>{route.startGoal?.title ?? 'Start'}</strong>
-                {formatDate(journey.firstWalkDate) || 'January'}
+                <span class="yir-route-km">Start · {formatKm(route.startKm)} km</span>
               </div>
-              <div style={{ textAlign: 'right' }}>
+              <div class="yir-route-goal--end">
                 <strong>{route.endGoal?.title ?? 'End'}</strong>
-                {formatDate(journey.lastWalkDate) || 'December'}
+                <span class="yir-route-km">End · {formatKm(route.endKm)} km</span>
               </div>
             </div>
           </>
@@ -706,11 +706,11 @@ function buildRhythm(data: YearInReviewResponse): CardWithoutEyebrow {
             <div class="yir-stat-label">Average day · km</div>
           </div>
           <div class="yir-stat">
-            <div class="yir-stat-value">{formatDate(journey.firstWalkDate) || '—'}</div>
+            <div class="yir-stat-value yir-stat-value--date">{formatShortDate(journey.firstWalkDate) || '—'}</div>
             <div class="yir-stat-label">First step</div>
           </div>
           <div class="yir-stat">
-            <div class="yir-stat-value">{formatDate(journey.lastWalkDate) || '—'}</div>
+            <div class="yir-stat-value yir-stat-value--date">{formatShortDate(journey.lastWalkDate) || '—'}</div>
             <div class="yir-stat-label">Last step</div>
           </div>
         </div>
@@ -771,6 +771,7 @@ function buildBigDay(data: YearInReviewResponse): CardWithoutEyebrow {
                 label={lastMilestone.title}
                 alt={lastMilestone.title}
                 variant="parchment"
+                className="yir-art--feature"
               />
             )}
             <div class="yir-rule" />
@@ -934,7 +935,6 @@ function buildTreasures(data: YearInReviewResponse): CardWithoutEyebrow {
             </div>
             {hasTrials && (
               <div class="yir-trials-line">
-                <strong>{trialsTouched}</strong>{' · '}
                 {trialParts.join(' · ')}
               </div>
             )}
@@ -945,9 +945,14 @@ function buildTreasures(data: YearInReviewResponse): CardWithoutEyebrow {
           </div>
         )}
 
-        <div class="yir-footer">
-          <span>Treasures of {year}</span>
-          <span>{year}</span>
+        <div class="yir-card-tail">
+          {hasTreasures && (
+            <p class="yir-treasure-note">Every badge a memory. Every milestone a step.</p>
+          )}
+          <div class="yir-footer">
+            <span>Treasures of {year}</span>
+            <span>{year}</span>
+          </div>
         </div>
       </>
     ),
