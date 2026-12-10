@@ -36,9 +36,9 @@ See `proposal.md` for motivation. The constraints that shape this design:
 
 ### D1. Two routes, one island, minimal shell
 
-- `GET /year-in-review` renders the story experience.
-- `GET /year-in-review/summary` renders the all-in-one summary.
-- Both use a new `renderYearInReviewPage.ts` and the same `YearInReviewIsland`; the island reads the pathname to choose story vs summary mode.
+- `GET /year-in-review` renders the story experience at the title card.
+- `GET /year-in-review/summary` is a deep link into the same story with The Year, Bound card active; there is no separate summary document flow.
+- Both use a new `renderYearInReviewPage.ts` and the same `YearInReviewIsland`; the island reads the pathname only to pick the starting card.
 - `renderLayout` gains a `minimal` option that omits the global header/drawer and global banners/modals, while still loading styles, the island bundle, and `main.js`. This is preferable to CSS-hiding the standard shell because it keeps the full-screen route semantically clean and avoids mounting the drawer.
 - Alternative considered: embed the experience in the existing Stats tab. Rejected — it cannot feel full-screen, cannot support a dedicated summary route, and keeps the old admin-gated surface alive.
 
@@ -222,16 +222,17 @@ interface CommunitySummary {
 
 ### D7. Card model and sequence
 
-- The story is a title card plus up to twelve story cards: `where-began`, `road`, `shape`, `rhythm`, `big-day`, `year-in-art?`, `treasures`, `fellowship?`, `words?`, `song?`, `community?`, `road-ahead`.
-- The Summary view is titled **The Year, Bound**; it is a separate route and a separate poster, not a story card.
-- `buildYearInReviewCards(data)` returns an ordered array of card descriptors. Where the Road Began is always present. The Year in Art is included only when at least four curated images are available; Fellowship only when `fellowships.length > 0`; Words only when `words !== null && words.count > 0`; Song only when `song !== null`; Community only when `community !== null`.
+- The story is a title card plus up to thirteen story cards: `where-began`, `road`, `shape`, `rhythm`, `big-day`, `year-in-art?`, `treasures`, `fellowship?`, `words?`, `song?`, `community?`, `summary`, `road-ahead`.
+- **The Year, Bound** is the last story card before Road Ahead: same card shell, same 9:16 shape, counted in progress, and shareable with its existing poster. `/year-in-review/summary` deep-links to it rather than rendering a second page shape.
+- `buildYearInReviewCards(data)` returns an ordered array of card descriptors. Where the Road Began, The Year, Bound, and Road Ahead are always present. The Year in Art is included only when at least four curated images are available; Fellowship only when `fellowships.length > 0`; Words only when `words !== null && words.count > 0`; Song only when `song !== null`; Community only when `community !== null`.
+- The always-on count is eight. With every optional card the story has thirteen cards; with community dormant it has twelve; with no optional card it has eight.
 - Each descriptor carries: `id`, `title`, `eyebrow`, `render(data)`, and `share` metadata (`title`, `hero`, `supporting`, `visual`). The card renderer and the share renderer read the same descriptor so the image cannot drift from the card.
 - Roman-numeral eyebrows follow the card's position in the built array. When any optional card is omitted, later numerals renumber rather than leaving a gap.
 - The Year in Art is a separate card, never folded into Treasures: up to six curated milestone paintings in a 2×3 grid (2×2 when four or five), at most one per visual grouping. Treasures is badges + counts + the trials line only.
 - Where the Road Began uses `route.startGoal` (including its `imageId`), `route.startKm`, and `journey.firstWalkDate`; the first-year variant uses the first walk date.
 - The Song card renders the verse title, body (sanitized Markdown or plain text), attribution, and source goal. It never appears when `song` is null. The selection is stable per user/year.
 - The Big Day card uses `longestWalk.milestones` (required data derived from progress + goals) and shows the last milestone crossed on the longest day. When no milestone was crossed, it shows the date and distance only. It never depends on the optional Treasures section.
-- Progress is “n of total” based on the built array, not a fixed 9. The summary is a separate view, not a story card.
+- Progress is “n of total” based on the built array, not a fixed count. The summary is a story card, so it appears in the indicator and in the “n of total” announcement.
 - Every page has a share action, including the title card and The Year, Bound; there are no exceptions. The title share is a book-cover/title poster with the user name and year.
 
 ### D8. Sharing: per-card and summary
@@ -239,7 +240,9 @@ interface CommunitySummary {
 - `client/src/utils/yearInReviewShare.ts` owns Canvas rendering and share/download orchestration.
 - **Title image:** 1080×1920 (9:16). A book-cover/title poster with “The Red Book”, “Chapter YYYY”, the user name, the year, and the brand. No stats are required.
 - **Per-card image:** 1080×1920 (9:16). Contains the card title, the card's primary value/visual, the year, and the “Walk to Mordor” brand. It mirrors the visible card, not a different layout.
-- **Summary image:** 1080×1920 (9:16), key metrics only: year distance and full-journey framing, six large numbers (days, best streak, longest day, badges, milestones, fellowships), three badges when available, the strongest month, and the selected verse when available. It does not include the art grid or attempt every card; no monthly bars, no fellowship/words list, no community section. A zero-valued metric renders as a dash, not a large zero. It never includes journal excerpts or other users' names. The rendered content MUST fit within 1080×1920; the implementation measures `scrollHeight <= clientHeight` and the Playwright share test asserts no overflow.
+- **Summary image:** 1080×1920 (9:16), mirroring The Year, Bound card: year distance and full-journey framing, six large numbers (days, best streak, longest day, badges, milestones, fellowships), three badges when available, the strongest month, and the selected verse when available. It does not include the art grid or attempt every card; no monthly bars, no fellowship/words list, no community section. A zero-valued metric renders as a dash, not a large zero. It never includes journal excerpts or other users' names. The rendered content MUST fit within 1080×1920; the implementation measures `scrollHeight <= clientHeight` and the Playwright share test asserts no overflow.
+- **Rhythm and Big Day parity:** the Rhythm poster mirrors the card's Longest day and Active months tiles. The Big Day poster gives the milestone painting the full visual area; without a painting it falls back to a date-and-distance stats block instead of empty space.
+- **Square corners:** every poster surface is a plain rectangle. Canvas clipping and all `strokeRect` panels are square; no rounded-rect path is drawn.
 - **Poster fit:** every poster must fit its 1080×1920 canvas with the footer visible. The summary poster is the densest; trim or reduce section spacing before adding more content.
 - **Words per-card share:** includes the excerpt shown on the card. The summary omits it.
 - **Fellowship per-card share:** includes the fellowship name and aggregate km; never individual member names.
@@ -259,18 +262,20 @@ interface CommunitySummary {
   - `--yir-red: #8b1e1e`, `--yir-red-deep: #7a1f1f`, `--yir-text: #f5efe2`
   - `--yir-text-muted: #a89a80`, `--yir-line: rgba(212, 175, 55, 0.28)`, `--yir-line-soft: rgba(212, 175, 55, 0.14)`, `--yir-shadow: rgba(0, 0, 0, 0.55)`
   - Parchment ink set: `--yir-parchment-ink: #5b4024`, `--yir-parchment-muted: #7a5b38`, `--yir-parchment-accent: #7a4b1e`, `--yir-parchment-edge: #d4bb8b`, `--yir-parchment-line: rgba(139, 90, 43, 0.35)`, `--yir-parchment-line-soft: rgba(139, 90, 43, 0.2)`
-  - Supporting gradient/ink tokens: `--yir-card-top: #18130d`, `--yir-card-bottom: #0d0a07`, `--yir-gold-ink: #1a1208`, `--yir-brown: #8b5a2b`, `--yir-badge-well: #1b150f`, `--yir-sunrise-mid: #241a0f`, `--yir-sunrise-low: #6b4c20`
+  - Supporting ink tokens: `--yir-gold-ink: #1a1208`, `--yir-brown: #8b5a2b`, `--yir-badge-well: #1b150f`, `--yir-sunrise-low: #6b4c20`. The retired dark-card gradient tokens (`--yir-card-top`, `--yir-card-bottom`, `--yir-sunrise-mid`) are removed from `main.css`.
 - The mockup CSS uses these values as literals for review; the production stylesheet must use the tokens, not the literals.
 - Load `public/css/year-in-review.css` only on the experience route and on `/journey` (for the banner). Do not add it to `BASE_STYLESHEETS`; remove `wrapped.css` from that list.
+- **All parchment (owner review round 2):** every story card and The Year, Bound use the real `parchment.webp` / `parchment-b.webp` textures, alternating A/B down the page. The dark card branch is retired; the stage behind the cards stays dark. Stat tiles, badges, trials line, percentile tag, map block, community rings, contribution bar, footer, share control, and the seasonal banner all use the parchment ink palette at AA contrast.
+- **Square corners (owner review round 2):** `--yir-card-radius: 0` and every inner rectangular surface (art, map, stat tiles, percentile tag, summary metrics, contribution bar, text buttons, banner, state CTA) is square. Circles are reserved for badge discs, progress dots, community rings/dots, the share icon button, and the wax seal.
 - Mobile-first sizing:
-  - Story stage: full `100dvh`; card max-width `420px`; card radius `24px`; card padding `24px`.
+  - Story stage: full `100dvh`; card max-width `420px`; card radius `0`; card padding `24px`.
   - At the 390px frame, the mockup targets are: hero numeral `56px`, page title `32px`, card title `20px`, body `16px/1.55` (card body `14px/1.55`), eyebrow `10px` with `0.2em` tracking.
   - The CSS may use `clamp()` for fluidity, but it must land on those values at 390px so the mockup remains the approval reference.
   - Desktop (≥ 768px): dark stage with the card centered; side arrows; the card keeps a `420px` width and `min(760px, calc(100dvh - 6rem))` height.
   - Controls: ≥ 44×44px; visible focus ring using existing focus tokens.
 - Display type: **EB Garamond for everything** (chosen) — chapter titles, card titles, hero numerals, quotations, UI labels, and body. Self-host Latin regular (`400–700`) and italic (`400–600`) WOFF2 files, ~92 KB total, with `font-display: swap`; do not load Google Fonts at runtime. The mockups use `mockups/assets/eb-garamond-normal.woff2` and `eb-garamond-italic.woff2`; `mockups/fonts.html` records the comparison. Georgia is the fallback only.
 - Motion: fade/translate between cards (250–300ms), optional route draw (≤ 800ms), count-up on hero numbers (≤ 600ms). All non-essential motion disabled under `prefers-reduced-motion`. No autoplay audio.
-- Texture: CSS gradients and a small inline SVG noise pattern for parchment; no raster texture required. This keeps the mockups and the first implementation visual without generated images.
+- Texture: the approved raster parchment textures (`parchment.webp` A, `parchment-b.webp` B) with a light parchment scrim that keeps ink at AA; CSS gradients remain the fallback when an asset is missing.
 
 ### D10. HTML mockups are the first work product
 
@@ -279,7 +284,7 @@ interface CommunitySummary {
 - `mockup.css` uses the real palette, type scale, spacing, radii, and control sizes. The approved artwork is integrated as `<img>` assets; no CSS placeholder slots remain.
 - The gallery covers: Title, Where the Road Began, Road (outbound and return-phase variants), Shape, Rhythm, Big Day, The Year in Art (2×3), Treasures, Fellowship, Words, A Song for the Road, Community, Road Ahead, The Year, Bound summary, five share posters (Title, Road, The Year in Art, Words, Summary), the seasonal journey banner, loading/empty/error states, goal-less Road/Road Ahead frames, and 7/11/12 card-count variants.
 - The mockups are the approval gate for layout and copy. `mockups/fonts.html` / `screens/24-fonts.png` is the display-face comparison. The approved art picks are integrated and the final WebP/asset pipeline is complete.
-- The mockups must show the per-page share control, the summary link, the progress indicator, the seasonal banner, the conditional card lengths, the return-phase Road variant, the Year in Art 2×3 grid, the Community-dormant count, and the absence of any “as of” date.
+- The mockups must show the per-page share control, the progress indicator, the seasonal banner, the conditional card lengths, the return-phase Road variant, the Year in Art 2×3 grid, the Community-dormant count, and the absence of any “as of” date. Round 2 moved The Year, Bound into the story before Road Ahead and removed the separate summary link.
 
 ### D11. Retirement of the prototype
 
@@ -306,7 +311,7 @@ interface CommunitySummary {
 - Reduced motion: no count-up, no route draw, instant card swaps.
 - The share control is the standard three-node share glyph, 44×44px, with an accessible name that includes the page title. Share status is announced via `role="status"`.
 - Contrast: parchment-on-dark and ink-on-parchment pairs are checked against WCAG AA. Gold is used for large text/accents, not small body copy.
-- The summary view is a normal document flow (not a carousel), keyboard scrollable, with headings in order.
+- The Year, Bound is a normal carousel card: same swipe/tap/keyboard contract, with headings ordered under the card title (h3) and internal sections at h4.
 
 ### D14. Testing and verification
 

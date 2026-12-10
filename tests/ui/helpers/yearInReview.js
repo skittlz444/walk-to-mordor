@@ -200,11 +200,13 @@ async function advance(page) {
 }
 
 async function goToStoryPage(page, title) {
-  for (let attempt = 0; attempt < 15; attempt += 1) {
+  // The all-optional story has thirteen cards; leave room for slow mobile
+  // projects to settle one transition per advance.
+  for (let attempt = 0; attempt < 20; attempt += 1) {
     const label = await activeLabel(page);
     if (label && label.includes(title)) return label;
     await advance(page);
-    await page.waitForTimeout(60);
+    await page.waitForTimeout(80);
   }
   throw new Error(`Could not reach story page: ${title}`);
 }

@@ -166,7 +166,7 @@ Each `src/render*.ts` file produces an SSR shell mounting one or more islands. K
 
 - `/journey` (`src/renderHtml.ts`) — mixes vanilla JS modules with programmatic islands; also mounts the seasonal `YearInReviewBannerIsland` and loads `year-in-review.css` for it
 - `/stats` (`src/renderStatsPage.ts`) — auto-hydrates `StatsIsland`, whose sub-navigation exposes the Year in Review entry to every authenticated user
-- `/year-in-review` and `/year-in-review/summary` (`src/renderYearInReviewPage.ts`) — minimal shell, pathname-selected story/summary mode, auto-hydrates `YearInReviewIsland`
+- `/year-in-review` and `/year-in-review/summary` (`src/renderYearInReviewPage.ts`) — minimal shell, one story carousel; the summary path deep-links to The Year, Bound card, auto-hydrates `YearInReviewIsland`
 - `/map` (`src/map-handlers.ts`) — auto-hydrates `MapIsland`
 - `/profile` (`src/renderProfileViewPage.ts`) — read-only view; auto-hydrates `ProfileViewIsland` + `BadgeDisplayIsland` inside one `.party-page` wrapper
 - `/profile/settings` (`src/renderProfileSettingsPage.ts`) — editable settings; the renderer owns the `.profile-page` wrapper and the SSR-rendered Back to profile row (visible before hydration and on 401), then auto-hydrates `ProfileSettingsIsland`, `PushPermissionIsland`, `ProfileAccountIsland`

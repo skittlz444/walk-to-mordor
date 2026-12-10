@@ -1,10 +1,11 @@
 /**
  * YearInReviewIsland — the Red Book story experience.
  *
- * The route chooses the view: `/year-in-review` is the story carousel and
- * `/year-in-review/summary` is the document-flow summary (next stage). The
- * island owns fetching, the loading/empty/error states, carousel navigation
- * and accessibility, and per-page sharing.
+ * `/year-in-review` opens the story at the title card. `/year-in-review/summary`
+ * is a deep link into the same carousel with The Year, Bound card active; there
+ * is no separate summary document flow. The island owns fetching, the
+ * loading/empty/error states, carousel navigation and accessibility, and
+ * per-page sharing.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -12,7 +13,6 @@ import {
   buildYearInReviewPages,
   type YearInReviewPage,
 } from '../components/year-in-review/cards';
-import { buildYearInReviewSummary } from '../components/year-in-review/Summary';
 import {
   createYearInReviewController,
   initialYearInReviewState,
@@ -22,11 +22,11 @@ import {
 } from '../utils/yearInReview';
 import { shareYearInReviewPoster } from '../utils/yearInReviewShare';
 
-type YearInReviewMode = 'story' | 'summary';
+type YearInReviewStartPage = 'title' | 'summary';
 
-/** The route selects the view; the island never needs props. */
-export function resolveYearInReviewMode(pathname: string): YearInReviewMode {
-  return pathname.replace(/\/+$/, '').endsWith('/summary') ? 'summary' : 'story';
+/** The route chooses the starting card; the island never needs props. */
+export function resolveYearInReviewStartPage(pathname: string): YearInReviewStartPage {
+  return pathname.replace(/\/+$/, '').endsWith('/summary') ? 'summary' : 'title';
 }
 
 const SWIPE_THRESHOLD = 50;
@@ -87,14 +87,10 @@ function slideLabel(page: YearInReviewPage, index: number, storyCount: number): 
   return `${index} of ${storyCount}: ${page.title}`;
 }
 
-/** Alternate the two approved parchment textures across parchment pages. */
+/** Alternate the two approved parchment textures down the story. */
 function parchmentTexture(page: YearInReviewPage, pages: YearInReviewPage[]): string {
-  if (page.theme !== 'parchment') return '';
   const index = pages.indexOf(page);
-  const ordinal = pages
-    .slice(0, Math.max(0, index))
-    .filter((entry) => entry.theme === 'parchment').length;
-  return ordinal % 2 === 0 ? ' yir-card--parchment-a' : ' yir-card--parchment-b';
+  return index % 2 === 0 ? ' yir-card--parchment-a' : ' yir-card--parchment-b';
 }
 
 function navigateToJourney(): void {
@@ -110,175 +106,10 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
 
 export function YearInReviewIsland() {
   const pathname = typeof window === 'undefined' ? '' : window.location.pathname;
-  const mode = resolveYearInReviewMode(pathname);
-
-  if (mode === 'summary') {
-    return <SummaryExperience />;
-  }
-
-  return <StoryExperience />;
+  return <StoryExperience startPage={resolveYearInReviewStartPage(pathname)} />;
 }
 
-function SummaryExperience() {
-  const year = useMemo(() => resolveYear(), []);
-  const controllerRef = useRef<YearInReviewController | null>(null);
-  if (!controllerRef.current) {
-    controllerRef.current = createYearInReviewController(year);
-  }
-  const controller = controllerRef.current;
-
-  const [state, setState] = useState<YearInReviewState>(() => initialYearInReviewState(year));
-  const [shareStatus, setShareStatus] = useState<ShareStatus | null>(null);
-  const shellRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const unsubscribe = controller.subscribe(setState);
-    void controller.load();
-    return unsubscribe;
-  }, [controller]);
-
-  useEffect(() => {
-    if (state.status === 'loaded') shellRef.current?.focus();
-  }, [state.status]);
-
-  const data = state.data;
-  const summary = useMemo(() => {
-    if (!data) return null;
-    try {
-      return buildYearInReviewSummary(data);
-    } catch {
-      return null;
-    }
-  }, [data]);
-
-  const buildFailed = state.status === 'loaded' && summary === null;
-  const ready = state.status === 'loaded' && summary !== null;
-  const storyHref = `/year-in-review?year=${year}`;
-
-  const handleShare = useCallback(async () => {
-    if (!summary) return;
-    setShareStatus({ pageId: summary.id, kind: 'busy', message: SHARE_MESSAGES.busy });
-    try {
-      const result = await shareYearInReviewPoster(summary.share);
-      setShareStatus({
-        pageId: summary.id,
-        kind: result.outcome,
-        message: SHARE_MESSAGES[result.outcome],
-      });
-    } catch {
-      setShareStatus({
-        pageId: summary.id,
-        kind: 'error',
-        message: 'The page could not be prepared. Try again.',
-      });
-    }
-  }, [summary]);
-
-  const progressLabel = state.status === 'loading' || state.status === 'idle'
-    ? 'Binding'
-    : state.status === 'empty'
-      ? 'Empty'
-      : state.status === 'error' || buildFailed
-        ? 'Error'
-        : 'Summary';
-
-  function handleKeyDown(event: KeyboardEvent) {
-    if (event.key !== 'Escape') return;
-    event.preventDefault();
-    navigateToJourney();
-  }
-
-  function renderSummaryState(): ComponentChildren {
-    if (state.status === 'error' || buildFailed) {
-      return (
-        <div class="yir-summary yir-summary--state">
-          <div class="yir-state" role="alert">
-            <div class="yir-state-title">The pages are blank.</div>
-            <p>{state.error?.message ?? 'The Red Book could not be opened. Try again in a moment.'}</p>
-            {state.error?.kind === 'unauthorized' && (
-              <a class="yir-state-cta" href="/login">Sign in</a>
-            )}
-            <button
-              type="button"
-              class="yir-state-cta"
-              onClick={() => { void controller.retry(); }}
-            >
-              Try again
-            </button>
-          </div>
-        </div>
-      );
-    }
-
-    if (state.status === 'empty') {
-      return (
-        <div class="yir-summary yir-summary--state">
-          <div class="yir-state">
-            <div class="yir-state-title">The Red Book has no chapter for {year} yet.</div>
-            <p>Your first step writes the first line.</p>
-            <a class="yir-state-cta" href="/journey">Log your first walk</a>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div class="yir-summary yir-summary--state">
-        <div class="yir-state yir-state--loading" role="status">
-          <span class="yir-state-orb" aria-hidden="true" />
-          <p>Binding the year…</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div class="yir" data-mode="summary">
-      <div class="yir-summary-shell" ref={shellRef} tabIndex={0} onKeyDown={handleKeyDown}>
-        <div class="yir-topline">
-          <span class="yir-progress" aria-hidden="true">{progressLabel}</span>
-          <div class="yir-topline-actions">
-            {ready && summary && (
-              <button
-                type="button"
-                class="yir-share"
-                aria-label={`Share ${summary.title}`}
-                onClick={() => { void handleShare(); }}
-                disabled={shareStatus?.kind === 'busy'}
-              >
-                <ShareGlyph />
-              </button>
-            )}
-            <a class="yir-control yir-control--icon" href={storyHref}>Back to story</a>
-            <a class="yir-control yir-control--icon" href="/journey">Exit</a>
-          </div>
-        </div>
-
-        <div class="yir-share-status" role="status" aria-live="polite">
-          {shareStatus?.message}
-          {shareStatus?.kind === 'error' && summary && (
-            <>
-              {' '}
-              <button
-                type="button"
-                class="yir-control"
-                onClick={() => { void handleShare(); }}
-              >
-                Try again
-              </button>
-            </>
-          )}
-        </div>
-
-        {ready && summary
-          ? <article class="yir-summary">{summary.render()}</article>
-          : renderSummaryState()}
-      </div>
-    </div>
-  );
-}
-
-function StoryExperience() {
+function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
   const year = useMemo(() => resolveYear(), []);
   const controllerRef = useRef<YearInReviewController | null>(null);
   if (!controllerRef.current) {
@@ -293,6 +124,7 @@ function StoryExperience() {
   const regionRef = useRef<HTMLDivElement | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const startApplied = useRef(false);
   const reducedMotion = useReducedMotion();
 
   useEffect(() => {
@@ -326,6 +158,15 @@ function StoryExperience() {
       regionRef.current?.focus();
     }
   }, [state.status]);
+
+  // `/year-in-review/summary` is a deep link into the same carousel. Apply it
+  // once the cards exist; navigation afterwards behaves like any other card.
+  useEffect(() => {
+    if (startApplied.current || startPage !== 'summary' || !loaded || pages.length === 0) return;
+    startApplied.current = true;
+    const summaryIndex = pages.findIndex((page) => page.id === 'summary');
+    if (summaryIndex > 0) setActiveIndex(summaryIndex);
+  }, [startPage, loaded, pages]);
 
   const goTo = useCallback((index: number) => {
     if (pages.length === 0) return;
@@ -434,9 +275,8 @@ function StoryExperience() {
   }
 
   function renderCard(page: YearInReviewPage): ComponentChildren {
-    const themeClass = page.theme === 'parchment'
-      ? ` yir-card--parchment${parchmentTexture(page, pages)}`
-      : ' yir-card--dark';
+    // Every surface is parchment; the A/B textures alternate down the story.
+    const themeClass = ` yir-card--parchment${parchmentTexture(page, pages)}`;
     return (
       <div class={`yir-card${themeClass}${page.id === 'title' ? ' yir-title-card' : ''}`}>
         <div class="yir-card-topline">
@@ -476,14 +316,6 @@ function StoryExperience() {
                   : progressLabel}
           </span>
           <div class="yir-topline-actions">
-            {loaded && (
-              <a
-                class="yir-control yir-control--icon"
-                href={`/year-in-review/summary?year=${year}`}
-              >
-                Summary
-              </a>
-            )}
             <a class="yir-control yir-control--icon" href="/journey">
               Exit
             </a>
@@ -593,7 +425,7 @@ function StoryExperience() {
   function renderStateCard(): ComponentChildren {
     if (state.status === 'error' || buildFailed) {
       return (
-        <div class="yir-card yir-card--dark">
+        <div class="yir-card yir-card--parchment yir-card--parchment-a">
           <div class="yir-state" role="alert">
             <div class="yir-state-title">The pages are blank.</div>
             <p>{state.error?.message ?? 'The Red Book could not be opened. Try again in a moment.'}</p>
@@ -625,7 +457,7 @@ function StoryExperience() {
     }
 
     return (
-      <div class="yir-card yir-card--dark">
+      <div class="yir-card yir-card--parchment yir-card--parchment-b">
         <div class="yir-state yir-state--loading" role="status">
           <span class="yir-state-orb" aria-hidden="true" />
           <div class="yir-state-title">Opening the Red Book…</div>

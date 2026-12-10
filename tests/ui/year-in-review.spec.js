@@ -3,6 +3,7 @@ const { test, expect, navigateAuthenticated } = require('./helpers/common');
 const {
   POSTER_DIR,
   openStory,
+  activeSlide,
   goToStoryPage,
   routeYearInReview,
 } = require('./helpers/yearInReview');
@@ -121,27 +122,26 @@ test.describe('year-in-review share posters', () => {
     ]);
     await assertPoster(words.filePath);
 
-    // 05 — The Year, Bound summary, reached through the real Summary link.
-    await page.getByRole('link', { name: 'Summary' }).click();
-    await expect(page).toHaveURL(/\/year-in-review\/summary\?year=2026$/);
-    await page.locator('.yir-summary-title').waitFor({ state: 'visible', timeout: 15000 });
+    // 05 — The Year, Bound is the last story card before Road Ahead.
+    await goToStoryPage(page, 'The Year, Bound');
+    await expect(activeSlide(page)).toHaveAttribute('aria-label', '12 of 13: The Year, Bound');
+    await page.locator('.yir-slide--active .yir-summary-title').waitFor({ state: 'visible', timeout: 15000 });
 
     const overflow = await page.evaluate(() => {
-      const summary = document.querySelector('.yir-summary');
-      if (!summary) throw new Error('summary container not found');
-      return { scrollHeight: summary.scrollHeight, clientHeight: summary.clientHeight };
+      const card = document.querySelector('.yir-slide--active .yir-card');
+      if (!card) throw new Error('summary card not found');
+      return { scrollHeight: card.scrollHeight, clientHeight: card.clientHeight };
     });
     expect(overflow.scrollHeight).toBeLessThanOrEqual(overflow.clientHeight);
 
     const summaryLayout = await page.evaluate(() => {
-      const grid = document.querySelector('.yir-summary-metrics');
+      const grid = document.querySelector('.yir-slide--active .yir-summary-metrics');
       if (!grid) throw new Error('summary metrics not found');
       return {
         columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
-        width: window.innerWidth,
       };
     });
-    expect(summaryLayout.columns).toBe(summaryLayout.width >= 768 ? 3 : 2);
+    expect(summaryLayout.columns).toBe(2);
 
     const summary = await shareAndSave(page, 'Share The Year, Bound', '05-summary.png');
     expectCopy(summary.drawn, [
@@ -164,8 +164,8 @@ test.describe('year-in-review share posters', () => {
     expect(summaryCopy).not.toContain('The Fellowship of the Ring');
     await assertPoster(summary.filePath);
 
-    await page.goBack();
-    await expect(page).toHaveURL(/\/year-in-review\?year=2026$/);
+    await page.locator('.yir-stage').focus();
+    await page.keyboard.press('Home');
     await page.locator('.yir-title-card').waitFor({ state: 'visible', timeout: 15000 });
 
     for (const fileName of [
@@ -179,27 +179,35 @@ test.describe('year-in-review share posters', () => {
     }
   });
 
-  test('renders the mobile summary in document flow without horizontal overflow', async ({ page, authToken }) => {
+  test('opens the summary deep link as the active 9:16 card without overflow', async ({ page, authToken }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await routeYearInReview(page);
     await navigateAuthenticated(page, authToken, '/year-in-review/summary?year=2026');
-    await page.locator('.yir-summary-title').waitFor({ state: 'visible', timeout: 15000 });
+    await page.locator('.yir-slide--active .yir-summary-title').waitFor({ state: 'visible', timeout: 15000 });
 
     const layout = await page.evaluate(() => {
-      const summary = document.querySelector('.yir-summary');
-      const grid = document.querySelector('.yir-summary-metrics');
-      if (!summary || !grid) throw new Error('summary page did not render');
+      const card = document.querySelector('.yir-slide--active .yir-card');
+      const grid = document.querySelector('.yir-slide--active .yir-summary-metrics');
+      if (!card || !grid) throw new Error('summary card did not render');
       return {
-        scrollHeight: summary.scrollHeight,
-        clientHeight: summary.clientHeight,
+        label: document.querySelector('.yir-slide--active')?.getAttribute('aria-label'),
+        progress: document.querySelector('.yir-stage .yir-topline .yir-progress')?.textContent,
+        radius: getComputedStyle(card).borderRadius,
+        parchment: card.classList.contains('yir-card--parchment'),
+        scrollHeight: card.scrollHeight,
+        clientHeight: card.clientHeight,
         documentWidth: document.documentElement.scrollWidth,
         viewportWidth: window.innerWidth,
         metrics: grid.children.length,
         columns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
-        shareActions: document.querySelectorAll('button.yir-share').length,
+        shareActions: document.querySelectorAll('.yir-slide--active button.yir-share').length,
       };
     });
 
+    expect(layout.label).toBe('12 of 13: The Year, Bound');
+    expect(layout.progress).toBe('12 of 13');
+    expect(layout.parchment).toBe(true);
+    expect(layout.radius).toBe('0px');
     expect(layout.metrics).toBe(6);
     expect(layout.columns).toBe(2);
     expect(layout.shareActions).toBe(1);

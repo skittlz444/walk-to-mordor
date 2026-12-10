@@ -102,14 +102,11 @@
   --yir-parchment-edge: #d4bb8b;
   --yir-parchment-line: rgba(139, 90, 43, 0.35);
   --yir-parchment-line-soft: rgba(139, 90, 43, 0.2);
-  --yir-card-top: #18130d;
-  --yir-card-bottom: #0d0a07;
   --yir-gold-ink: #1a1208;
   --yir-brown: #8b5a2b;
   --yir-brown-bright: #b07a3c;
   --yir-brown-deep: #4a2e18;
   --yir-badge-well: #1b150f;
-  --yir-sunrise-mid: #241a0f;
   --yir-sunrise-low: #6b4c20;
   --yir-avatar-green: #4a5d3a;
   --yir-avatar-green-deep: #26301c;
@@ -132,7 +129,9 @@
   --yir-small: 12px;
   --yir-line-height: 1.55;
   --yir-card-max: 420px;
-  --yir-card-radius: 24px;
+  /* Square, print-like pages: only discs, dots, the share glyph and the wax
+   * seal stay circular (owner review round 2). */
+  --yir-card-radius: 0;
   --yir-card-pad: 24px;
   --yir-control: 44px;
 }

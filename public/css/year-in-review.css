@@ -185,14 +185,14 @@
   border-radius: var(--yir-card-radius);
   background: linear-gradient(
     160deg,
-    var(--yir-card-top) 0%,
-    var(--yir-bg-warm) 55%,
-    var(--yir-card-bottom) 100%
+    var(--yir-parchment) 0%,
+    var(--yir-parchment-deep) 55%,
+    var(--yir-parchment-edge) 100%
   );
   box-shadow:
-    inset 0 0 60px color-mix(in srgb, var(--yir-gold) 4%, transparent),
+    inset 0 0 50px color-mix(in srgb, var(--yir-brown) 16%, transparent),
     0 18px 40px color-mix(in srgb, var(--yir-bg) 45%, transparent);
-  color: var(--yir-text);
+  color: var(--yir-ink);
 }
 
 .yir-card::-webkit-scrollbar {
@@ -229,12 +229,8 @@
   position: absolute;
   inset: 10px;
   border: 1px solid color-mix(in srgb, var(--yir-brown) 28%, transparent);
-  border-radius: calc(var(--yir-card-radius) - 8px);
+  border-radius: var(--yir-card-radius);
   pointer-events: none;
-}
-
-.yir-card--dark {
-  color: var(--yir-text);
 }
 
 .yir-card > * {
@@ -320,6 +316,12 @@
   color: var(--yir-red);
 }
 
+/* Parchment ink equivalents. Gold and bright gold are dark-stage accents and
+ * fall below AA on parchment, so the card uses the deep red and brown inks. */
+.yir-card--parchment .yir-gold-text {
+  color: var(--yir-red-deep);
+}
+
 .yir-rule {
   height: 1px;
   margin: 18px 0;
@@ -383,20 +385,20 @@
   align-items: flex-end;
   justify-content: flex-start;
   overflow: hidden;
-  border: 1px dashed color-mix(in srgb, var(--yir-gold) 35%, transparent);
-  border-radius: 14px;
+  border: 1px dashed var(--yir-parchment-line);
+  border-radius: 0;
   background:
     repeating-linear-gradient(
       135deg,
-      color-mix(in srgb, var(--yir-gold) 7%, transparent) 0 1px,
+      color-mix(in srgb, var(--yir-brown) 7%, transparent) 0 1px,
       transparent 1px 10px
     ),
     linear-gradient(
       160deg,
-      color-mix(in srgb, var(--yir-gold) 11%, transparent),
-      color-mix(in srgb, var(--yir-bg-warm) 55%, transparent)
+      color-mix(in srgb, var(--yir-brown) 12%, transparent),
+      color-mix(in srgb, var(--yir-parchment-deep) 20%, transparent)
     );
-  color: var(--yir-gold);
+  color: var(--yir-parchment-accent);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -416,8 +418,9 @@
   z-index: 1;
   margin: 10px;
   padding: 4px 7px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--yir-bg) 70%, transparent);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--yir-parchment) 80%, transparent);
+  color: var(--yir-ink);
 }
 
 .yir-art--parchment {
@@ -462,8 +465,8 @@
 
 .yir-art--map > .yir-art-label,
 .yir-art--map-return > .yir-art-label {
-  background: color-mix(in srgb, var(--yir-bg) 72%, transparent);
-  color: var(--yir-gold-bright);
+  background: color-mix(in srgb, var(--yir-parchment) 82%, transparent);
+  color: var(--yir-ink);
 }
 
 /* Title card: centered book plate and the wax-seal advance control. The seal
@@ -541,9 +544,9 @@
 .yir-route-map {
   position: relative;
   overflow: hidden;
-  border: 1px solid var(--yir-line);
-  border-radius: 14px;
-  background: var(--yir-bg-warm);
+  border: 1px solid var(--yir-parchment-line);
+  border-radius: 0;
+  background: var(--yir-parchment-deep);
 }
 
 .yir-route-map svg {
@@ -700,8 +703,13 @@
   min-width: 0;
   padding: 16px;
   border: 1px solid var(--yir-line);
-  border-radius: 14px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--yir-gold) 4%, transparent);
+}
+
+.yir-card--parchment .yir-stat {
+  border-color: var(--yir-parchment-line);
+  background: color-mix(in srgb, var(--yir-brown) 7%, transparent);
 }
 
 .yir-stat .yir-stat-value {
@@ -711,11 +719,6 @@
   overflow-wrap: anywhere;
 }
 
-.yir-stat .yir-stat-value--date {
-  font-size: 26px;
-  letter-spacing: -0.01em;
-}
-
 .yir-stat .yir-stat-label {
   margin-top: 6px;
   color: var(--yir-text-muted);
@@ -723,6 +726,10 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
+}
+
+.yir-card--parchment .yir-stat .yir-stat-label {
+  color: var(--yir-parchment-muted);
 }
 
 .yir-stat-grid--three .yir-stat {
@@ -746,7 +753,7 @@
 .yir-month-bars .yir-month-bar {
   position: relative;
   min-height: 4px;
-  border-radius: 4px 4px 2px 2px;
+  border-radius: 0;
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--yir-brown) 45%, transparent),
@@ -776,6 +783,36 @@
   font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+/* The Big Day is content-dominant: the milestone painting takes every pixel
+ * left below the date, distance and one line of copy. */
+.yir-big-day {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.yir-big-day .yir-hero {
+  margin-bottom: 2px;
+}
+
+.yir-big-day .yir-art--feature {
+  flex: 1 1 0;
+  min-height: 210px;
+  margin-bottom: 0;
+}
+
+/* Without a painting the typographic fallback centres the date, distance and
+ * one line instead of leaving the lower half blank. */
+.yir-big-day--type {
+  justify-content: center;
+  gap: 8px;
+}
+
+.yir-big-day--type .yir-body {
+  max-width: 26ch;
 }
 
 /* ── Treasures, fellowship, quotes, community ─────────────────────────── */
@@ -841,6 +878,30 @@
   border-color: color-mix(in srgb, var(--yir-gold-bright) 60%, transparent);
 }
 
+.yir-card--parchment .yir-badge {
+  color: var(--yir-parchment-muted);
+}
+
+.yir-card--parchment .yir-badge-disc {
+  border-color: color-mix(in srgb, var(--yir-brown) 45%, transparent);
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      color-mix(in srgb, var(--yir-parchment) 55%, transparent),
+      transparent 45%
+    ),
+    var(--yir-parchment-deep);
+  color: var(--yir-parchment-accent);
+}
+
+.yir-card--parchment .yir-badge-disc--silver {
+  border-color: color-mix(in srgb, var(--yir-ink) 40%, transparent);
+}
+
+.yir-card--parchment .yir-badge-disc--gold {
+  border-color: var(--yir-parchment-accent);
+}
+
 .yir-treasure-row {
   display: flex;
   flex: 1;
@@ -864,6 +925,19 @@
 
 .yir-trials-line strong {
   color: var(--yir-gold-bright);
+}
+
+.yir-card--parchment .yir-trials-line {
+  border-top-color: var(--yir-parchment-line-soft);
+  color: var(--yir-parchment-muted);
+}
+
+.yir-card--parchment .yir-trials-line strong {
+  color: var(--yir-parchment-accent);
+}
+
+.yir-card--parchment .yir-treasure-note {
+  color: var(--yir-parchment-muted);
 }
 
 .yir-avatar-row {
@@ -921,15 +995,15 @@
   height: 8px;
   margin: 14px 0 6px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: 0;
   background: color-mix(in srgb, var(--yir-brown) 18%, transparent);
 }
 
 .yir-contribution-bar > span {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--yir-parchment-accent), var(--yir-gold));
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--yir-parchment-accent), var(--yir-red-deep));
 }
 
 .yir-contribution-caption {
@@ -1039,6 +1113,31 @@
   text-transform: uppercase;
 }
 
+.yir-card--parchment .yir-community .yir-community-ring {
+  border-color: var(--yir-parchment-line);
+}
+
+.yir-card--parchment .yir-community .yir-community-ring--two {
+  border-color: var(--yir-parchment-line-soft);
+}
+
+.yir-card--parchment .yir-community .yir-community-ring--three {
+  border-color: color-mix(in srgb, var(--yir-brown) 12%, transparent);
+}
+
+.yir-card--parchment .yir-community .yir-community-dot {
+  background: var(--yir-red-deep);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--yir-red-deep) 40%, transparent);
+}
+
+.yir-card--parchment .yir-community .yir-community-center {
+  color: var(--yir-red-deep);
+}
+
+.yir-card--parchment .yir-community .yir-community-center small {
+  color: var(--yir-parchment-muted);
+}
+
 .yir-percentile {
   display: inline-flex;
   align-items: center;
@@ -1046,9 +1145,15 @@
   margin-top: 10px;
   padding: 7px 10px;
   border: 1px solid var(--yir-line);
-  border-radius: 999px;
+  border-radius: 0;
   color: var(--yir-gold-bright);
   font-size: 11px;
+}
+
+.yir-card--parchment .yir-percentile {
+  border-color: var(--yir-parchment-line);
+  background: color-mix(in srgb, var(--yir-parchment-deep) 45%, transparent);
+  color: var(--yir-parchment-accent);
 }
 
 .yir-sunrise {
@@ -1057,7 +1162,7 @@
   min-height: 200px;
   margin: 16px 0;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 0;
   background:
     radial-gradient(
       circle at 50% 70%,
@@ -1065,7 +1170,7 @@
       color-mix(in srgb, var(--yir-gold) 12%, transparent) 26%,
       transparent 55%
     ),
-    linear-gradient(180deg, var(--yir-bg-warm) 0%, var(--yir-sunrise-mid) 55%, var(--yir-sunrise-low) 100%);
+    linear-gradient(180deg, var(--yir-parchment) 0%, var(--yir-parchment-deep) 55%, var(--yir-sunrise-low) 100%);
 }
 
 .yir-sunrise > img {
@@ -1086,8 +1191,9 @@
 
 .yir-km-to-go {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 8px;
+  gap: 4px 8px;
   margin-top: 8px;
 }
 
@@ -1098,8 +1204,18 @@
 }
 
 .yir-km-to-go .yir-km-label {
+  max-width: 22ch;
   color: var(--yir-text-muted);
   font-size: 12px;
+  line-height: 1.25;
+}
+
+.yir-card--parchment .yir-km-to-go .yir-km-value {
+  color: var(--yir-red-deep);
+}
+
+.yir-card--parchment .yir-km-to-go .yir-km-label {
+  color: var(--yir-parchment-muted);
 }
 
 /* ── Controls and share ───────────────────────────────────────────────── */
@@ -1122,7 +1238,7 @@
   min-height: var(--yir-control);
   padding: 0 14px;
   border: 1px solid var(--yir-line);
-  border-radius: 999px;
+  border-radius: 0;
   background: transparent;
   color: var(--yir-text);
   font: inherit;
@@ -1213,10 +1329,14 @@
   max-width: var(--yir-card-max);
   margin: 0 auto;
   padding: 14px 16px;
-  border: 1px solid var(--yir-line);
-  border-radius: 14px;
-  background: linear-gradient(160deg, var(--yir-card-top), var(--yir-card-bottom));
-  box-shadow: inset 0 0 30px color-mix(in srgb, var(--yir-gold) 5%, transparent);
+  border: 1px solid var(--yir-parchment-line);
+  border-radius: 0;
+  background-color: var(--yir-parchment);
+  background-image: var(--yir-parchment-scrim), var(--yir-parchment-texture-a);
+  background-position: center;
+  background-size: cover;
+  box-shadow: inset 0 0 30px color-mix(in srgb, var(--yir-brown) 16%, transparent);
+  color: var(--yir-ink);
 }
 
 .yir-banner-mark {
@@ -1225,9 +1345,9 @@
   flex: 0 0 auto;
   width: 34px;
   height: 34px;
-  border: 1px solid var(--yir-gold);
+  border: 1px solid var(--yir-parchment-accent);
   border-radius: 999px;
-  color: var(--yir-gold-bright);
+  color: var(--yir-parchment-accent);
   font-family: var(--yir-display);
   font-size: 16px;
 }
@@ -1240,12 +1360,12 @@
 }
 
 .yir-banner-copy strong {
-  color: var(--yir-text);
+  color: var(--yir-ink);
   font-size: 13px;
 }
 
 .yir-banner-copy span {
-  color: var(--yir-text-muted);
+  color: var(--yir-parchment-muted);
   font-size: 11px;
 }
 
@@ -1254,7 +1374,7 @@
   align-items: center;
   min-height: var(--yir-control);
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--yir-gold);
   color: var(--yir-gold-ink);
   font-size: 11px;
@@ -1271,68 +1391,34 @@
   height: var(--yir-control);
   border: 0;
   background: transparent;
-  color: var(--yir-text-muted);
+  color: var(--yir-parchment-muted);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
 }
 
-/* ── Summary (normal document flow, not a carousel) ───────────────────── */
+/* ── The Year, Bound (summary card body) ──────────────────────────────── */
 
-.yir-summary-shell {
-  width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 0 16px max(20px, env(safe-area-inset-bottom));
-}
-
+/* The summary is a story card now: the card shell supplies the parchment,
+ * border and padding, so the body is a plain flex column that fits the 9:16
+ * page and scrolls internally only if a long verse needs it. */
 .yir-summary {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 22px 24px 16px;
-  border-radius: 18px;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
   color: var(--yir-ink);
-  background-color: var(--yir-parchment);
-  background-image: var(--yir-parchment-scrim), var(--yir-parchment-texture-b);
-  background-position: center;
-  background-size: cover;
-}
-
-.yir-summary-head {
-  text-align: center;
-}
-
-.yir-summary-head .yir-summary-kicker {
-  color: var(--yir-parchment-accent);
-  font-size: var(--yir-eyebrow-size);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-
-.yir-summary-head .yir-summary-title {
-  margin: 4px 0 3px;
-  padding: 0;
-  color: var(--yir-ink);
-  font-family: var(--yir-display);
-  font-size: 30px;
-  font-weight: 600;
-  text-shadow: none;
-}
-
-.yir-summary-head .yir-summary-sub {
-  color: var(--yir-parchment-muted);
-  font-size: var(--yir-small);
 }
 
 .yir-summary-hero {
-  margin: 14px 0 6px;
-  text-align: center;
+  margin: 10px 0 8px;
+  text-align: left;
 }
 
 .yir-summary-hero .yir-summary-value {
   color: var(--yir-red-deep);
   font-family: var(--yir-display);
-  font-size: var(--yir-hero);
+  font-size: 46px;
   line-height: 1;
 }
 
@@ -1342,7 +1428,7 @@
 }
 
 .yir-summary-hero .yir-summary-label {
-  margin-top: 4px;
+  margin-top: 3px;
   color: var(--yir-parchment-muted);
   font-size: var(--yir-small);
 }
@@ -1350,14 +1436,14 @@
 .yir-summary-metrics {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 12px 0;
+  gap: 6px;
+  margin: 0 0 8px;
 }
 
 .yir-summary-metric {
-  padding: 10px;
-  border: 1px solid color-mix(in srgb, var(--yir-brown) 25%, transparent);
-  border-radius: 10px;
+  padding: 7px 8px;
+  border: 1px solid var(--yir-parchment-line);
+  border-radius: 0;
   text-align: center;
 }
 
@@ -1365,102 +1451,73 @@
   display: block;
   color: var(--yir-red-deep);
   font-family: var(--yir-body);
-  font-size: 34px;
+  font-size: 26px;
   font-weight: 600;
   line-height: 1;
 }
 
 .yir-summary-metric span {
   display: block;
-  margin-top: 5px;
+  margin-top: 4px;
   color: var(--yir-parchment-muted);
-  font-size: 9px;
+  font-size: 8px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .yir-summary-badges .yir-badge-row {
-  grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   justify-items: center;
-  margin: 12px 0;
+  gap: 8px;
+  margin: 4px 0 6px;
 }
 
 .yir-summary-badges .yir-badge {
   color: var(--yir-parchment-muted);
+  font-size: 8px;
 }
 
-.yir-summary--state {
-  min-height: 260px;
-}
-
-.yir-summary--state .yir-state {
-  color: var(--yir-parchment-muted);
-}
-
-.yir-summary--state .yir-state-title {
-  color: var(--yir-ink);
+.yir-summary-badges .yir-badge-disc {
+  width: 46px;
+  height: 46px;
+  border-width: 2px;
+  font-size: 14px;
 }
 
 .yir-summary-note {
-  margin-top: 4px;
+  margin: 2px 0 0;
   color: var(--yir-parchment-muted);
-  font-size: 11px;
+  font-size: 10px;
   letter-spacing: 0.04em;
   text-align: center;
 }
 
 .yir-summary-verse {
-  margin: 10px 0 0;
-  padding: 10px 0;
-  border-top: 1px solid color-mix(in srgb, var(--yir-brown) 25%, transparent);
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--yir-parchment-line-soft);
   color: var(--yir-parchment-ink);
-  font-size: 15px;
+  font-size: 13px;
   font-style: italic;
+  line-height: 1.4;
   text-align: center;
 }
 
 .yir-summary-verse span {
   display: block;
-  margin-top: 6px;
+  margin-top: 4px;
   color: var(--yir-parchment-accent);
-  font-size: 9px;
+  font-size: 8px;
   font-style: normal;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
-.yir-summary-footer {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--yir-brown) 30%, transparent);
-  color: var(--yir-parchment-accent);
-  font-family: var(--yir-book);
-  font-size: 14px;
-  font-style: italic;
-  text-align: center;
-}
-
+/* Tall desktop cards have spare height: spread the summary sections instead of
+ * stacking the whole page at the top. */
 @media (min-width: 768px) {
-  .yir-summary-shell {
-    padding-top: 12px;
-  }
-
   .yir-summary {
-    max-width: 760px;
-    padding: 32px 44px 24px;
-  }
-
-  .yir-summary-head .yir-summary-title {
-    font-size: 40px;
-  }
-
-  .yir-summary-hero .yir-summary-value {
-    font-size: 74px;
-  }
-
-  .yir-summary-metrics {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
+    justify-content: space-between;
   }
 }
 
@@ -1509,7 +1566,7 @@
   margin-top: 18px;
   padding: 10px 18px;
   border: 1px solid var(--yir-gold);
-  border-radius: 999px;
+  border-radius: 0;
   color: var(--yir-gold-bright);
   font-size: 12px;
   letter-spacing: 0.1em;
@@ -1593,7 +1650,7 @@
     min-height: 44px;
     padding: 0;
     border: 1px solid var(--yir-line);
-    border-radius: 999px;
+    border-radius: 0;
     background: transparent;
     color: var(--yir-gold);
     font-size: 18px;

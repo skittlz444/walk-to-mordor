@@ -1,11 +1,11 @@
 /**
- * “The Year, Bound” — the all-in-one summary page and its poster.
+ * “The Year, Bound” — the all-in-one summary, rendered as the last story card
+ * before Road Ahead and as its own 9:16 poster.
  *
- * The summary is a separate route in normal document flow, not a carousel
- * card (design D7/D13). It shows only key metrics: the year distance with
- * full-journey framing, six numbers, three badges when available, the
- * strongest month, and the selected verse. Optional sections disappear
- * entirely; there are no empty placeholders (design D8).
+ * The card shows only key metrics: the year distance with full-journey framing,
+ * six numbers, three badges when available, the strongest month, and the
+ * selected verse. Optional sections disappear entirely; there are no empty
+ * placeholders (design D8).
  */
 import type { ComponentChildren } from 'preact';
 import type { YearInReviewResponse } from '../../utils/yearInReview';
@@ -20,7 +20,7 @@ import {
   formatPercent,
   monthName,
   songPlainText,
-} from './cards';
+} from './shared';
 
 const DASH = '—';
 const SUMMARY_SIGN_OFF = "The road goes ever on. Here's to the next chapter.";
@@ -69,13 +69,13 @@ function summaryVerse(data: YearInReviewResponse): { body: string; source: strin
 }
 
 /**
- * Build the summary page and its poster from one response.
+ * Build the summary card body and its poster from one response.
  *
- * The visible page and the poster share this descriptor, so the image cannot
+ * The visible card and the poster share this descriptor, so the image cannot
  * drift from what the reader sees.
  */
 export function buildYearInReviewSummary(data: YearInReviewResponse): YearInReviewSummary {
-  const { year, user, journey, treasures, fellowships } = data;
+  const { year, journey, treasures, fellowships } = data;
   const badges = treasures.badges.items.slice(0, 3);
   const strongestMonth = strongestMonthLine(data);
   const verse = summaryVerse(data);
@@ -121,12 +121,10 @@ export function buildYearInReviewSummary(data: YearInReviewResponse): YearInRevi
       year,
     },
     render: () => (
-      <>
-        <div class="yir-summary-head">
-          <p class="yir-summary-kicker">The Red Book of Westmarch</p>
-          <h1 class="yir-summary-title">The Year, Bound</h1>
-          <p class="yir-summary-sub">{user.username} · Chapter {year}</p>
-        </div>
+      <div class="yir-summary">
+        {/* The card eyebrow already names the page; keep the heading for
+         * assistive tech without spending vertical space on a second title. */}
+        <h3 class="yir-visually-hidden yir-summary-title">The Year, Bound</h3>
 
         <div class="yir-summary-hero">
           <div class="yir-summary-value">
@@ -136,7 +134,7 @@ export function buildYearInReviewSummary(data: YearInReviewResponse): YearInRevi
           {framing && <div class="yir-summary-label">{framing}</div>}
         </div>
 
-        <h2 class="yir-visually-hidden">The year in numbers</h2>
+        <h4 class="yir-visually-hidden">The year in numbers</h4>
         <div class="yir-summary-metrics">
           {metrics.map((metric) => (
             <div class="yir-summary-metric" key={metric.label}>
@@ -148,7 +146,7 @@ export function buildYearInReviewSummary(data: YearInReviewResponse): YearInRevi
 
         {badges.length > 0 && (
           <section class="yir-summary-badges" aria-labelledby="yir-summary-badges-title">
-            <h2 id="yir-summary-badges-title" class="yir-visually-hidden">Badges</h2>
+            <h4 id="yir-summary-badges-title" class="yir-visually-hidden">Badges</h4>
             <div class="yir-badge-row">
               {badges.map((badge) => {
                 const art = badgeArt(badge.imageSlug);
@@ -173,9 +171,7 @@ export function buildYearInReviewSummary(data: YearInReviewResponse): YearInRevi
             {verse.source && <span>{verse.source}</span>}
           </blockquote>
         )}
-
-        <p class="yir-summary-footer">{SUMMARY_SIGN_OFF}</p>
-      </>
+      </div>
     ),
   };
 }

@@ -6,10 +6,7 @@
  * a poster is always laid out from the same source as the card. The title page
  * is built separately and is not counted in story progress.
  */
-import { useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import DOMPurify from 'dompurify';
-import { marked } from 'marked';
 import { assetUrl } from '../../utils/assetUrl';
 import type {
   FellowshipSummary,
@@ -21,6 +18,17 @@ import type {
   YearInReviewShareVisual,
 } from '../../utils/yearInReviewShare';
 import { RouteMap } from './RouteMap';
+import { buildYearInReviewSummary } from './Summary';
+import {
+  ArtImage,
+  badgeArt,
+  formatDate,
+  formatKm,
+  formatPercent,
+  monthName,
+  sanitizeSongBody,
+  songPlainText,
+} from './shared';
 
 export type YearInReviewCardId =
   | 'where-began'
@@ -34,13 +42,15 @@ export type YearInReviewCardId =
   | 'words'
   | 'song'
   | 'community'
+  | 'summary'
   | 'road-ahead';
 
 export interface YearInReviewCard {
   id: YearInReviewCardId;
   title: string;
   eyebrow: string;
-  theme: 'parchment' | 'dark';
+  /** Every story surface is parchment; the dark card branch is retired. */
+  theme: 'parchment';
   share: YearInReviewShareDescriptor;
   render: (onAdvance: () => void, options?: { reducedMotion?: boolean }) => ComponentChildren;
 }
@@ -58,12 +68,10 @@ export type YearInReviewPage = YearInReviewTitlePage | YearInReviewCard;
 
 type CardWithoutEyebrow = Omit<YearInReviewCard, 'eyebrow'>;
 
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+const ROMAN = [
+  'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII',
+  'IX', 'X', 'XI', 'XII', 'XIII', 'XIV',
 ];
-
-const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
 const RED_BOOK_COVER = 'year-in-review/book-cover.webp';
 const RED_BOOK_COVER_SHARE = 'year-in-review/book-cover-share.webp';
@@ -125,41 +133,6 @@ const YEAR_IN_ART_GROUPS: Record<string, string> = {
 
 // ── Formatting ─────────────────────────────────────────────────────────────
 
-/** Locale distance for card copy; at most one decimal, no trailing `.0`. */
-export function formatKm(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return rounded.toLocaleString('en-US', { maximumFractionDigits: 1 });
-}
-
-export function formatPercent(value: number): string {
-  return `${Number(value.toFixed(1))}%`;
-}
-
-export function monthName(month: number): string {
-  return MONTHS[month - 1] ?? '';
-}
-
-/** Format a `YYYY-MM-DD` date without local-time drift. */
-export function formatDate(value: string | null, includeYear = false): string {
-  if (!value) return '';
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  if (!match) return value;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  const base = `${day} ${monthName(month)}`;
-  return includeYear ? `${base} ${year}` : base;
-}
-
-/** Compact date for stat tiles where "29 December" would overflow the column. */
-function formatShortDate(value: string | null): string {
-  if (!value) return '';
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  if (!match) return value;
-  const month = Number(match[2]);
-  return `${Number(match[3])} ${monthName(month).slice(0, 3)}`;
-}
-
 function compactDistance(value: number): string {
   if (value >= 1_000_000) {
     return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
@@ -173,18 +146,6 @@ function publicImage(path: string): string {
 
 function milestoneArt(imageId: string | null): string | null {
   return imageId ? assetUrl(`/img/highres/${imageId}.webp`) : null;
-}
-
-export function badgeArt(imageSlug: string | null): string | null {
-  return imageSlug ? assetUrl(`/img/achievements/${imageSlug}.webp`) : null;
-}
-
-// ── Small shared renderers ────────────────────────────────────────────────
-
-export function ArtImage({ src, alt }: { src: string | null; alt: string }) {
-  const [failed, setFailed] = useState(false);
-  if (!src || failed) return null;
-  return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
 }
 
 function CardArt({
@@ -215,40 +176,10 @@ function CardArt({
   );
 }
 
-function sanitizeSongBody(body: string): string {
-  const sanitized = DOMPurify.sanitize(marked.parse(body) as string, {
-    FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form'],
-    FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover'],
-  });
-  // DOMPurify's sanitiser is unavailable in some non-browser test runtimes;
-  // strip forbidden nodes and handlers again before rendering.
-  const template = document.createElement('template');
-  template.innerHTML = sanitized;
-  template.content
-    .querySelectorAll('script, style, iframe, object, embed, form')
-    .forEach((element) => element.remove());
-  template.content.querySelectorAll('*').forEach((element) => {
-    Array.from(element.attributes).forEach((attr) => {
-      if (/^on/i.test(attr.name) || /^\s*javascript:/i.test(attr.value)) {
-        element.removeAttribute(attr.name);
-      }
-    });
-  });
-  return template.innerHTML;
-}
-
-export function songPlainText(body: string): string {
-  // Markdown line breaks become <br>; a space keeps wrapped verse lines from
-  // running together in the quote and share poster.
-  const template = document.createElement('template');
-  template.innerHTML = sanitizeSongBody(body).replace(/<br\s*\/?>/gi, ' ');
-  return (template.content.textContent ?? '').replace(/\s+/g, ' ').trim();
-}
-
 interface ShareInput {
   id: string;
   title: string;
-  theme: 'parchment' | 'dark';
+  theme: 'parchment';
   year: number;
   hero?: string;
   heroUnit?: string;
@@ -427,11 +358,11 @@ function buildWhereBegan(data: YearInReviewResponse): CardWithoutEyebrow {
   return {
     id: 'where-began',
     title: 'Where the Road Began',
-    theme: 'dark',
+    theme: 'parchment',
     share: shareDescriptor({
       id: 'where-began',
       title: 'Where the Road Began',
-      theme: 'dark',
+      theme: 'parchment',
       year,
       hero: `${formatKm(route.startKm)}`,
       heroUnit: 'km',
@@ -492,11 +423,11 @@ function buildRoad(data: YearInReviewResponse): CardWithoutEyebrow {
   return {
     id: 'road',
     title: 'The Road',
-    theme: 'dark',
+    theme: 'parchment',
     share: shareDescriptor({
       id: 'road',
       title: 'The Road',
-      theme: 'dark',
+      theme: 'parchment',
       year,
       hero: formatKm(journey.totalKm),
       heroUnit: 'km',
@@ -659,6 +590,8 @@ function buildShape(data: YearInReviewResponse): CardWithoutEyebrow {
 function buildRhythm(data: YearInReviewResponse): CardWithoutEyebrow {
   const { journey, year } = data;
   const hasData = journey.activeDays > 0;
+  const longestDay = journey.longestWalk ? formatKm(journey.longestWalk.km) : '—';
+  const activeMonths = journey.monthly.filter((month) => month.activeDays > 0).length;
   const streakLine = journey.bestStreakStart && journey.bestStreakEnd
     ? journey.bestStreakStart === journey.bestStreakEnd
       ? `Your longest streak was a single day on ${formatDate(journey.bestStreakStart)}.`
@@ -668,11 +601,11 @@ function buildRhythm(data: YearInReviewResponse): CardWithoutEyebrow {
   return {
     id: 'rhythm',
     title: 'Rhythm',
-    theme: 'dark',
+    theme: 'parchment',
     share: shareDescriptor({
       id: 'rhythm',
       title: 'Rhythm',
-      theme: 'dark',
+      theme: 'parchment',
       year,
       hero: String(journey.activeDays),
       heroUnit: 'days on the road',
@@ -683,10 +616,10 @@ function buildRhythm(data: YearInReviewResponse): CardWithoutEyebrow {
       visual: {
         kind: 'stats',
         items: [
-          { value: String(journey.activeDays), label: 'Days on the road' },
           { value: String(journey.bestStreak), label: 'Best streak' },
           { value: formatKm(journey.averageKmPerActiveDay), label: 'Average day · km' },
-          { value: formatDate(journey.firstWalkDate) || '—', label: 'First step' },
+          { value: longestDay, label: 'Longest day · km' },
+          { value: String(activeMonths), label: 'Active months' },
         ],
       },
     }),
@@ -712,12 +645,12 @@ function buildRhythm(data: YearInReviewResponse): CardWithoutEyebrow {
             <div class="yir-stat-label">Average day · km</div>
           </div>
           <div class="yir-stat">
-            <div class="yir-stat-value yir-stat-value--date">{formatShortDate(journey.firstWalkDate) || '—'}</div>
-            <div class="yir-stat-label">First step</div>
+            <div class="yir-stat-value yir-gold-text">{longestDay}</div>
+            <div class="yir-stat-label">Longest day · km</div>
           </div>
           <div class="yir-stat">
-            <div class="yir-stat-value yir-stat-value--date">{formatShortDate(journey.lastWalkDate) || '—'}</div>
-            <div class="yir-stat-label">Last step</div>
+            <div class="yir-stat-value yir-gold-text">{activeMonths}</div>
+            <div class="yir-stat-label">Active months</div>
           </div>
         </div>
         <div class="yir-rule" />
@@ -737,7 +670,7 @@ function buildBigDay(data: YearInReviewResponse): CardWithoutEyebrow {
   const lastMilestone = longest && longest.milestones.length > 0
     ? longest.milestones[longest.milestones.length - 1]
     : null;
-  const art = milestoneArt(lastMilestone?.imageId ?? null);
+  const art = lastMilestone ? milestoneArt(lastMilestone.imageId) : null;
 
   return {
     id: 'big-day',
@@ -753,15 +686,25 @@ function buildBigDay(data: YearInReviewResponse): CardWithoutEyebrow {
       supporting: longest
         ? [
             `${formatDate(longest.date, true)} was your longest day of the year.`,
-            lastMilestone ? `It carried you past ${lastMilestone.title}.` : 'No milestone fell on that day.',
+            ...(lastMilestone ? [`It carried you past ${lastMilestone.title}.`] : []),
           ]
         : ['No single day stands out yet.'],
-      visual: art ? { kind: 'image', src: art, label: lastMilestone?.title } : undefined,
+      visual: art && lastMilestone
+        ? { kind: 'image', src: art, label: lastMilestone.title }
+        : longest
+          ? {
+              kind: 'stats',
+              items: [
+                { value: formatKm(longest.km), label: 'Longest day · km' },
+                { value: formatDate(longest.date), label: 'Date' },
+              ],
+            }
+          : undefined,
     }),
     render: () => (
       <>
         {longest ? (
-          <>
+          <div class={`yir-big-day${art ? '' : ' yir-big-day--type'}`}>
             <div class="yir-date-line">{formatDate(longest.date, true)}</div>
             <div class="yir-hero yir-red-text yir-count">
               {formatKm(longest.km)}
@@ -771,7 +714,7 @@ function buildBigDay(data: YearInReviewResponse): CardWithoutEyebrow {
               Your longest day of the year.
               {lastMilestone ? ` It carried you past ${lastMilestone.title}.` : ''}
             </p>
-            {lastMilestone && (
+            {art && lastMilestone && (
               <CardArt
                 src={art}
                 label={lastMilestone.title}
@@ -780,23 +723,17 @@ function buildBigDay(data: YearInReviewResponse): CardWithoutEyebrow {
                 className="yir-art--feature"
               />
             )}
-            <div class="yir-rule" />
-            <p class="yir-body">Not every day is a chapter. Some are a whole page.</p>
-            <div class="yir-footer">
-              <span>One for the Red Book</span>
-              <span>{year}</span>
-            </div>
-          </>
+          </div>
         ) : (
-          <>
+          <div class="yir-card-fill">
             <h3 class="yir-title">The year has no big day yet.</h3>
             <p class="yir-body">No single day stands out yet. The next one could be yours.</p>
-            <div class="yir-footer">
-              <span>One for the Red Book</span>
-              <span>{year}</span>
-            </div>
-          </>
+          </div>
         )}
+        <div class="yir-footer">
+          <span>One for the Red Book</span>
+          <span>{year}</span>
+        </div>
       </>
     ),
   };
@@ -810,11 +747,11 @@ function buildYearInArt(data: YearInReviewResponse, images: YearInArtImage[]): C
   return {
     id: 'year-in-art',
     title: 'The Year in Art',
-    theme: 'dark',
+    theme: 'parchment',
     share: shareDescriptor({
       id: 'year-in-art',
       title: 'The Year in Art',
-      theme: 'dark',
+      theme: 'parchment',
       year,
       supporting: majorFirstSupporting,
       visual: {
@@ -872,11 +809,11 @@ function buildTreasures(data: YearInReviewResponse): CardWithoutEyebrow {
   return {
     id: 'treasures',
     title: 'Treasures',
-    theme: 'dark',
+    theme: 'parchment',
     share: shareDescriptor({
       id: 'treasures',
       title: 'Treasures',
-      theme: 'dark',
+      theme: 'parchment',
       year,
       hero: hasTreasures ? String(treasures.badges.total) : undefined,
       heroUnit: hasTreasures ? 'badges' : undefined,
@@ -1126,11 +1063,11 @@ function buildCommunity(data: YearInReviewResponse): CardWithoutEyebrow {
   return {
     id: 'community',
     title: 'Community',
-    theme: 'dark',
+    theme: 'parchment',
     share: shareDescriptor({
       id: 'community',
       title: 'Community',
-      theme: 'dark',
+      theme: 'parchment',
       year,
       hero: distance,
       heroUnit: 'kilometres',
@@ -1197,20 +1134,20 @@ function buildRoadAhead(data: YearInReviewResponse): CardWithoutEyebrow {
   const supporting = goalLess
     ? ['This storyline has no next milestone yet. The page is yours to fill.']
     : nextGoal
-      ? [`${nextGoal.title} waits ${formatKm(nextGoal.kmToGo)} km ahead.`]
+      ? [`${nextGoal.title} waits ${formatKm(nextGoal.kmToGo)} km until the next rest.`]
       : ['You have walked the whole road. The page is yours to fill.'];
 
   return {
     id: 'road-ahead',
     title: 'The Road Ahead',
-    theme: 'dark',
+    theme: 'parchment',
     share: shareDescriptor({
       id: 'road-ahead',
       title: 'The Road Ahead',
-      theme: 'dark',
+      theme: 'parchment',
       year,
       hero: nextGoal ? formatKm(nextGoal.kmToGo) : '—',
-      heroUnit: nextGoal ? 'km to go' : undefined,
+      heroUnit: nextGoal ? 'km until the next rest' : undefined,
       supporting,
       visual: { kind: 'image', src: walker },
     }),
@@ -1228,7 +1165,7 @@ function buildRoadAhead(data: YearInReviewResponse): CardWithoutEyebrow {
         {nextGoal && (
           <div class="yir-km-to-go">
             <span class="yir-km-value">{formatKm(nextGoal.kmToGo)}</span>
-            <span class="yir-km-label">km to go</span>
+            <span class="yir-km-label">km until the next rest</span>
           </div>
         )}
         <p class="yir-body">
@@ -1247,6 +1184,22 @@ function buildRoadAhead(data: YearInReviewResponse): CardWithoutEyebrow {
         </div>
       </>
     ),
+  };
+}
+
+/**
+ * “The Year, Bound” in the flow. The summary is the last story card before
+ * Road Ahead, so the reader never leaves the carousel for it. Its poster and
+ * body come from the same builder the deep link opens.
+ */
+function buildSummary(data: YearInReviewResponse): CardWithoutEyebrow {
+  const summary = buildYearInReviewSummary(data);
+  return {
+    id: 'summary',
+    title: summary.title,
+    theme: 'parchment',
+    share: summary.share,
+    render: () => summary.render(),
   };
 }
 
@@ -1330,6 +1283,7 @@ export function buildYearInReviewCards(data: YearInReviewResponse): YearInReview
     builders.push(buildCommunity(data));
   }
 
+  builders.push(buildSummary(data));
   builders.push(buildRoadAhead(data));
 
   return builders.map((card, index) => ({

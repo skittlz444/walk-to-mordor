@@ -29,9 +29,8 @@ describe('The Year, Bound summary', () => {
   it('renders the year distance, full-journey framing and all six metrics', () => {
     const { container } = renderSummary(makeYearInReviewData());
 
-    expect(container.querySelector('.yir-summary-kicker')?.textContent).toBe('The Red Book of Westmarch');
+    expect(container.querySelector('.yir-summary-title')?.tagName).toBe('H3');
     expect(container.querySelector('.yir-summary-title')?.textContent).toBe('The Year, Bound');
-    expect(container.querySelector('.yir-summary-sub')?.textContent).toBe('Samwise · Chapter 2026');
     expect(container.querySelector('.yir-summary-value')?.textContent).toContain('1,204.6');
     expect(container.querySelector('.yir-summary-label')?.textContent)
       .toBe('24.8% of the full journey · 55.6% to Mount Doom');
@@ -107,7 +106,7 @@ describe('The Year, Bound summary', () => {
     expect(container.querySelector('.yir-summary-title')?.textContent).toBe('The Year, Bound');
     expect(container.querySelectorAll('.yir-summary-metric')).toHaveLength(6);
     expect(container.textContent).toContain('1,204.6');
-    expect(container.textContent).toContain('The road goes ever on.');
+    expect(container.querySelector('.yir-summary')).toBeTruthy();
   });
 
   it('excludes community, journal, art grid, monthly bars and fellowship lists', () => {

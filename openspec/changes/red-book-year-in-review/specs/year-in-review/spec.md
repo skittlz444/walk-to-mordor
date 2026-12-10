@@ -109,21 +109,22 @@ The system SHALL calculate year-scoped totals for distance, active days, longest
 
 ### Requirement: Story card sequence
 
-The system SHALL present these cards in order: Where the Road Began, The Road, The Shape, Rhythm, The Big Day, The Year in Art, Treasures, Fellowship, Words, A Song for the Road, Community, and Road Ahead. The seven always-on cards are Where the Road Began, Road, Shape, Rhythm, Big Day, Treasures, and Road Ahead. The Year in Art, Fellowship, Words, Song, and Community are conditional. The progress indicator SHALL reflect the rendered cards.
+The system SHALL present these cards in order: Where the Road Began, The Road, The Shape, Rhythm, The Big Day, The Year in Art, Treasures, Fellowship, Words, A Song for the Road, Community, The Year, Bound, and Road Ahead. The eight always-on cards are Where the Road Began, Road, Shape, Rhythm, Big Day, Treasures, The Year, Bound, and Road Ahead. The Year in Art, Fellowship, Words, Song, and Community are conditional. The progress indicator SHALL reflect the rendered cards.
 
 #### Scenario: All optional cards have content
 - **WHEN** the user has milestone art, a fellowship, a journal entry, an eligible verse, and community data
-- **THEN** all twelve story cards render in order
+- **THEN** all thirteen story cards render in order
+- **AND** The Year, Bound renders immediately before Road Ahead
 
 #### Scenario: No optional cards have content
 - **WHEN** the user has no milestone art, fellowship, journal entry, eligible verse, or community data
-- **THEN** the seven always-on cards render in order
-- **AND** the progress indicator reflects seven story cards
+- **THEN** the eight always-on cards render in order
+- **AND** the progress indicator reflects eight story cards
 
 #### Scenario: Community is dormant
 - **WHEN** community data is unavailable but the other optional cards have content
 - **THEN** the Community card is omitted
-- **AND** the remaining eleven story cards renumber and the progress indicator reflects eleven
+- **AND** the remaining twelve story cards renumber and the progress indicator reflects twelve
 
 #### Scenario: One optional card has content
 - **WHEN** exactly one optional card has content
@@ -260,7 +261,7 @@ The system SHALL report the community's aggregate year distance and distinct wal
 
 ### Requirement: Per-page sharing
 
-Every page, including the title card and The Year, Bound summary, SHALL expose a share action that produces a themed 9:16 portrait image containing that page's visible content, the year, and the Walk to Mordor brand. The system SHALL use the device's native share capability when available and SHALL fall back to downloading the image. A failed image render SHALL show a retryable error and SHALL NOT block navigation.
+Every page, including the title card and The Year, Bound, SHALL expose a share action that produces a themed 9:16 portrait image containing that page's visible content, the year, and the Walk to Mordor brand. The system SHALL use the device's native share capability when available and SHALL fall back to downloading the image. A failed image render SHALL show a retryable error and SHALL NOT block navigation.
 
 #### Scenario: Share the title page
 - **WHEN** the user shares the title page
@@ -274,6 +275,12 @@ Every page, including the title card and The Year, Bound summary, SHALL expose a
 - **WHEN** the user shares the Words card
 - **THEN** the generated image contains the excerpt shown on the card
 
+#### Scenario: Rhythm and Big Day posters mirror their cards
+- **WHEN** the user shares the Rhythm card
+- **THEN** the poster shows the same Longest day and Active months figures as the card
+- **WHEN** the user shares The Big Day card
+- **THEN** the poster gives the milestone painting the visual area, or falls back to the date and distance when no painting exists
+
 #### Scenario: Native share is unavailable
 - **WHEN** native share is unavailable
 - **THEN** the image is downloaded instead
@@ -281,15 +288,21 @@ Every page, including the title card and The Year, Bound summary, SHALL expose a
 
 ### Requirement: All-in-one summary
 
-The system SHALL provide a Summary view titled "The Year, Bound" showing only key metrics: year distance, full-journey framing, six numbers (days, streak, longest, badges, milestones, fellowships), three badges when available, strongest month, and the verse when available. It SHALL NOT include the art grid or every card. It SHALL be reachable and shareable as one poster, with no journal excerpts or other users' names.
+The system SHALL render "The Year, Bound" as the last story card before Road Ahead, in the same 9:16 shell, navigation, and progress as every other card. It SHALL show only key metrics: year distance, full-journey framing, six numbers, three badges when available, strongest month, and the verse when available. It SHALL omit the art grid, monthly bars, community, journal excerpts, and other users' names. It SHALL be individually shareable as one 9:16 poster.
 
-#### Scenario: Open the Summary
-- **WHEN** the user opens the Summary from the story
-- **THEN** a single view presents the year's key metrics
+#### Scenario: Summary is part of the story flow
+- **WHEN** the user advances through the story
+- **THEN** The Year, Bound appears immediately before Road Ahead
+- **AND** its position is counted in the progress indicator and announced by the carousel
+
+#### Scenario: Open the summary deep link
+- **WHEN** the user opens `/year-in-review/summary`
+- **THEN** the story renders with The Year, Bound card active
+- **AND** the progress and navigation match the same card in the normal story
 
 #### Scenario: Share the Summary
-- **WHEN** the user shares the Summary
-- **THEN** a single poster image is produced
+- **WHEN** the user shares The Year, Bound card
+- **THEN** a single 9:16 poster image is produced
 - **AND** it contains no journal excerpt or other user's name
 
 #### Scenario: Empty highlights

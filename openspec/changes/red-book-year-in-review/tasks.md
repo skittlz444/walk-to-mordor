@@ -78,6 +78,17 @@
 - [x] 9.4 Run `npm test`, `npm run test:client`, `npm run test:ui`, `npm run lint`, and `npm run check`. Fix failures and record the passing evidence in the change.
 - [x] 9.5 Walk every scenario in `specs/year-in-review/spec.md` against the implementation and record the verification evidence (test names, Playwright output, or manual check).
 
+## Owner review round 2 — foundation and flow
+
+- [x] Convert every story card and The Year, Bound to the real parchment A/B textures; retire the dark-card branch; add parchment ink overrides for stat tiles, badges, trials, percentile, map, community, contribution bar, footer, share control, and the seasonal banner.
+- [x] Square every rectangular year-in-review surface (`--yir-card-radius: 0`); keep only badge discs, progress dots, community rings/dots, the share icon button, and the wax seal circular.
+- [x] Replace Rhythm's First step / Last step tiles with Longest day and Active months, in the card and the share stats visual.
+- [x] Re-format The Big Day as a content-dominant art card with a typographic fallback; mirror both in the share poster.
+- [x] Change Road Ahead copy to “km until the next rest” in the card, hero unit, and share supporting line.
+- [x] Move The Year, Bound into the story immediately before Road Ahead (13 cards all-optional, 8 always-on); remove the separate summary document flow and top-bar Summary link; `/year-in-review/summary` deep-links to the active summary card.
+- [x] Update specs, design decisions D1/D7/D8/D9/D10/D13, tests, and Playwright flow counts; add regressions for no dark cards, square radius, Summary before Road Ahead, and the next-rest copy.
+- [ ] Share parity for Shape/Treasures/Community/Fellowship/Words/Song remains for the next leg.
+
 ## Workflow follow-up
 
 - Archive the change after the project's review requirements are satisfied.
