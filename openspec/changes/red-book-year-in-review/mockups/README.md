@@ -52,7 +52,7 @@ These are specified but not captured as their own frames; review them during imp
 - The Shape card shows all twelve months and makes the strongest month obvious at a glance.
 - Rhythm uses "days on the road" and "average per active day", never "walks logged".
 - Rhythm's lower half is the longest day: one date, one distance, and at most one milestone with its art strip.
-- Treasures fits three badges, three stat blocks, and the compact trials line without the art grid.
+- Treasures fits three badges (the round-1 design; the shipped card shows up to six in two rows of three), three stat blocks, and the compact trials line without the art grid.
 - Fellowship disappears cleanly when absent; the progress indicator changes to the rendered count.
 - A Song for the Road disappears cleanly when no eligible verse exists.
 - Community disappears cleanly when no aggregate data exists (dormant in 2026).
@@ -60,7 +60,7 @@ These are specified but not captured as their own frames; review them during imp
 - The Song card shows one stable verse from a goal passed this year; its share includes that verse.
 - Community reads as aggregate, never as a leaderboard; the percentile can be removed without breaking the layout, and the card is omitted when dormant.
 - Road Ahead always has a closing action; the goal-less and ended-route variants still read as a closing.
-- The Year, Bound is key metrics only — six large numbers, three badges when available, strongest month, and the verse, with no art grid; it fits 1080×1920 with the footer visible.
+- The Year, Bound is key metrics only — six large numbers, three badges (the round-1 design; the shipped card shows up to six), strongest month, and the verse, with no art grid; it fits 1080×1920 with the footer visible.
 - Every page, including the title card and The Year, Bound, has a visible share control with a 44px hit area.
 - The title share is a book-cover poster with the year and user name; no stats required.
 - No partial-year label appears anywhere.

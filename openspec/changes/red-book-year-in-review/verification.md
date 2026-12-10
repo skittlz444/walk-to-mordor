@@ -3,28 +3,30 @@
 Captured 2026-12-09 against the implemented tree (stage 9), then re-verified
 2026-12-10 after the owner's second UX review (round 5).
 
-## Round 10b — fifth review: six badges and the default-view return
+## Round 11 — fifth review: six badges and the default view
 
-Captured 2026-12-10 on `feat/red-book-year-in-review` (head `91ac3e6`).
+The six-badge screenshots were captured from the working tree on 2026-12-10
+(around 17:12) and committed in `0385b56` at 17:17, after `91ac3e6`; they are
+not captures of `91ac3e6` itself.
 
 | Item | Change | Evidence |
 |---|---|---|
-| Treasures stopped at three badges and left spare height | `cards.tsx` slices `treasures.badges.items` to six; the existing three-column `.yir-badge-row` wraps to two rows. At 390×844 the discs stay 64 px; at 1440×900 they stay 96 px and still fit without the card scrolling. No spacing change was needed. | ISL `shows badges, milestone count and the compact trials line` (now six), ISL `caps the badge grid at six…`; PW round-10 `fits two rows of three…` asserts 6 discs, 3 columns, 2 rows, `scrollHeight <= clientHeight` and the footer inside the card |
-| The Year, Bound stopped at three badges | `Summary.tsx` slices to six; `.yir-summary-badges .yir-badge-row` is already a three-column grid, so six render as two 46 px rows. The 13 px verse and strongest-month line stay inside the card and the 390×693.333 poster frame. | SUM `renders six badges in one three-column row group…`, SUM `caps the summary at six badges…`; PW round-10 asserts both viewports and both 1080×1920 posters |
-| Road Ahead, Exit and Escape ignored the saved default view | `cards.tsx` and `YearInReviewIsland.tsx` read `defaultViewMap` from `appStore`: `/map` when set, otherwise `/journey`, and the CTA label follows (“Return to the map” / “Return to the journey”). The signal read stays in render, so a preference change updates the Exit href without a reload. | ISL `returns to the user default view, journey or map`, ISL `points the top-bar Exit at the user default view and reacts to the preference`, ISL `exits to the map when the user default view is the map`; PW `returns Exit, Escape and the Road Ahead CTA to the saved default view` passes both values |
+| Treasures stopped at three badges and left spare height | `cards.tsx` slices `treasures.badges.items` to six; the existing three-column `.yir-badge-row` wraps to two rows. At 390×844 the discs stay 64 px; at 1440×900 they stay 96 px and still fit without the card scrolling. No spacing change was needed. | ISL `shows badges, milestone count and the compact trials line` (now six), ISL `caps the badge grid at six…`; PW round-11 `fits two rows of three…` asserts 6 discs, 3 columns, 2 rows, `scrollHeight <= clientHeight` and the footer inside the card |
+| The Year, Bound stopped at three badges | `Summary.tsx` slices to six; `.yir-summary-badges .yir-badge-row` is already a three-column grid, so six render as two 46 px rows. The 13 px verse and strongest-month line stay inside the card and the 390×693.333 poster frame. | SUM `renders six badges in one three-column row group…`, SUM `caps the summary at six badges…`; PW round-11 asserts both viewports and both 1080×1920 posters |
+| Road Ahead, Exit and Escape ignored the saved default view | `cards.tsx` and `YearInReviewIsland.tsx` read `defaultViewMap` from `appStore`: `/map` when set, otherwise `/journey`, and the CTA label follows (“Return to the map” / “Return to the journey”). The signal read stays in render, so a preference change updates the Exit href without a reload. | ISL `returns to the user default view, journey or map`, ISL `points the top-bar Exit at the user default view and reacts to the preference` (now flips the preference mid-render and re-checks both the Exit href and the Road Ahead CTA href/label), ISL `exits to the map when the user default view is the map`; PW `returns Exit, Escape and the Road Ahead CTA to the saved default view` passes both values |
 | Stale “three badges” copy | Spec Treasures/Summary requirements and scenarios, the Story card sequence default-view scenario, design D7/D8/D12/D13, the proposal, and tasks 6.1/7.3 now say up to six badges as two rows of three. | `npx openspec validate red-book-year-in-review --strict` → valid |
 
-Screenshots (chromium, six-badge fixture): `test-results/year-in-review/round10-treasures-390.png`
-(390×844), `round10-treasures-1440.png` (1440×900), `round10-summary-390.png`,
-`round10-summary-1440.png`, plus `round10-treasures-poster.png` and
-`round10-summary-poster.png` (1080×1920). Both grids read as two clean rows of
+Screenshots (chromium, six-badge fixture): `test-results/year-in-review/round11-treasures-390.png`
+(390×844), `round11-treasures-1440.png` (1440×900), `round11-summary-390.png`,
+`round11-summary-1440.png`, plus `round11-treasures-poster.png` and
+`round11-summary-poster.png` (1080×1920). Both grids read as two clean rows of
 three; the Summary keeps its verse and strongest-month line in the poster frame.
 
 ### Commands
 
 | Command | Result |
 |---|---|
-| `npm run test:client` | 74 files, 1126 tests passed |
+| `npm run test:client` | 74 files, 1128 tests passed |
 | `npm test` | 80 suites, 1942 tests passed |
 | `npx playwright test tests/ui/year-in-review.spec.js tests/ui/year-in-review-flow.spec.js` | 50 passed, 18 skipped, 0 failed (all four projects) |
 | `npm run lint` | 0 errors, 12 pre-existing warnings |
@@ -361,8 +363,8 @@ Abbreviations:
 | Major priority — fill to cap | ISL `orders candidates…` and `balances selection…` |
 | Major priority — thresholds unavailable | API `classifies major milestones… with a special-only fallback` |
 | Treasures — has treasures | ISL `shows badges, milestone count and the compact trials line`; PW screenshot `impl-treasures-*` |
-| Treasures — six badges fill two rows | ISL `shows badges, milestone count…`, `caps the badge grid at six…`; PW round-10 `fits two rows of three…` (390/1440) |
-| Treasures — fewer than six badges | ISL `shows badges…` (six fixture) and `shows the quiet-year message…`; PW 7-card fixture |
+| Treasures — six badges fill two rows | ISL `shows badges, milestone count…`, `caps the badge grid at six…`; PW round-11 `fits two rows of three…` (390/1440) |
+| Treasures — fewer than six badges | ISL `renders four badges in the three-column row without placeholder slots` (four discs, no filler cells, stats/trials/footer intact); SUM `renders four badges in the three-column row group without placeholder slots`; PW 7-card fixture |
 | Treasures — quiet year | ISL `shows the quiet-year message when nothing was earned`; ISL `omits the trials line when no trial exists` |
 | Resilience — badges fail | API `degrades every optional section independently without failing the response` |
 | Resilience — all optional fail | Same API test (all optional failures) |
@@ -382,7 +384,8 @@ Abbreviations:
 | Summary — share | PWS summary poster + no-excerpt assertions; PW summary download; SUM `builds a summary poster descriptor…` |
 | Summary — empty highlights | SUM `omits badges, month, verse and fellowship placeholders when absent`; SUM `renders from required journey data without any optional section` |
 | Summary — zero metrics | SUM `renders a dash instead of a large zero for every zero metric` |
-| Summary — six badges fill two rows | SUM `renders six badges in one three-column row group…`, `caps the summary at six badges…`; PW round-10 posters and frames |
+| Summary — six badges fill two rows | SUM `renders six badges in one three-column row group…`, `caps the summary at six badges…`; PW round-11 posters and frames |
+| Summary — fewer than six badges | SUM `renders four badges in the three-column row group without placeholder slots` (four discs, no filler cells, metrics/month/verse intact) |
 | Entry — return to the default view | ISL `returns to the user default view, journey or map`, `points the top-bar Exit…`, `exits to the map…`; PW `returns Exit, Escape and the Road Ahead CTA to the saved default view` |
 | Empty/error — no walks | ISL `shows an intentional empty state with no share actions` |
 | Empty/error — required fails | ISL `shows a retryable error without fabricated statistics`; ISL `retries a failed request…`; API `returns 500 when required journey data fails` |

@@ -818,9 +818,9 @@ async function badgeGridFit(page, selector) {
   }, selector);
 }
 
-test.describe('year-in-review owner review round 10 six badges', () => {
+test.describe('year-in-review owner review round 11 six badges', () => {
   test('fits two rows of three on Treasures and the Summary at 390 and 1440', async ({ page, authToken }) => {
-    test.skip(test.info().project.name !== 'chromium', 'round-10 captures are taken once on desktop Chromium');
+    test.skip(test.info().project.name !== 'chromium', 'round-11 captures are taken once on desktop Chromium');
     test.setTimeout(240000);
     fs.mkdirSync(POSTER_DIR, { recursive: true });
 
@@ -849,7 +849,7 @@ test.describe('year-in-review owner review round 10 six badges', () => {
           .toBeLessThanOrEqual(treasures.cardBottom + 1);
       }
 
-      const treasuresFile = path.join(POSTER_DIR, `round10-treasures-${viewport.label}.png`);
+      const treasuresFile = path.join(POSTER_DIR, `round11-treasures-${viewport.label}.png`);
       await page.screenshot({ path: treasuresFile });
       const treasuresMeta = await sharp(treasuresFile).metadata();
       expect(treasuresMeta.width).toBe(viewport.width);
@@ -861,7 +861,7 @@ test.describe('year-in-review owner review round 10 six badges', () => {
           page.waitForEvent('download', { timeout: 30000 }),
           page.getByRole('button', { name: 'Share Treasures' }).click(),
         ]);
-        const treasuresPoster = path.join(POSTER_DIR, 'round10-treasures-poster.png');
+        const treasuresPoster = path.join(POSTER_DIR, 'round11-treasures-poster.png');
         await treasuresDownload.saveAs(treasuresPoster);
         const treasuresPosterMeta = await sharp(treasuresPoster).metadata();
         expect(treasuresPosterMeta.width).toBe(1080);
@@ -885,7 +885,7 @@ test.describe('year-in-review owner review round 10 six badges', () => {
           .toBeLessThanOrEqual(summary.cardBottom + 1);
       }
 
-      const summaryFile = path.join(POSTER_DIR, `round10-summary-${viewport.label}.png`);
+      const summaryFile = path.join(POSTER_DIR, `round11-summary-${viewport.label}.png`);
       await page.screenshot({ path: summaryFile });
       const summaryMeta = await sharp(summaryFile).metadata();
       expect(summaryMeta.width).toBe(viewport.width);
@@ -896,7 +896,7 @@ test.describe('year-in-review owner review round 10 six badges', () => {
           page.waitForEvent('download', { timeout: 30000 }),
           page.getByRole('button', { name: 'Share The Year, Bound' }).click(),
         ]);
-        const summaryPoster = path.join(POSTER_DIR, 'round10-summary-poster.png');
+        const summaryPoster = path.join(POSTER_DIR, 'round11-summary-poster.png');
         await summaryDownload.saveAs(summaryPoster);
         const summaryPosterMeta = await sharp(summaryPoster).metadata();
         expect(summaryPosterMeta.width).toBe(1080);

@@ -806,6 +806,39 @@ describe('Treasures, Fellowship, Words, Song and Community', () => {
     expect(container.querySelector('.yir-badge-row')?.textContent).not.toContain('Badge 6');
   });
 
+  it('renders four badges in the three-column row without placeholder slots', () => {
+    const base = makeYearInReviewData();
+    const { container } = renderCard(makeYearInReviewData({
+      treasures: {
+        milestones: base.treasures.milestones,
+        badges: { total: 4, items: base.treasures.badges.items.slice(0, 4) },
+      },
+    }), 'treasures');
+
+    // One row keeps the three-column grid, so four discs leave two cells empty
+    // rather than filling them; the Playwright spec measures the columns/rows.
+    const rows = container.querySelectorAll('.yir-badge-row');
+    expect(rows).toHaveLength(1);
+    const slots = Array.from(rows[0].children);
+    expect(slots).toHaveLength(4);
+    expect(rows[0].querySelectorAll('.yir-badge-disc')).toHaveLength(4);
+    expect(Array.from(rows[0].querySelectorAll('.yir-badge > span')).map((label) => label.textContent))
+      .toEqual([
+        'Through Khazad-dûm',
+        'Faithful Walker',
+        'Nazgûl Outrun',
+        'Weathertop Survivor',
+      ]);
+    // Every slot is a real badge with a disc and a label — no empty fillers.
+    expect(slots.every((slot) => slot.classList.contains('yir-badge'))).toBe(true);
+    expect(slots.every((slot) => slot.querySelector('.yir-badge-disc')
+      && slot.querySelector('span')?.textContent?.trim())).toBe(true);
+    // Content after the partial row still renders; nothing is dropped.
+    expect(container.querySelectorAll('.yir-stat')).toHaveLength(3);
+    expect(container.querySelector('.yir-trials-line')).toBeTruthy();
+    expect(container.querySelector('.yir-footer')?.textContent).toContain('Treasures of 2026');
+  });
+
   it('uses singular forms and a separator in the compact trials line', () => {
     const { container } = renderCard(makeYearInReviewData({
       trials: { encountersCompleted: 1, campaignsJoined: 1, campaignsCompleted: 1 },
@@ -979,12 +1012,19 @@ describe('navigation and accessibility', () => {
     const exitHref = () => container
       .querySelector('.yir-topline .yir-control--icon')
       ?.getAttribute('href');
+    const cta = () => container.querySelector('.yir-state-cta');
 
     expect(exitHref()).toBe('/journey');
+    expect(cta()?.getAttribute('href')).toBe('/journey');
+    expect(cta()?.textContent).toBe('Return to the journey');
     defaultViewMap.value = true;
     await waitFor(() => expect(exitHref()).toBe('/map'));
+    await waitFor(() => expect(cta()?.getAttribute('href')).toBe('/map'));
+    expect(cta()?.textContent).toBe('Return to the map');
     defaultViewMap.value = false;
     await waitFor(() => expect(exitHref()).toBe('/journey'));
+    await waitFor(() => expect(cta()?.getAttribute('href')).toBe('/journey'));
+    expect(cta()?.textContent).toBe('Return to the journey');
   });
 
   it('labels slides and hides inactive ones', async () => {

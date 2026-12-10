@@ -91,6 +91,38 @@ describe('The Year, Bound summary', () => {
     expect(container.textContent).not.toContain('Badge 6');
   });
 
+  it('renders four badges in the three-column row group without placeholder slots', () => {
+    const base = makeYearInReviewData();
+    const { container } = renderSummary(makeYearInReviewData({
+      treasures: {
+        milestones: base.treasures.milestones,
+        badges: { total: 4, items: base.treasures.badges.items.slice(0, 4) },
+      },
+    }));
+
+    // The row keeps the three-column grid, so four discs occupy two cells in the
+    // second row and no filler badge is rendered into the spare cells.
+    const rows = container.querySelectorAll('.yir-summary-badges .yir-badge-row');
+    expect(rows).toHaveLength(1);
+    const slots = Array.from(rows[0].children);
+    expect(slots).toHaveLength(4);
+    expect(rows[0].querySelectorAll('.yir-badge-disc')).toHaveLength(4);
+    expect(Array.from(rows[0].querySelectorAll('.yir-badge > span')).map((label) => label.textContent))
+      .toEqual([
+        'Through Khazad-dûm',
+        'Faithful Walker',
+        'Nazgûl Outrun',
+        'Weathertop Survivor',
+      ]);
+    expect(slots.every((slot) => slot.classList.contains('yir-badge'))).toBe(true);
+    expect(slots.every((slot) => slot.querySelector('.yir-badge-disc')
+      && slot.querySelector('span')?.textContent?.trim())).toBe(true);
+    // The surrounding summary content still renders after the partial row.
+    expect(container.querySelectorAll('.yir-summary-metric')).toHaveLength(6);
+    expect(container.querySelector('.yir-summary-note')?.textContent).toBeTruthy();
+    expect(container.querySelector('.yir-summary-verse')?.textContent).toBeTruthy();
+  });
+
   it('uses the return framing once the reader is past Mount Doom', () => {
     const base = makeYearInReviewData();
 

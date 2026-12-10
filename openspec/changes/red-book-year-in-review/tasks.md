@@ -120,12 +120,13 @@
 - [x] Update `specs/year-in-review/spec.md` (entry points and seasonal navigation), design D2/D12, `docs/frontend-guide.md`, and `docs/architecture.md` for the seasonal navigation path.
 - [x] Run `npm run build:client && npm run generate:assets && npm run generate:sw`, the client/server suites, the year-in-review Playwright specs, `npm run lint`, `npm run check`, and `openspec validate --strict`; capture the in-season drawer screenshot.
 
-## Owner review round 10 — six badges and the default-view return
+## Owner review round 11 — fifth review (six badges and the default view)
 
 - [x] Show up to six badges on Treasures (`cards.tsx`) and The Year, Bound (`Summary.tsx`) instead of three; the existing three-column `.yir-badge-row` grid wraps six into two rows. Verify six discs, a three-column/two-row grid, and no card overflow at 390×844 and 1440×900.
 - [x] Add six-badge fixtures to the unit and Playwright fixtures, cap tests at six for both cards, and assert both 1080×1920 posters stay non-blank and unclipped.
 - [x] Send Road Ahead's return action, the top-bar Exit control, and Escape to the saved `defaultViewMap` preference (`/map` when set, otherwise `/journey`), with the CTA label following the destination. Verify both preference values in unit tests and in Playwright.
-- [x] Update the Treasures and Summary specification text and scenarios, design D7/D8/D12/D13, and the round-10 verification evidence.
+- [x] Update the Treasures and Summary specification text and scenarios, design D7/D8/D12/D13, and the round-11 verification evidence.
+- [x] Cover the partial badge row (four of six) on both cards, re-check the Road Ahead CTA when `defaultViewMap` flips mid-render, and label the round and screenshot provenance honestly in the verification record.
 
 ## Workflow follow-up
 
