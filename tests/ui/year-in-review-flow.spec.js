@@ -35,8 +35,13 @@ const YEAR = NOW.getUTCMonth() === 0 ? NOW.getUTCFullYear() - 1 : NOW.getUTCFull
 const STORY_URL = `/year-in-review?year=${YEAR}`;
 const SUMMARY_URL = `/year-in-review/summary?year=${YEAR}`;
 
-function isMobileProject() {
-  return test.info().project.name.toLowerCase().includes('mobile');
+/**
+ * Touch capability comes from the project's `use` options, not its name:
+ * `Mobile Firefox` runs `devices['Desktop Firefox']`, which has no touch, so
+ * `.tap()` and `TouchEvent` are unavailable there. Gate on the real capability.
+ */
+function hasTouchInput() {
+  return test.info().project.use?.hasTouch === true;
 }
 
 function seriousOrCritical(results) {
@@ -123,13 +128,13 @@ test.describe('year-in-review full flow', () => {
 
     // ── Pointer / tap advances the card ──
     const activeCard = page.locator('.yir-slide--active .yir-card');
-    if (isMobileProject()) {
+    if (hasTouchInput()) {
       await activeCard.tap({ position: { x: 24, y: 220 } });
     } else {
       await activeCard.click({ position: { x: 24, y: 220 } });
     }
     await expect(activeSlide(page)).toHaveAttribute('aria-label', '1 of 12: Where the Road Began');
-    if (isMobileProject()) {
+    if (hasTouchInput()) {
       await activeCard.tap({ position: { x: 24, y: 220 } });
     } else {
       await activeCard.click({ position: { x: 24, y: 220 } });
@@ -198,7 +203,10 @@ test.describe('year-in-review full flow', () => {
   });
 
   test('mobile swipe advances and retreats without hijacking vertical scroll', async ({ page, authToken }) => {
-    test.skip(!isMobileProject(), 'touch gestures are only meaningful on the mobile project');
+    test.skip(
+      !hasTouchInput(),
+      `project "${test.info().project.name}" has no touch support (hasTouch), so touch gestures cannot be exercised`,
+    );
 
     await openStory(page, authToken);
 
