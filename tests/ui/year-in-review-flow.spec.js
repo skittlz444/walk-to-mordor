@@ -487,7 +487,36 @@ test.describe('year-in-review visual parity screenshots', () => {
         if (shot.name === 'summary') {
           await expect(page.locator('.yir-slide--active .yir-summary-title')).toHaveText('The Year, Bound');
           await expect(page.locator('.yir-slide--active .yir-summary-metric')).toHaveCount(6);
+          await expect(page.locator('.yir-slide--active .yir-summary-badges .yir-badge')).toHaveCount(6);
+          const badgeGrid = await page.evaluate(() => {
+            const row = document.querySelector('.yir-slide--active .yir-summary-badges .yir-badge-row');
+            if (!row) throw new Error('summary badge row not found');
+            const tops = new Set(
+              Array.from(row.querySelectorAll('.yir-badge'))
+                .map((badge) => Math.round(badge.getBoundingClientRect().top)),
+            );
+            return { columns: getComputedStyle(row).gridTemplateColumns.split(' ').length, rows: tops.size };
+          });
+          expect(badgeGrid.columns).toBe(3);
+          expect(badgeGrid.rows).toBe(2);
           expect(layout.scrollHeight, `${viewport.label}px summary card needs scrolling`)
+            .toBeLessThanOrEqual(layout.clientHeight + 1);
+        }
+
+        if (shot.name === 'treasures') {
+          await expect(page.locator('.yir-slide--active .yir-badge')).toHaveCount(6);
+          const badgeGrid = await page.evaluate(() => {
+            const row = document.querySelector('.yir-slide--active .yir-badge-row');
+            if (!row) throw new Error('treasures badge row not found');
+            const tops = new Set(
+              Array.from(row.querySelectorAll('.yir-badge'))
+                .map((badge) => Math.round(badge.getBoundingClientRect().top)),
+            );
+            return { columns: getComputedStyle(row).gridTemplateColumns.split(' ').length, rows: tops.size };
+          });
+          expect(badgeGrid.columns).toBe(3);
+          expect(badgeGrid.rows).toBe(2);
+          expect(layout.scrollHeight, `${viewport.label}px treasures card overflows`)
             .toBeLessThanOrEqual(layout.clientHeight + 1);
         }
       }
@@ -761,5 +790,147 @@ test.describe('year-in-review round 9 seasonal drawer', () => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.screenshot({ path: path.join(POSTER_DIR, 'round9-drawer-season-390.png') });
     }
+  });
+});
+
+/** Geometry of the active badge grid and the card content box. */
+async function badgeGridFit(page, selector) {
+  return page.evaluate((rowSelector) => {
+    const card = document.querySelector('.yir-slide--active .yir-card');
+    const row = document.querySelector(`.yir-slide--active ${rowSelector}`);
+    if (!card || !row) throw new Error(`badge row not found: ${rowSelector}`);
+    const badges = Array.from(row.querySelectorAll('.yir-badge'));
+    const tops = new Set(badges.map((badge) => Math.round(badge.getBoundingClientRect().top)));
+    const footer = card.querySelector('.yir-footer');
+    const verse = card.querySelector('.yir-summary-verse');
+    const cardRect = card.getBoundingClientRect();
+    return {
+      count: badges.length,
+      discs: row.querySelectorAll('.yir-badge-disc').length,
+      columns: getComputedStyle(row).gridTemplateColumns.split(' ').length,
+      rows: tops.size,
+      cardScrollHeight: card.scrollHeight,
+      cardClientHeight: card.clientHeight,
+      cardBottom: cardRect.bottom,
+      footerBottom: footer?.getBoundingClientRect().bottom ?? null,
+      verseBottom: verse?.getBoundingClientRect().bottom ?? null,
+    };
+  }, selector);
+}
+
+test.describe('year-in-review owner review round 10 six badges', () => {
+  test('fits two rows of three on Treasures and the Summary at 390 and 1440', async ({ page, authToken }) => {
+    test.skip(test.info().project.name !== 'chromium', 'round-10 captures are taken once on desktop Chromium');
+    test.setTimeout(240000);
+    fs.mkdirSync(POSTER_DIR, { recursive: true });
+
+    const viewports = [
+      { label: '390', width: 390, height: 844 },
+      { label: '1440', width: 1440, height: 900 },
+    ];
+
+    for (const viewport of viewports) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await openStory(page, authToken);
+      await page.evaluate(() => document.fonts.ready);
+
+      // ── Treasures: six badge discs in two rows of three ──
+      await goToStoryPage(page, 'Treasures');
+      await page.waitForTimeout(350);
+      const treasures = await badgeGridFit(page, '.yir-badge-row');
+      expect(treasures.count).toBe(6);
+      expect(treasures.discs).toBe(6);
+      expect(treasures.columns).toBe(3);
+      expect(treasures.rows).toBe(2);
+      expect(treasures.cardScrollHeight, `${viewport.label}px Treasures card overflows`)
+        .toBeLessThanOrEqual(treasures.cardClientHeight + 1);
+      if (treasures.footerBottom !== null) {
+        expect(treasures.footerBottom, `${viewport.label}px Treasures footer is clipped`)
+          .toBeLessThanOrEqual(treasures.cardBottom + 1);
+      }
+
+      const treasuresFile = path.join(POSTER_DIR, `round10-treasures-${viewport.label}.png`);
+      await page.screenshot({ path: treasuresFile });
+      const treasuresMeta = await sharp(treasuresFile).metadata();
+      expect(treasuresMeta.width).toBe(viewport.width);
+      expect(treasuresMeta.height).toBe(viewport.height);
+
+      // One 1080×1920 poster per six-badge card, saved beside the frames.
+      if (viewport.label === '390') {
+        const [treasuresDownload] = await Promise.all([
+          page.waitForEvent('download', { timeout: 30000 }),
+          page.getByRole('button', { name: 'Share Treasures' }).click(),
+        ]);
+        const treasuresPoster = path.join(POSTER_DIR, 'round10-treasures-poster.png');
+        await treasuresDownload.saveAs(treasuresPoster);
+        const treasuresPosterMeta = await sharp(treasuresPoster).metadata();
+        expect(treasuresPosterMeta.width).toBe(1080);
+        expect(treasuresPosterMeta.height).toBe(1920);
+      }
+
+      // ── Summary: the same six discs, without clipping the verse ──
+      await goToStoryPage(page, 'The Year, Bound');
+      await page.waitForTimeout(350);
+      const summary = await badgeGridFit(page, '.yir-summary-badges .yir-badge-row');
+      expect(summary.count).toBe(6);
+      expect(summary.discs).toBe(6);
+      expect(summary.columns).toBe(3);
+      expect(summary.rows).toBe(2);
+      expect(summary.cardScrollHeight, `${viewport.label}px Summary card overflows`)
+        .toBeLessThanOrEqual(summary.cardClientHeight + 1);
+      expect(summary.verseBottom, `${viewport.label}px Summary verse is clipped`)
+        .toBeLessThanOrEqual(summary.cardBottom + 1);
+      if (summary.footerBottom !== null) {
+        expect(summary.footerBottom, `${viewport.label}px Summary footer is clipped`)
+          .toBeLessThanOrEqual(summary.cardBottom + 1);
+      }
+
+      const summaryFile = path.join(POSTER_DIR, `round10-summary-${viewport.label}.png`);
+      await page.screenshot({ path: summaryFile });
+      const summaryMeta = await sharp(summaryFile).metadata();
+      expect(summaryMeta.width).toBe(viewport.width);
+      expect(summaryMeta.height).toBe(viewport.height);
+
+      if (viewport.label === '390') {
+        const [summaryDownload] = await Promise.all([
+          page.waitForEvent('download', { timeout: 30000 }),
+          page.getByRole('button', { name: 'Share The Year, Bound' }).click(),
+        ]);
+        const summaryPoster = path.join(POSTER_DIR, 'round10-summary-poster.png');
+        await summaryDownload.saveAs(summaryPoster);
+        const summaryPosterMeta = await sharp(summaryPoster).metadata();
+        expect(summaryPosterMeta.width).toBe(1080);
+        expect(summaryPosterMeta.height).toBe(1920);
+      }
+    }
+  });
+
+  test('returns Exit, Escape and the Road Ahead CTA to the saved default view', async ({ page, authToken }) => {
+    test.setTimeout(120000);
+
+    // Default preference: the journey list.
+    await openStory(page, authToken);
+    await goToStoryPage(page, 'The Road Ahead');
+    await expect(page.locator('.yir-slide--active .yir-state-cta')).toHaveAttribute('href', '/journey');
+    await expect(page.locator('.yir-slide--active .yir-state-cta')).toHaveText('Return to the journey');
+    await expect(page.locator('.yir-stage .yir-topline .yir-control--icon')).toHaveAttribute('href', '/journey');
+    await page.locator('.yir-stage').focus();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/journey$/);
+
+    // Saved preference: the map. Override the session payload and reload.
+    await page.route('**/api/session*', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      await route.fulfill({ response, json: { ...body, defaultViewMap: true } });
+    });
+    await openStory(page, authToken);
+    await goToStoryPage(page, 'The Road Ahead');
+    await expect(page.locator('.yir-slide--active .yir-state-cta')).toHaveAttribute('href', '/map');
+    await expect(page.locator('.yir-slide--active .yir-state-cta')).toHaveText('Return to the map');
+    await expect(page.locator('.yir-stage .yir-topline .yir-control--icon')).toHaveAttribute('href', '/map');
+    await page.locator('.yir-stage').focus();
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/map$/);
   });
 });

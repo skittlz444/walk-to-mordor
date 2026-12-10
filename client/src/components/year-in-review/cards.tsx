@@ -7,6 +7,7 @@
  * is built separately and is not counted in story progress.
  */
 import type { ComponentChildren } from 'preact';
+import { defaultViewMap } from '../../stores/appStore';
 import { assetUrl } from '../../utils/assetUrl';
 import type {
   FellowshipSummary,
@@ -689,7 +690,7 @@ function buildTreasures(data: YearInReviewResponse): CardWithoutEyebrow {
           <div class="yir-treasure-body">
             {treasures.badges.items.length > 0 && (
               <div class="yir-badge-row">
-                {treasures.badges.items.slice(0, 3).map((badge) => {
+                {treasures.badges.items.slice(0, 6).map((badge) => {
                   const art = badgeArt(badge.imageSlug);
                   return (
                     <div class="yir-badge" key={badge.slug}>
@@ -955,8 +956,14 @@ function buildRoadAhead(data: YearInReviewResponse): CardWithoutEyebrow {
               : 'Your next milestone waits just beyond the riverbank.'}
         </p>
         <div class="yir-rule" />
-        <p class="yir-body">Return to the journey and keep walking.</p>
-        <a class="yir-state-cta" href="/journey">Return to the journey</a>
+        <p class="yir-body">
+          {defaultViewMap.value
+            ? 'Return to the map and keep walking.'
+            : 'Return to the journey and keep walking.'}
+        </p>
+        <a class="yir-state-cta" href={defaultViewMap.value ? '/map' : '/journey'}>
+          {defaultViewMap.value ? 'Return to the map' : 'Return to the journey'}
+        </a>
         <div class="yir-footer">
           <span>Keep walking</span>
           <span>{year}</span>

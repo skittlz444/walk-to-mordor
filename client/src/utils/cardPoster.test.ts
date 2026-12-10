@@ -90,6 +90,19 @@ describe('prepareCardClone', () => {
     expect(frame.querySelector('.yir-poster-url')?.textContent).toBe(POSTER_URL);
   });
 
+  it('removes the return-to-map CTA when the default view is the map', () => {
+    const card = makeCard();
+    const cta = card.querySelector('.yir-state-cta') as HTMLAnchorElement;
+    cta.setAttribute('href', '/map');
+    cta.textContent = 'Return to the map';
+
+    const frame = prepareCardClone(card);
+
+    expect(frame.querySelector('.yir-state-cta')).toBeNull();
+    expect(frame.textContent).not.toContain('Return to the map');
+    expect(frame.querySelector('.yir-poster-url')?.textContent).toBe(POSTER_URL);
+  });
+
   it('frames the clone at 390 × 693.333 with hidden overflow', () => {
     const frame = prepareCardClone(makeCard());
     const clone = frame.querySelector('.yir-card') as HTMLElement;

@@ -109,7 +109,18 @@ The system SHALL calculate year-scoped totals for distance, active days, longest
 
 ### Requirement: Story card sequence
 
-The system SHALL present these cards in order: Where the Road Began, The Road, The Shape, Rhythm, The Year in Art, Treasures, Fellowship, Words, A Song for the Road, Community, The Year, Bound, and Road Ahead. The seven always-on cards are Where the Road Began, Road, Shape, Rhythm, Treasures, The Year, Bound, and Road Ahead. The Year in Art, Fellowship, Words, Song, and Community are conditional. The progress indicator SHALL reflect the rendered cards.
+The system SHALL present the title card and the ordered story cards defined by this capability, and the progress indicator SHALL reflect the rendered cards. The Road Ahead return action, the experience's Exit control, and the Escape key SHALL return the reader to the user's saved default view: the map when the `defaultViewMap` preference is set, otherwise the journey list.
+
+#### Scenario: Card order
+- **WHEN** the story renders
+- **THEN** the cards appear in order: Where the Road Began, The Road, The Shape, Rhythm, The Year in Art, Treasures, Fellowship, Words, A Song for the Road, Community, The Year, Bound, and Road Ahead
+- **AND** the seven always-on cards are Where the Road Began, Road, Shape, Rhythm, Treasures, The Year, Bound, and Road Ahead
+- **AND** The Year in Art, Fellowship, Words, Song, and Community are conditional
+
+#### Scenario: Returning to the default view
+- **WHEN** the reader activates Road Ahead's return action, the top-bar Exit control, or presses Escape
+- **THEN** the destination is `/map` when the `defaultViewMap` preference is set, otherwise `/journey`
+- **AND** the Road Ahead label follows the destination
 
 #### Scenario: All optional cards have content
 - **WHEN** the user has milestone art, a fellowship, a journal entry, an eligible verse, and community data
@@ -254,11 +265,21 @@ The system SHALL classify a milestone as major when it is marked special or, whe
 
 ### Requirement: Treasures card content
 
-The Treasures card SHALL summarize badges earned and milestones reached during the year, and SHALL include a compact trials line only when the user completed personal encounters or joined community campaigns in the year. Badge and milestone artwork SHALL use the existing asset pipelines. When the user earned no badges, no milestones, and completed no trials, the card SHALL still render with a quiet-year message.
+The Treasures card SHALL summarize badges earned and milestones reached during the year, including a compact trials line only when the user completed personal encounters or joined community campaigns. Badge and milestone artwork SHALL use the existing asset pipelines. Up to six badge emblems SHALL show in a three-column grid that wraps to two rows. With no badges, milestones, or trials, the card SHALL render a quiet-year message.
 
 #### Scenario: User has treasures
 - **WHEN** the user earned badges, reached milestones, and completed a personal encounter
 - **THEN** the card shows the badge and milestone summaries and a trials line
+
+#### Scenario: Six badges fill two rows
+- **WHEN** the user earned six or more badges in the year
+- **THEN** the card shows six badge emblems as two rows of three
+- **AND** the stats, trials line and footer remain visible without scrolling the card
+
+#### Scenario: Fewer than six badges
+- **WHEN** the user earned between one and five badges
+- **THEN** the card shows the badges that exist in the same three-column grid
+- **AND** it does not render empty badge slots
 
 #### Scenario: Quiet year
 - **WHEN** the user has no badges, milestones, or trials for the year
@@ -347,7 +368,7 @@ Every page, including the title card and The Year, Bound, SHALL expose a share a
 - **AND** the user sees a confirmation or a retryable error
 
 #### Scenario: Poster omits navigation actions
-- **WHEN** the user shares a card that carries a navigation control, such as Road Ahead's return to the journey
+- **WHEN** the user shares a card that carries a navigation control, such as Road Ahead's return to the default view
 - **THEN** the poster omits that navigation control
 - **AND** the share control is still replaced by the destination URL
 
@@ -364,6 +385,7 @@ Every share poster SHALL be produced by rasterising the visible card DOM. There 
 - **WHEN** the card is cloned into the 390×693.333 poster frame
 - **THEN** its content height does not exceed the frame height
 - **AND** the poster is 1080×1920 with no clipped footer
+- **AND** a six-badge grid wraps to two rows of three without clipping the stats, verse or footer
 
 #### Scenario: Assets are embedded
 - **WHEN** the card references self-hosted fonts, parchment textures, images, or inline route-map SVG tiles
@@ -377,12 +399,21 @@ Every share poster SHALL be produced by rasterising the visible card DOM. There 
 
 ### Requirement: All-in-one summary
 
-The system SHALL render "The Year, Bound" as the last story card before Road Ahead, in the same 9:16 shell, navigation, and progress as every other card. It SHALL show only key metrics: year distance, full-journey framing, six numbers, three badges when available, strongest month, and the verse when available. It SHALL omit the art grid, monthly bars, community, journal excerpts, and other users' names. It SHALL be individually shareable as one 9:16 poster.
+The system SHALL render "The Year, Bound" as the last story card before Road Ahead, in the same 9:16 shell, navigation, and progress as every other card. It SHALL show only key metrics: year distance, full-journey framing, six numbers, up to six badges as two rows of three when available, strongest month, and the verse when available. It SHALL omit the art grid, monthly bars, community, journal excerpts, and other users' names. It SHALL be individually shareable as one 9:16 poster.
 
 #### Scenario: Summary is part of the story flow
 - **WHEN** the user advances through the story
 - **THEN** The Year, Bound appears immediately before Road Ahead
 - **AND** its position is counted in the progress indicator and announced by the carousel
+
+#### Scenario: Six badges fill two rows
+- **WHEN** the user earned six or more badges in the year
+- **THEN** the Summary shows six badge emblems as two rows of three
+- **AND** the strongest month and verse stay inside the card and the 390×693.333 poster frame without clipping
+
+#### Scenario: Fewer than six badges
+- **WHEN** the user earned between one and five badges
+- **THEN** the Summary shows the badges that exist in the same three-column grid
 
 #### Scenario: Open the summary deep link
 - **WHEN** the user opens `/year-in-review/summary`

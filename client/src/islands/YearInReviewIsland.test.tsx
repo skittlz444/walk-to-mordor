@@ -11,6 +11,7 @@ import {
 import { ART_MILESTONES, makeYearInReviewData } from '../components/year-in-review/__tests__/fixtures';
 import { shareYearInReviewPoster } from '../utils/yearInReviewShare';
 import { captureCardPoster } from '../utils/cardPoster';
+import { defaultViewMap } from '../stores/appStore';
 import type { YearInReviewResponse } from '../utils/yearInReview';
 
 vi.mock('../utils/yearInReviewShare', () => ({
@@ -99,6 +100,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.clearAllMocks();
   localStorage.clear();
+  defaultViewMap.value = false;
   window.history.pushState({}, '', '/year-in-review');
 });
 
@@ -243,6 +245,38 @@ describe('summary deep link', () => {
       fireEvent.keyDown(stage, { key: 'Escape' });
       expect(assign).toHaveBeenCalledWith('/journey');
     } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+  });
+
+  it('exits to the map when the user default view is the map', async () => {
+    const assign = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: {
+        ...originalLocation,
+        pathname: '/year-in-review/summary',
+        search: '?year=2026',
+        assign,
+      },
+    });
+    window.history.pushState({}, '', '/year-in-review/summary?year=2026');
+    defaultViewMap.value = true;
+
+    try {
+      stubFetch(jsonResponse(makeYearInReviewData()));
+      const { container } = render(<YearInReviewIsland />);
+      await waitFor(() => expect(container.querySelector('.yir-slide--active .yir-summary-title')).toBeTruthy());
+
+      const stage = container.querySelector('[role="region"]') as HTMLElement;
+      fireEvent.keyDown(stage, { key: 'Escape' });
+      expect(assign).toHaveBeenCalledWith('/map');
+    } finally {
+      defaultViewMap.value = false;
       Object.defineProperty(window, 'location', {
         configurable: true,
         value: originalLocation,
@@ -743,10 +777,33 @@ describe('Treasures, Fellowship, Words, Song and Community', () => {
     const { container, getByText } = renderCard(makeYearInReviewData(), 'treasures');
 
     expect(getByText('A year of small victories.')).toBeTruthy();
-    expect(container.querySelectorAll('.yir-badge')).toHaveLength(3);
+    expect(container.querySelectorAll('.yir-badge')).toHaveLength(6);
+    expect(container.querySelectorAll('.yir-badge-row')).toHaveLength(1);
     expect(container.textContent).toContain('12');
     expect(container.textContent).toContain('14');
     expect(container.querySelector('.yir-trials-line')?.textContent).toContain('encounters completed');
+  });
+
+  it('caps the badge grid at six so the extra row of three stays inside the card', () => {
+    const base = makeYearInReviewData();
+    const { container } = renderCard(makeYearInReviewData({
+      treasures: {
+        milestones: base.treasures.milestones,
+        badges: {
+          total: 20,
+          items: Array.from({ length: 7 }, (_, index) => ({
+            slug: `badge-${index}`,
+            name: `Badge ${index}`,
+            imageSlug: null,
+            rankLabel: null,
+            count: 1,
+          })),
+        },
+      },
+    }), 'treasures');
+
+    expect(container.querySelectorAll('.yir-badge')).toHaveLength(6);
+    expect(container.querySelector('.yir-badge-row')?.textContent).not.toContain('Badge 6');
   });
 
   it('uses singular forms and a separator in the compact trials line', () => {
@@ -885,6 +942,22 @@ describe('The Road Ahead', () => {
     expect(container.querySelector('.yir-sunrise')).toBeTruthy();
   });
 
+  it('returns to the user default view, journey or map', () => {
+    const journey = renderCard(makeYearInReviewData(), 'road-ahead');
+    const journeyCta = journey.container.querySelector('.yir-state-cta');
+    expect(journeyCta?.getAttribute('href')).toBe('/journey');
+    expect(journeyCta?.textContent).toBe('Return to the journey');
+    expect(journey.container.textContent).toContain('Return to the journey and keep walking.');
+    cleanup();
+
+    defaultViewMap.value = true;
+    const map = renderCard(makeYearInReviewData(), 'road-ahead');
+    const mapCta = map.container.querySelector('.yir-state-cta');
+    expect(mapCta?.getAttribute('href')).toBe('/map');
+    expect(mapCta?.textContent).toBe('Return to the map');
+    expect(map.container.textContent).toContain('Return to the map and keep walking.');
+  });
+
   it('renders the goal-less and end-of-route variants', () => {
     const base = makeYearInReviewData();
     const goalLess = renderCard(makeYearInReviewData({
@@ -901,6 +974,19 @@ describe('The Road Ahead', () => {
 });
 
 describe('navigation and accessibility', () => {
+  it('points the top-bar Exit at the user default view and reacts to the preference', async () => {
+    const { container } = await renderLoaded(makeYearInReviewData());
+    const exitHref = () => container
+      .querySelector('.yir-topline .yir-control--icon')
+      ?.getAttribute('href');
+
+    expect(exitHref()).toBe('/journey');
+    defaultViewMap.value = true;
+    await waitFor(() => expect(exitHref()).toBe('/map'));
+    defaultViewMap.value = false;
+    await waitFor(() => expect(exitHref()).toBe('/journey'));
+  });
+
   it('labels slides and hides inactive ones', async () => {
     const { container } = await renderLoaded(makeYearInReviewData());
     const slides = container.querySelectorAll('.yir-slide');

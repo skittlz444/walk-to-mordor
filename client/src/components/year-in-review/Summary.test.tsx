@@ -45,16 +45,50 @@ describe('The Year, Bound summary', () => {
     ]);
   });
 
-  it('renders up to three badges, the strongest month and the selected verse', () => {
+  it('renders six badges in one three-column row group, the strongest month and the selected verse', () => {
     const { container } = renderSummary(makeYearInReviewData());
 
-    expect(container.querySelectorAll('.yir-summary-badges .yir-badge')).toHaveLength(3);
+    const row = container.querySelector('.yir-summary-badges .yir-badge-row');
+    expect(row).toBeTruthy();
+    expect(row?.querySelectorAll('.yir-badge-disc')).toHaveLength(6);
+    expect(Array.from(row?.querySelectorAll('.yir-badge > span') ?? []).map((label) => label.textContent))
+      .toEqual([
+        'Through Khazad-dûm',
+        'Faithful Walker',
+        'Nazgûl Outrun',
+        'Weathertop Survivor',
+        'Steady Month',
+        'Good Company',
+      ]);
     expect(container.querySelector('.yir-summary-note')?.textContent)
       .toBe('Strongest month · May · 214.3 km');
     expect(container.querySelector('.yir-summary-verse')?.textContent)
       .toContain('Sing hey! for the bath at close of day, that washes the weary mud away!');
     expect(container.querySelector('.yir-summary-verse span')?.textContent)
       .toBe("Bilbo's bath song · Rivendell");
+  });
+
+  it('caps the summary at six badges when the year earned more', () => {
+    const base = makeYearInReviewData();
+    const { container } = renderSummary(makeYearInReviewData({
+      treasures: {
+        milestones: base.treasures.milestones,
+        badges: {
+          total: 20,
+          items: Array.from({ length: 7 }, (_, index) => ({
+            slug: `badge-${index}`,
+            name: `Badge ${index}`,
+            imageSlug: null,
+            rankLabel: null,
+            count: 1,
+          })),
+        },
+      },
+    }));
+
+    expect(container.querySelectorAll('.yir-summary-badges .yir-badge')).toHaveLength(6);
+    expect(container.textContent).toContain('Badge 5');
+    expect(container.textContent).not.toContain('Badge 6');
   });
 
   it('uses the return framing once the reader is past Mount Doom', () => {

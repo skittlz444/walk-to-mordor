@@ -24,6 +24,7 @@ import {
 } from '../utils/yearInReview';
 import { shareYearInReviewPoster } from '../utils/yearInReviewShare';
 import { captureCardPoster } from '../utils/cardPoster';
+import { defaultViewMap } from '../stores/appStore';
 
 type YearInReviewStartPage = 'title' | 'summary';
 
@@ -96,9 +97,9 @@ function parchmentTexture(page: YearInReviewPage, pages: YearInReviewPage[]): st
   return index % 2 === 0 ? ' yir-card--parchment-a' : ' yir-card--parchment-b';
 }
 
-function navigateToJourney(): void {
+function navigateToDefaultView(): void {
   if (typeof window !== 'undefined') {
-    window.location.assign('/journey');
+    window.location.assign(defaultViewMap.value ? '/map' : '/journey');
   }
 }
 
@@ -250,7 +251,7 @@ function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
         break;
       case 'Escape':
         event.preventDefault();
-        navigateToJourney();
+        navigateToDefaultView();
         break;
       default:
         break;
@@ -343,7 +344,7 @@ function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
                   : progressLabel}
           </span>
           <div class="yir-topline-actions">
-            <a class="yir-control yir-control--icon" href="/journey">
+            <a class="yir-control yir-control--icon" href={defaultViewMap.value ? '/map' : '/journey'}>
               Exit
             </a>
           </div>

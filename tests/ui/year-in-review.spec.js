@@ -180,7 +180,7 @@ async function capturePoster(page, { label, fileName, copy }) {
 }
 
 test.describe('year-in-review share posters', () => {
-  test('saves six 1080×1920 posters that rasterise the card DOM', async ({ page, authToken }) => {
+  test('saves seven 1080×1920 posters that rasterise the card DOM', async ({ page, authToken }) => {
     test.setTimeout(240000);
     fs.mkdirSync(POSTER_DIR, { recursive: true });
     const slug = projectSlug();
@@ -221,6 +221,25 @@ test.describe('year-in-review share posters', () => {
       copy: ['Places you passed.', '6 paintings from the road this year.', 'The Year in Art', '6 of 14'],
     });
 
+    // 07 — Treasures: six badges fill two rows of three in the poster frame.
+    await goToStoryPage(page, 'Treasures');
+    await capturePoster(page, {
+      label: 'Share Treasures',
+      fileName: `${slug}-07-treasures.png`,
+      copy: [
+        'A year of small victories.',
+        'Through Khazad-dûm',
+        'Faithful Walker',
+        'Nazgûl Outrun',
+        'Weathertop Survivor',
+        'Steady Month',
+        'Good Company',
+        'Badges',
+        'Milestones',
+        'Trials',
+      ],
+    });
+
     // 05 — Words
     await goToStoryPage(page, 'Words');
     await capturePoster(page, {
@@ -250,6 +269,8 @@ test.describe('year-in-review share posters', () => {
         '142',
         '23',
         '32.4',
+        'Through Khazad-dûm',
+        'Good Company',
         'Strongest month · May · 214.3 km',
         'Sing hey! for the bath at close of day',
       ],
@@ -262,6 +283,7 @@ test.describe('year-in-review share posters', () => {
       `${slug}-04-year-in-art.png`,
       `${slug}-05-words.png`,
       `${slug}-06-summary.png`,
+      `${slug}-07-treasures.png`,
     ]) {
       expect(fs.existsSync(posterPath(fileName)), `${fileName} was not saved`).toBe(true);
     }

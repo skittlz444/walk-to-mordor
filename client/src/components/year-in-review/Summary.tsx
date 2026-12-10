@@ -3,9 +3,9 @@
  * before Road Ahead and as its own 9:16 poster.
  *
  * The card shows only key metrics: the year distance with full-journey framing,
- * six numbers, three badges when available, the strongest month, and the
- * selected verse. Optional sections disappear entirely; there are no empty
- * placeholders (design D8).
+ * six numbers, up to six badges in a two-row three-column grid, the strongest
+ * month, and the selected verse. Optional sections disappear entirely; there
+ * are no empty placeholders (design D8).
  */
 import type { ComponentChildren } from 'preact';
 import type { YearInReviewResponse } from '../../utils/yearInReview';
@@ -87,7 +87,7 @@ function summaryVerse(data: YearInReviewResponse): { body: string; source: strin
  */
 export function buildYearInReviewSummary(data: YearInReviewResponse): YearInReviewSummary {
   const { journey, treasures, fellowships } = data;
-  const badges = treasures.badges.items.slice(0, 3);
+  const badges = treasures.badges.items.slice(0, 6);
   const strongestMonth = strongestMonthLine(data);
   const verse = summaryVerse(data);
   const framing = summaryJourneyFraming(data);

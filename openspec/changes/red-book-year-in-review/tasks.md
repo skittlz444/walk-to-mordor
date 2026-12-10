@@ -51,7 +51,7 @@
 
 ## 6. Summary view
 
-- [x] 6.1 Build the `Summary` mode of the island and the `/year-in-review/summary` layout, titled “The Year, Bound”, with key metrics only: year distance, six large numbers (days, best streak, longest day, badges, milestones, fellowships), three badges when available, the strongest month, and the selected verse when available; no art grid. Verify component tests for all sections, zero-value dash rendering, no community section, and the mobile/desktop layouts.
+- [x] 6.1 Build the `Summary` mode of the island and the `/year-in-review/summary` layout, titled “The Year, Bound”, with key metrics only: year distance, six large numbers (days, best streak, longest day, badges, milestones, fellowships), up to six badges as two rows of three when available, the strongest month, and the selected verse when available; no art grid. Verify component tests for all sections, zero-value dash rendering, no community section, and the mobile/desktop layouts.
 - [x] 6.2 Add the Summary link from the story and the Back to story control. Verify route navigation, browser back, and direct deep-link behavior.
 - [x] 6.3 Verify optional sections (Fellowship, Words, Song, Community) are omitted without empty placeholders and the summary renders with only the required journey data.
 
@@ -59,7 +59,7 @@
 
 - [x] 7.1 Add `client/src/utils/yearInReviewShare.ts` with the shared canvas palette, title and per-card share descriptor rendering, image loading with timeout, and 1080×1920 (9:16) output. Verify unit tests mock canvas and cover each card visual type and missing-art fallbacks.
 - [x] 7.2 Wire the per-page share controls using the standard three-node share icon with an `aria-label`, plus `navigator.share({ files })` when supported and download fallback otherwise. Verify component tests cover native share, download, user cancellation, and canvas failure status.
-- [x] 7.3 Add the all-in-one summary poster renderer for “The Year, Bound”. Verify it includes year distance, six large metrics, three badges when available, the strongest month, and the selected verse, but no art grid, journal excerpt, other user's name, monthly bars, fellowship/words list, or community section. Verify the rendered poster fits 1080×1920 with the footer visible (`scrollHeight <= clientHeight`) and add the same assertion to the Playwright share test.
+- [x] 7.3 Add the all-in-one summary poster renderer for “The Year, Bound”. Verify it includes year distance, six large metrics, up to six badges as two rows of three when available, the strongest month, and the selected verse, but no art grid, journal excerpt, other user's name, monthly bars, fellowship/words list, or community section. Verify the rendered poster fits 1080×1920 with the footer visible (`scrollHeight <= clientHeight`) and add the same assertion to the Playwright share test.
 - [x] 7.4 Add a Playwright share test that triggers the download event and captures screenshots of the Title, Road, The Year in Art, Words, and Summary posters. Verify the images render the expected copy and year.
 
 ## 8. Entry points and retirement
@@ -119,6 +119,13 @@
 - [x] Add fake-time drawer tests for Dec/Jan href, Feb/Jun/Nov absence, Stats in both seasons, and dismissal independence; add `resolveSeasonYear`/`isYearInReviewSeason` unit tests. Verify `npm run test:client` passes.
 - [x] Update `specs/year-in-review/spec.md` (entry points and seasonal navigation), design D2/D12, `docs/frontend-guide.md`, and `docs/architecture.md` for the seasonal navigation path.
 - [x] Run `npm run build:client && npm run generate:assets && npm run generate:sw`, the client/server suites, the year-in-review Playwright specs, `npm run lint`, `npm run check`, and `openspec validate --strict`; capture the in-season drawer screenshot.
+
+## Owner review round 10 — six badges and the default-view return
+
+- [x] Show up to six badges on Treasures (`cards.tsx`) and The Year, Bound (`Summary.tsx`) instead of three; the existing three-column `.yir-badge-row` grid wraps six into two rows. Verify six discs, a three-column/two-row grid, and no card overflow at 390×844 and 1440×900.
+- [x] Add six-badge fixtures to the unit and Playwright fixtures, cap tests at six for both cards, and assert both 1080×1920 posters stay non-blank and unclipped.
+- [x] Send Road Ahead's return action, the top-bar Exit control, and Escape to the saved `defaultViewMap` preference (`/map` when set, otherwise `/journey`), with the CTA label following the destination. Verify both preference values in unit tests and in Playwright.
+- [x] Update the Treasures and Summary specification text and scenarios, design D7/D8/D12/D13, and the round-10 verification evidence.
 
 ## Workflow follow-up
 
