@@ -508,6 +508,7 @@ function buildRoad(data: YearInReviewResponse): CardWithoutEyebrow {
             pathKey: route.storyline.pathKey,
             startKm: route.startKm,
             endKm: route.endKm,
+            returnPhase,
           },
     }),
     render: () => (

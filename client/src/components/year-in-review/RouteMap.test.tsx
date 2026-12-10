@@ -1,5 +1,5 @@
-import { cleanup, render } from '@testing-library/preact';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, render, waitFor } from '@testing-library/preact';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RouteMap } from './RouteMap';
 import {
   getRouteSegment,
@@ -7,8 +7,17 @@ import {
   getRouteViewport,
 } from './routeMap';
 
+beforeEach(() => {
+  // Keep the tile-metadata request inside the test environment.
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ version: '82c61e0bcb82' }),
+  }));
+});
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 function normalRoute(returnPhase = false) {
@@ -47,10 +56,40 @@ describe('RouteMap', () => {
     expect(lines).toHaveLength(1);
     expect(lines[0].getAttribute('points')).toBe(points.map((point) => `${point.x},${point.y}`).join(' '));
 
+    // A parchment backing sits under the tiles so a failed tile shows paper.
+    expect(container.querySelector('svg > rect.yir-route-map-backing')).toBeTruthy();
+
     expect(container.querySelector('.yir-route-start')).toBeTruthy();
     expect(container.querySelector('.yir-route-end')).toBeTruthy();
     expect(container.querySelector('.yir-art--map')).toBeNull();
     expect(container.querySelector('.yir-art--map-return')).toBeNull();
+  });
+
+  it('versions tile URLs once the tile-set metadata resolves', async () => {
+    vi.resetModules();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ version: '82c61e0bcb82' }),
+    }));
+    const { RouteMap: FreshRouteMap } = await import('./RouteMap');
+
+    const { container } = render(
+      <FreshRouteMap
+        pathKey="fellowship"
+        startKm={388}
+        endKm={1592.6}
+        startTitle="Weathertop"
+        endTitle="The Anduin"
+      />,
+    );
+
+    await waitFor(() => {
+      const images = container.querySelectorAll('svg image');
+      expect(images.length).toBeGreaterThan(0);
+      for (const image of images) {
+        expect(image.getAttribute('href')).toMatch(/\?v=82c61e0bcb82$/);
+      }
+    });
   });
 
   it('labels a return-phase route as the road home', () => {

@@ -92,7 +92,9 @@ export function getRouteSegment(
 
   const startSplit = calculateCutoffPoint(path, startMiles);
   const startPoints = pointsFromFlat(startSplit.completedPoints);
-  if (startPoints.length === 0) return endPoints;
+  // Below the first anchor there are no completed nodes to slice against; the
+  // exact start position is still the right first point.
+  if (startPoints.length === 0) return [startSplit.userPosition, ...endPoints];
 
   // The completed arrays share the same prefix. Skip every point up to and
   // including the node just before the start cut, then prepend the exact start

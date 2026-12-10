@@ -552,6 +552,11 @@
   height: 100%;
 }
 
+/* Sits under the tiles so a failed tile shows parchment, not a hole. */
+.yir-route-map .yir-route-map-backing {
+  fill: var(--yir-parchment-deep);
+}
+
 .yir-route-map .yir-route-halo {
   fill: none;
   stroke: var(--yir-parchment);

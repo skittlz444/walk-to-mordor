@@ -11,7 +11,7 @@
  * adjacent and update both together.
  */
 import { assetUrl } from './assetUrl';
-import { MAP_TILE_SIZE, tileUrl } from './mapTiles';
+import { getTileSetVersion, MAP_TILE_SIZE, tileUrl } from './mapTiles';
 import {
   getRouteSegment,
   getRouteTiles,
@@ -27,6 +27,8 @@ const IMAGE_TIMEOUT_MS = 5000;
 const CARD_MAP_WIDTH = 342;
 const BRAND = 'Walk to Mordor';
 const BRAND_URL = 'wtm.haydencarson.com';
+const MAP_FRAGMENT = 'year-in-review/map-fragment.webp';
+const MAP_FRAGMENT_RETURN = 'year-in-review/map-fragment-return.webp';
 
 /** Mirrors the `--yir-*` tokens in `public/css/main.css`. */
 export const YEAR_IN_REVIEW_COLORS = {
@@ -60,7 +62,7 @@ export type YearInReviewShareTheme = 'parchment' | 'dark';
 export type YearInReviewShareVisual =
   | { kind: 'cover'; src: string }
   | { kind: 'image'; src: string; label?: string }
-  | { kind: 'map'; pathKey: string; startKm: number; endKm: number }
+  | { kind: 'map'; pathKey: string; startKm: number; endKm: number; returnPhase: boolean }
   | { kind: 'grid'; images: { src: string; label: string }[] }
   | { kind: 'quote'; body: string; source?: string }
   | { kind: 'stats'; items: { value: string; label: string }[] }
@@ -293,8 +295,9 @@ async function drawRouteMap(
   ctx.fillRect(box.x, box.y, box.width, box.height);
 
   let drewTile = false;
+  const tileVersion = await getTileSetVersion();
   const images = await Promise.all(
-    tiles.map((tile) => load(tileUrl(0, tile.col, tile.row))),
+    tiles.map((tile) => load(tileUrl(0, tile.col, tile.row, tileVersion))),
   );
   images.forEach((image, index) => {
     if (!image) return;
@@ -400,7 +403,8 @@ async function drawVisual(
 
     // No tile loaded (or no segment): keep the static fragment so the poster
     // map is never blank.
-    const image = await tryImage(assetUrl('/img/year-in-review/map-fragment.webp'));
+    const fragment = visual.returnPhase ? MAP_FRAGMENT_RETURN : MAP_FRAGMENT;
+    const image = await tryImage(assetUrl(`/img/${fragment}`));
     if (!image) return;
     drawImageInBox(ctx, image, POSTER_PADDING, top, width, height, 'cover');
     return;

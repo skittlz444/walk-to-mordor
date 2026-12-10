@@ -5,9 +5,9 @@
  * With no usable segment the component falls back to the static map fragment
  * art, so a missing path or a collapsed range never breaks the card.
  */
-import { useMemo } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { assetUrl } from '../../utils/assetUrl';
-import { MAP_TILE_SIZE, tileUrl } from '../../utils/mapTiles';
+import { getTileSetVersion, MAP_TILE_SIZE, tileUrl } from '../../utils/mapTiles';
 import { getRouteSegment, getRouteTiles, getRouteViewport } from './routeMap';
 
 export interface RouteMapProps {
@@ -52,6 +52,19 @@ export function RouteMap({
     [pathKey, startKm, endKm],
   );
 
+  // The first paint may use unversioned tiles; the card updates in place once
+  // the generated metadata arrives rather than blocking on it.
+  const [tileVersion, setTileVersion] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    void getTileSetVersion().then((version) => {
+      if (!cancelled && version !== undefined) setTileVersion(version);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   if (points.length < 2) {
     return (
       <div
@@ -86,10 +99,17 @@ export function RouteMap({
         aria-hidden="true"
         focusable="false"
       >
+        <rect
+          class="yir-route-map-backing"
+          x={viewport.x}
+          y={viewport.y}
+          width={viewport.width}
+          height={viewport.height}
+        />
         {tiles.map(({ col, row }) => (
           <image
             key={`${col}-${row}`}
-            href={tileUrl(0, col, row)}
+            href={tileUrl(0, col, row, tileVersion)}
             x={col * MAP_TILE_SIZE}
             y={row * MAP_TILE_SIZE}
             width={MAP_TILE_SIZE}
