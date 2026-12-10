@@ -359,6 +359,7 @@
   flex: 1;
   flex-direction: column;
   justify-content: center;
+  min-height: 0;
 }
 
 /* Closing note and footer stay together at the foot of a card, so a short
@@ -533,6 +534,33 @@
 
 .yir-art-grid .yir-art > .yir-art-label {
   font-size: 8px;
+}
+
+/* The painting grid item is a button so a tap opens the full-screen view.
+ * It must fill its grid cell without adding any button chrome. */
+.yir-art-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: zoom-in;
+}
+
+.yir-art-open .yir-art {
+  height: 100%;
+}
+
+.yir-art-open:focus-visible {
+  outline: 2px solid var(--yir-parchment-accent);
+  outline-offset: 2px;
 }
 
 .yir-art-grid--2x2 {
@@ -1122,6 +1150,33 @@
   font-size: 23px;
   font-style: italic;
   line-height: 1.4;
+}
+
+/* Shrink-to-fit wrapper: the inner block is measured against this box. */
+.yir-fit {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Even the minimum size can overflow an extreme excerpt; keep it inside the
+ * card and let the quote scroll rather than pushing the footer off. */
+.yir-fit[data-overflow="true"] {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.yir-fit[data-overflow="true"]::-webkit-scrollbar {
+  display: none;
+}
+
+.yir-fit-inner {
+  display: flow-root;
+  width: 100%;
 }
 
 /* The song card keeps the verse dominant and centred, mirroring its poster. */
@@ -1860,6 +1915,95 @@
     margin-top: 16px;
     padding-top: 16px;
   }
+}
+
+/* ── Painting lightbox ────────────────────────────────────────────────── */
+
+/* Rendered outside `.yir-card`, so it never enters the share poster clone. */
+.yir-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    16px
+    max(16px, env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--yir-bg) 92%, transparent);
+  backdrop-filter: blur(3px);
+}
+
+.yir-lightbox-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 92vw;
+  max-height: 92dvh;
+  padding: 14px;
+  border: 1px solid var(--yir-line);
+  border-radius: 0;
+  background: var(--yir-bg-warm);
+  box-shadow: 0 24px 60px var(--yir-shadow);
+}
+
+.yir-lightbox-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid var(--yir-line);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--yir-bg) 72%, transparent);
+  color: var(--yir-text);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.yir-lightbox-close:hover {
+  color: var(--yir-gold-bright);
+}
+
+.yir-lightbox-close:focus-visible {
+  outline: 2px solid var(--yir-gold);
+  outline-offset: 2px;
+}
+
+.yir-lightbox-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+}
+
+.yir-lightbox-image {
+  display: block;
+  max-width: 100%;
+  max-height: calc(92dvh - 112px);
+  border: 1px solid var(--yir-line-soft);
+  border-radius: 0;
+  background: var(--yir-bg);
+  object-fit: contain;
+}
+
+.yir-lightbox-caption {
+  max-width: 100%;
+  color: var(--yir-text-muted);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 /* ── Motion ───────────────────────────────────────────────────────────── */

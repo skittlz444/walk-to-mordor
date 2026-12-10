@@ -14,6 +14,7 @@ import type {
   YearInReviewResponse,
 } from '../../utils/yearInReview';
 import type { YearInReviewShareDescriptor } from '../../utils/yearInReviewShare';
+import { FitText } from './FitText';
 import { RouteMap } from './RouteMap';
 import { buildYearInReviewSummary } from './Summary';
 import {
@@ -40,6 +41,12 @@ export type YearInReviewCardId =
   | 'summary'
   | 'road-ahead';
 
+export interface YearInReviewRenderOptions {
+  reducedMotion?: boolean;
+  /** Opens a painting full screen. Passed only by the story island. */
+  openArt?: (image: YearInArtImage, trigger: HTMLElement) => void;
+}
+
 export interface YearInReviewCard {
   id: YearInReviewCardId;
   title: string;
@@ -47,7 +54,7 @@ export interface YearInReviewCard {
   /** Every story surface is parchment; the dark card branch is retired. */
   theme: 'parchment';
   share: YearInReviewShareDescriptor;
-  render: (onAdvance: () => void, options?: { reducedMotion?: boolean }) => ComponentChildren;
+  render: (onAdvance: () => void, options?: YearInReviewRenderOptions) => ComponentChildren;
 }
 
 export interface YearInReviewTitlePage {
@@ -56,7 +63,7 @@ export interface YearInReviewTitlePage {
   eyebrow: string;
   theme: 'parchment';
   share: YearInReviewShareDescriptor;
-  render: (onAdvance: () => void, options?: { reducedMotion?: boolean }) => ComponentChildren;
+  render: (onAdvance: () => void, options?: YearInReviewRenderOptions) => ComponentChildren;
 }
 
 export type YearInReviewPage = YearInReviewTitlePage | YearInReviewCard;
@@ -614,18 +621,25 @@ function buildYearInArt(data: YearInReviewResponse, images: YearInArtImage[]): C
     title: 'The Year in Art',
     theme: 'parchment',
     share: shareDescriptor('year-in-art', 'The Year in Art'),
-    render: () => (
+    render: (_onAdvance, options) => (
       <>
         <h3 class="yir-title">Places you passed.</h3>
         <p class="yir-body">{images.length} paintings from the road this year.</p>
         <div class={gridClass}>
           {images.map((image) => (
-            <CardArt
+            <button
               key={image.imageId}
-              src={image.src}
-              label={image.label}
-              alt={image.label}
-            />
+              type="button"
+              class="yir-art-open"
+              aria-label={`Open ${image.label} full screen`}
+              onClick={(event) => options?.openArt?.(image, event.currentTarget)}
+            >
+              <CardArt
+                src={image.src}
+                label={image.label}
+                alt={image.label}
+              />
+            </button>
           ))}
         </div>
         <div class="yir-footer">
@@ -777,6 +791,11 @@ function buildFellowship(data: YearInReviewResponse): CardWithoutEyebrow {
   };
 }
 
+// Design sizes match `.yir-quote` (23px) and `.yir-quote--dominant` (32px);
+// FitText only ever shrinks below them. Keep in sync with the stylesheet.
+const QUOTE_DESIGN_SIZE = 23;
+const VERSE_DESIGN_SIZE = 32;
+
 function buildWords(data: YearInReviewResponse): CardWithoutEyebrow {
   const { words, year } = data;
   const count = words?.count ?? 0;
@@ -794,7 +813,7 @@ function buildWords(data: YearInReviewResponse): CardWithoutEyebrow {
         </h3>
         {excerpt ? (
           <div class="yir-card-fill">
-            <div class="yir-quote">“{excerpt.body}”</div>
+            <FitText className="yir-quote" max={QUOTE_DESIGN_SIZE}>“{excerpt.body}”</FitText>
             <div class="yir-quote-source">Journal · {excerpt.goalTitle}</div>
           </div>
         ) : (
@@ -827,7 +846,11 @@ function buildSong(data: YearInReviewResponse): CardWithoutEyebrow | null {
       <>
         <div class="yir-song">
           <h3 class="yir-title">{song.title}</h3>
-          <div class="yir-quote yir-quote--dominant" dangerouslySetInnerHTML={{ __html: sanitizeSongBody(song.body) }} />
+          <FitText
+            className="yir-quote yir-quote--dominant"
+            max={VERSE_DESIGN_SIZE}
+            html={sanitizeSongBody(song.body)}
+          />
           <div class="yir-quote-source">{attribution}</div>
           <p class="yir-body">A verse from a road you walked this year.</p>
         </div>

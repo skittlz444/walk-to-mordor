@@ -11,8 +11,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact';
 import {
   buildYearInReviewPages,
+  type YearInArtImage,
   type YearInReviewPage,
 } from '../components/year-in-review/cards';
+import { ArtLightbox } from '../components/year-in-review/ArtLightbox';
 import {
   createYearInReviewController,
   initialYearInReviewState,
@@ -122,6 +124,7 @@ function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [leavingIndex, setLeavingIndex] = useState<number | null>(null);
   const [shareStatus, setShareStatus] = useState<ShareStatus | null>(null);
+  const [lightbox, setLightbox] = useState<{ image: YearInArtImage; trigger: HTMLElement } | null>(null);
   const regionRef = useRef<HTMLDivElement | null>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -186,6 +189,11 @@ function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
   const next = useCallback(() => goTo(activeIndex + 1), [activeIndex, goTo]);
   const previous = useCallback(() => goTo(activeIndex - 1), [activeIndex, goTo]);
 
+  const openArt = useCallback((image: YearInArtImage, trigger: HTMLElement) => {
+    setLightbox({ image, trigger });
+  }, []);
+  const closeArt = useCallback(() => setLightbox(null), []);
+
   const handleShare = useCallback(async (page: YearInReviewPage) => {
     // The poster is a raster of whatever card is on screen. Capture the
     // element itself so the image uses the same markup and copy the reader sees.
@@ -220,6 +228,9 @@ function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
   }, [year]);
 
   function handleKeyDown(event: KeyboardEvent) {
+    // The painting dialog owns the keyboard while it is open; never advance the
+    // carousel behind it.
+    if (lightbox) return;
     switch (event.key) {
       case 'ArrowRight':
         event.preventDefault();
@@ -299,7 +310,7 @@ function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
           <p class="yir-eyebrow">{page.eyebrow}</p>
           {renderShareButton(page)}
         </div>
-        {page.render(next, { reducedMotion })}
+        {page.render(next, { reducedMotion, openArt })}
       </div>
     );
   }
@@ -435,6 +446,14 @@ function StoryExperience({ startPage }: { startPage: YearInReviewStartPage }) {
           </button>
         </div>
       </div>
+
+      {lightbox && (
+        <ArtLightbox
+          image={lightbox.image}
+          returnFocusTo={lightbox.trigger}
+          onClose={closeArt}
+        />
+      )}
     </div>
   );
 

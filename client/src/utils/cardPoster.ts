@@ -32,6 +32,8 @@ export const POSTER_URL = 'wtm.haydencarson.com';
 const POSTER_BACKGROUND = '#efe2c4';
 
 const CARD_SHARE_SELECTOR = '.yir-share';
+/** Navigation actions (the Road Ahead "Return to the journey" link). */
+const CARD_CTA_SELECTOR = '.yir-state-cta';
 const CARD_TOPLINE_SELECTOR = '.yir-card-topline';
 const POSTER_CLASS = 'yir-poster-url';
 const POSTER_FRAME_CLASS = 'yir yir-poster-frame';
@@ -92,7 +94,10 @@ export async function fetchAsDataUri(url: string): Promise<string> {
 export function prepareCardClone(cardEl: HTMLElement): HTMLDivElement {
   const clone = cardEl.cloneNode(true) as HTMLElement;
 
-  clone.querySelectorAll(CARD_SHARE_SELECTOR).forEach((node) => node.remove());
+  // The poster is a still image: no share control and no navigation action.
+  // The Road Ahead card's "Return to the journey" link would invite a tap the
+  // poster cannot honour.
+  clone.querySelectorAll(`${CARD_SHARE_SELECTOR}, ${CARD_CTA_SELECTOR}`).forEach((node) => node.remove());
   const topline = clone.querySelector(CARD_TOPLINE_SELECTOR);
   if (topline) {
     const url = clone.ownerDocument.createElement('span');

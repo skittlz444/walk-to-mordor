@@ -704,6 +704,30 @@ describe('The Year in Art', () => {
     expect(four.container.querySelectorAll('.yir-art-grid .yir-art')).toHaveLength(4);
   });
 
+  it('wraps each painting in a button that opens the full-screen viewer', () => {
+    const openArt = vi.fn();
+    const card = buildYearInReviewCards(makeYearInReviewData())
+      .find((entry) => entry.id === 'year-in-art');
+    if (!card) throw new Error('missing year-in-art card');
+    const { container } = render(<>{card.render(() => {}, { openArt })}</>);
+
+    const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>('.yir-art-open'));
+    expect(buttons).toHaveLength(6);
+    expect(buttons[0].getAttribute('type')).toBe('button');
+    expect(buttons[0].getAttribute('aria-label'))
+      .toBe('Open Mount Doom — Ring destroyed full screen');
+    // The button is the grid item, and the art fills the cell inside it.
+    expect(buttons[0].querySelector('.yir-art')).toBeTruthy();
+
+    fireEvent.click(buttons[0]);
+    expect(openArt).toHaveBeenCalledTimes(1);
+    expect(openArt.mock.calls[0][0]).toMatchObject({
+      imageId: 'destroy-ring-in-mount-doom',
+      label: 'Mount Doom — Ring destroyed',
+    });
+    expect(openArt.mock.calls[0][1]).toBe(buttons[0]);
+  });
+
   it('omits the card below the four-image threshold', () => {
     const base = makeYearInReviewData();
     const cards = buildYearInReviewCards(makeYearInReviewData({
@@ -991,6 +1015,33 @@ describe('navigation and accessibility', () => {
     expect(slides[0].classList.contains('yir-slide--leaving')).toBe(true);
     expect(slides[0].classList.contains('yir-slide--active')).toBe(false);
     await waitFor(() => expect(slides[0].classList.contains('yir-slide--leaving')).toBe(false));
+  });
+
+  it('opens a painting full screen without advancing the story', async () => {
+    const { container, getByText, getByRole, queryByRole } = await renderLoaded(makeYearInReviewData());
+    for (let step = 0; step < 5; step += 1) fireEvent.click(getByText('Next'));
+    const slide = activeSlide(container);
+    expect(slide?.getAttribute('aria-label')).toBe('5 of 12: The Year in Art');
+
+    const trigger = slide?.querySelector<HTMLButtonElement>('.yir-art-open');
+    if (!trigger) throw new Error('painting button missing');
+    fireEvent.click(trigger);
+
+    const dialog = getByRole('dialog');
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.textContent).toContain('Mount Doom');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Close painting');
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('5 of 12: The Year in Art');
+
+    // The stage must not page through while the dialog owns the screen.
+    const region = container.querySelector('[role="region"]') as HTMLElement;
+    fireEvent.keyDown(region, { key: 'ArrowRight' });
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('5 of 12: The Year in Art');
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(queryByRole('dialog')).toBeNull();
+    expect(activeSlide(container)?.getAttribute('aria-label')).toBe('5 of 12: The Year in Art');
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('draws the walked route on map tiles rather than the static fragment', async () => {

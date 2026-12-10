@@ -567,3 +567,149 @@ test.describe('year-in-review visual parity screenshots', () => {
     }
   });
 });
+
+/**
+ * Round-8 owner review: long quotes must shrink to fit, paintings open full
+ * screen, and the poster drops the "Return to the journey" action.
+ */
+const LONG_EXCERPT = [
+  'The snow on Caradhras was not the worst of it — the mountain itself seemed to be listening.',
+  'We climbed before dawn with the wind at our backs, and every step we took the drifts grew deeper.',
+  'By noon the path had vanished beneath us and the company could only follow the sound of the horn.',
+  'We turned back at last, humbled by a road that would not be walked, and made camp beneath the wall.',
+  'That night the fire would not catch and the watch passed slowly, one pair of eyes to the dark.',
+  'In the morning the pass was white and silent again, as if no one had ever tried to cross it.',
+  'Gandalf said little, but I saw him look back more than once before we started down the mountain.',
+  'The road below was soft with rain, and the horses were glad of it after the ice and the stone.',
+  'We counted the miles by the sound of water and the shape of the hills, and said nothing of the cold.',
+  'By the third day the Redhorn was only a pale line behind us, and the valley opened green and wide.',
+].join(' ');
+
+const LONG_VERSE = [
+  'Sing hey! for the bath at close of day,',
+  'that washes the weary mud away!',
+  'A loon is he that will not sing:',
+  'O! Water Hot is a noble thing!',
+  'O! Sweet is the sound of falling rain,',
+  'and the brook that leaps from hill to plain;',
+  'but better than rain or rippling streams',
+  'is Water Hot that smokes and steams.',
+  '',
+  'O! Water cold we may pour at need',
+  'down a thirsty throat and be glad indeed;',
+  'but better is Beer, if drink we lack,',
+  'and Water Hot poured down the back.',
+].join('\n');
+
+/** Fitted quote geometry for the active card. */
+async function quoteFit(page, selector) {
+  return page.evaluate((quoteSelector) => {
+    const card = document.querySelector('.yir-slide--active .yir-card');
+    const outer = document.querySelector(`.yir-slide--active ${quoteSelector}`);
+    const inner = outer?.querySelector('.yir-fit-inner');
+    if (!card || !outer || !inner) throw new Error('fitted quote not found');
+    return {
+      cardScrollHeight: card.scrollHeight,
+      cardClientHeight: card.clientHeight,
+      cardScrollWidth: card.scrollWidth,
+      cardClientWidth: card.clientWidth,
+      fitScrollHeight: inner.scrollHeight,
+      fitClientHeight: outer.clientHeight,
+      fontSize: Number.parseFloat(getComputedStyle(inner).fontSize),
+    };
+  }, selector);
+}
+
+test.describe('year-in-review owner review round 8', () => {
+  test('fits long quotes, opens paintings full screen and drops the poster CTA', async ({ page, authToken }) => {
+    test.skip(test.info().project.name !== 'chromium', 'round-8 captures are taken once on desktop Chromium');
+    test.setTimeout(240000);
+    fs.mkdirSync(POSTER_DIR, { recursive: true });
+
+    const fixture = makeFixture((data) => {
+      data.words.excerpt.body = LONG_EXCERPT;
+      data.song.body = LONG_VERSE;
+    });
+
+    const viewports = [
+      { label: '390', width: 390, height: 844 },
+      { label: '1440', width: 1440, height: 900 },
+    ];
+
+    for (const viewport of viewports) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await openStory(page, authToken, { fixture });
+      await page.evaluate(() => document.fonts.ready);
+
+      // ── The Year in Art: a painting opens the modal, the card does not advance ──
+      await goToStoryPage(page, 'The Year in Art');
+      await page.waitForTimeout(350);
+      const artLabel = await activeLabel(page);
+      const painting = page.locator('.yir-slide--active .yir-art-open').first();
+      await painting.click();
+
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toBeVisible();
+      await expect(dialog).toHaveAttribute('aria-modal', 'true');
+      await expect(page.getByRole('button', { name: 'Close painting' })).toBeFocused();
+      await expect(page.locator('.yir-lightbox-image')).toBeVisible();
+      expect(await activeLabel(page), 'opening a painting advanced the story').toBe(artLabel);
+
+      const modalFile = path.join(POSTER_DIR, `round8-art-modal-${viewport.label}.png`);
+      await page.screenshot({ path: modalFile });
+      expect((await sharp(modalFile).metadata()).width).toBe(viewport.width);
+
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(painting).toBeFocused();
+      expect(await activeLabel(page)).toBe(artLabel);
+
+      // ── Words: long journal excerpt shrinks below the 23px design size ──
+      await goToStoryPage(page, 'Words');
+      await page.waitForTimeout(350);
+      const words = await quoteFit(page, '.yir-quote');
+      expect(words.fitScrollHeight, `${viewport.label}px Words quote still overflows`)
+        .toBeLessThanOrEqual(words.fitClientHeight + 1);
+      expect(words.fontSize, `${viewport.label}px Words quote did not shrink`)
+        .toBeLessThan(23);
+      expect(words.fontSize).toBeGreaterThanOrEqual(14);
+      expect(words.cardScrollHeight, `${viewport.label}px Words card overflows`)
+        .toBeLessThanOrEqual(words.cardClientHeight + 1);
+      expect(words.cardScrollWidth).toBeLessThanOrEqual(words.cardClientWidth + 1);
+      const wordsFile = path.join(POSTER_DIR, `round8-words-${viewport.label}.png`);
+      await page.screenshot({ path: wordsFile });
+      expect((await sharp(wordsFile).metadata()).width).toBe(viewport.width);
+
+      // ── Song: long verse shrinks below the 32px dominant size ──
+      await goToStoryPage(page, 'A Song for the Road');
+      await page.waitForTimeout(350);
+      const song = await quoteFit(page, '.yir-quote--dominant');
+      expect(song.fitScrollHeight, `${viewport.label}px Song verse still overflows`)
+        .toBeLessThanOrEqual(song.fitClientHeight + 1);
+      expect(song.fontSize, `${viewport.label}px Song verse did not shrink`)
+        .toBeLessThan(32);
+      expect(song.fontSize).toBeGreaterThanOrEqual(14);
+      expect(song.cardScrollHeight, `${viewport.label}px Song card overflows`)
+        .toBeLessThanOrEqual(song.cardClientHeight + 1);
+      await expect(page.locator('.yir-slide--active .yir-footer')).toBeVisible();
+      const songFile = path.join(POSTER_DIR, `round8-song-${viewport.label}.png`);
+      await page.screenshot({ path: songFile });
+      expect((await sharp(songFile).metadata()).width).toBe(viewport.width);
+
+      // ── Road Ahead: the poster drops the navigation CTA ──
+      await goToStoryPage(page, 'The Road Ahead');
+      await page.waitForTimeout(350);
+      await expect(page.locator('.yir-slide--active .yir-state-cta'))
+        .toHaveText('Return to the journey');
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 30000 }),
+        page.getByRole('button', { name: 'Share The Road Ahead' }).click(),
+      ]);
+      const posterFile = path.join(POSTER_DIR, `round8-road-ahead-poster-${viewport.label}.png`);
+      await download.saveAs(posterFile);
+      const posterMeta = await sharp(posterFile).metadata();
+      expect(posterMeta.width).toBe(1080);
+      expect(posterMeta.height).toBe(1920);
+    }
+  });
+});

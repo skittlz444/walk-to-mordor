@@ -26,6 +26,7 @@ function makeCard(): HTMLElement {
     <img src="/img/year-in-review/book-cover.webp" loading="lazy" decoding="async" alt="" />
     <svg viewBox="0 0 10 10"><image href="/img/map/tiles/0/1/2.webp" width="10" height="10" /></svg>
     <img src="data:image/png;base64,AAAA" alt="" />
+    <a class="yir-state-cta" href="/journey">Return to the journey</a>
   `;
   document.body.appendChild(card);
   return card;
@@ -78,6 +79,15 @@ describe('prepareCardClone', () => {
 
     expect(card.querySelectorAll('.yir-share')).toHaveLength(1);
     expect(card.querySelector('.yir-poster-url')).toBeNull();
+  });
+
+  it('removes the return-to-journey CTA but keeps the poster URL', () => {
+    const card = makeCard();
+    const frame = prepareCardClone(card);
+
+    expect(frame.querySelector('.yir-state-cta')).toBeNull();
+    expect(frame.textContent).not.toContain('Return to the journey');
+    expect(frame.querySelector('.yir-poster-url')?.textContent).toBe(POSTER_URL);
   });
 
   it('frames the clone at 390 × 693.333 with hidden overflow', () => {
