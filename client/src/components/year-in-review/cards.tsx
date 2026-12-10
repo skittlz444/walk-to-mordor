@@ -672,7 +672,10 @@ function buildTreasures(data: YearInReviewResponse): CardWithoutEyebrow {
     const label = trials.campaignsJoined === 1 ? 'campaign' : 'campaigns';
     trialParts.push(`${trials.campaignsJoined} ${label} joined`);
   }
-  const trialsTouched = trials.encountersCompleted + trials.campaignsJoined;
+  // A campaign joined in an earlier year can complete in this one; the tile must
+  // agree with the line, which prefers completed campaigns over joined ones.
+  const trialsTouched = trials.encountersCompleted
+    + (trials.campaignsCompleted > 0 ? trials.campaignsCompleted : trials.campaignsJoined);
 
   return {
     id: 'treasures',

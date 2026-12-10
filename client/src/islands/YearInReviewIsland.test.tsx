@@ -881,6 +881,17 @@ describe('Treasures, Fellowship, Words, Song and Community', () => {
     expect(getByText(/1 campaign joined/)).toBeTruthy();
   });
 
+  it('counts a campaign completed this year even when it was joined in a previous year', () => {
+    const { container, getByText } = renderCard(makeYearInReviewData({
+      treasures: { milestones: { total: 1, items: [ART_MILESTONES[6]] }, badges: { total: 0, items: [] } },
+      trials: { encountersCompleted: 0, campaignsJoined: 0, campaignsCompleted: 1 },
+    }), 'treasures');
+
+    // The line reports the completion, so the tile must report it too.
+    expect(container.querySelectorAll('.yir-stat-value')[2].textContent).toBe('1');
+    expect(getByText('1 campaign completed')).toBeTruthy();
+  });
+
   it('shows fellowship name and aggregate distance only', () => {
     const { container } = renderCard(makeYearInReviewData(), 'fellowship');
 
