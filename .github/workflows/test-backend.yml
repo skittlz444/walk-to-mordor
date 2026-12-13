@@ -51,7 +51,7 @@ jobs:
 
       - name: Remove legacy combined coverage comment
         if: always()
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: coverage-report
           delete: true
@@ -63,7 +63,7 @@ jobs:
 
       - name: Post Coverage Comment
         if: always() && steps.gen-coverage.outcome == 'success'
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: coverage-backend
           path: coverage-comment.md
