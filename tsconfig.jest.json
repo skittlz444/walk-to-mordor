@@ -3,7 +3,9 @@
   "compilerOptions": {
     "module": "commonjs",
     "moduleResolution": "node",
-    "ignoreDeprecations": "6.0"
+    "ignoreDeprecations": "6.0",
+    "allowJs": true,
+    "rootDir": "."
   },
   "include": ["src", "tests", "worker-configuration.d.ts"]
 }
